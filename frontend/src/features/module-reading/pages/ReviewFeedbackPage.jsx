@@ -206,7 +206,7 @@ const ReviewFeedbackPage = () => {
             .map(sentence => ({ ...sentence, textTitle: text.title, textIndex }))).map((sentence, index) => {
             const detail = results.part2.details.find((item) => item.id === sentence.id);
             return renderReviewCard({
-              id: `p2-${sentence.textIndex + 1}-${sentence.correctPosition}`,
+              id: sentence.id,
               number: index + 1,
               title: `Text ${sentence.textIndex + 1} (${sentence.textTitle}) · Gap [${sentence.correctPosition}]: ${sentence.content}`,
               detail,
@@ -375,13 +375,9 @@ const ReviewFeedbackPage = () => {
           const selected = reviewQuestions.find(({ id }) => id === questionId);
           if (!selected) return;
 
-          if (currentPart === 2) {
-            const position = activeDetails.find((item) => item.id === selected.detailId)?.correctAnswer?.match(/\d+$/)?.[0];
-            setExpandedId(position ? `p2-${position}` : null);
-            return;
-          }
-
-          setExpandedId(selected.detailId);
+          if (expandedId === selected.detailId) {
+            document.getElementById(`reading-review-${expandedId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else setExpandedId(selected.detailId);
         }}
         onPrevClick={() => mode === 'full' && handlePartChange(Math.max(1, currentPart - 1))}
         onNextClick={() => mode === 'full' && handlePartChange(Math.min(4, currentPart + 1))}

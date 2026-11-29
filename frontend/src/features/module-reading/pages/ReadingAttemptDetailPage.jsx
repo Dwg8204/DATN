@@ -85,10 +85,10 @@ export default function ReadingAttemptDetailPage() {
   const detail = useAttemptPartResult(attemptId, activePart, 'READING');
   const outcomes = useMemo(() => new Map((detail.data?.items ?? []).map(item => [item.key, item])), [detail.data]);
   useEffect(() => {
-    if (activePart === 4 && !detail.loading && url.question) {
+    if (!summary.loading && !detail.loading && url.question) {
       document.getElementById(url.question)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [activePart, detail.loading, detail.data, url.question]);
+  }, [activePart, summary.loading, detail.loading, detail.data, url.question]);
   if (summary.loading || summary.error || detail.loading || detail.error) return <AttemptPageState loading={summary.loading || detail.loading} error={summary.error || detail.error} backHref={backHref} />;
   if (!detail.data) return <AttemptPageState error={ui("This detailed result is not available.")} backHref={backHref} />;
   const paper = detail.data.paper;
@@ -123,7 +123,10 @@ export default function ReadingAttemptDetailPage() {
       questions={pages.flatMap(page => page.rows.map(row => ({ id: row.key, displayLabel: row.number })))}
       answeredIds={(detail.data.items ?? []).filter(item => item.selectedAnswer).map(item => item.key)}
       currentPageQuestionIds={page.rows.map(row => row.key)}
-      onQuestionClick={key => setUrl({ page: pages.findIndex(page => page.rows.some(row => row.key === key)) + 1, question: key })}
+      onQuestionClick={key => {
+        if (key === url.question) document.getElementById(key)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else setUrl({ page: pages.findIndex(page => page.rows.some(row => row.key === key)) + 1, question: key });
+      }}
       onPrevClick={previous} onNextClick={next} hasPrev={currentIndex > 0 || partIndex > 0} hasNext={currentIndex < pages.length - 1 || partIndex < parts.length - 1}
       onSubmitClick={() => navigate(backHref)} submitLabel={ui("Take another test")} />
   </div>;

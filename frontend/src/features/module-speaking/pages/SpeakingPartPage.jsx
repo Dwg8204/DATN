@@ -174,7 +174,7 @@ export default function SpeakingPartPage({ partNumber }) {
       {narration.needsGesture && <button type="button" onClick={narration.retry}>{ui("Read question aloud")}</button>}
       <section className={styles.workspace}>
         <div className={styles.promptColumn}>
-          <article className={styles.prompt}>
+          <article data-attempt-question={current.key} className={styles.prompt}>
             <span>{currentIndex + 1}</span>
             <div><RichTextContent value={current.text} />
               {current.prompts?.map((prompt, index) => <RichTextContent key={index} value={`${index + 1}. ${prompt.text}`} />)}
@@ -192,7 +192,7 @@ export default function SpeakingPartPage({ partNumber }) {
         </div>
       </section>
     </main>
-    <TestFooter partLabel={ui("Part {{value0}}", {value0:(partNumber)})} questions={questions.map((question, index) => ({ id: question.key, displayLabel: index + 1 }))}
+    <TestFooter scrollToQuestions partLabel={ui("Part {{value0}}", {value0:(partNumber)})} questions={questions.map((question, index) => ({ id: question.key, displayLabel: index + 1 }))}
       answeredIds={answeredIds} currentPageQuestionIds={[current.key]}
       onQuestionClick={key => setCurrentIndex(Math.max(0, questions.findIndex(question => question.key === key)))}
       onPrevClick={() => setCurrentIndex(index => Math.max(0, index - 1))}

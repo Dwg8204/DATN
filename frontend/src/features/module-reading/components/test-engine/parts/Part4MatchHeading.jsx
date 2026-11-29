@@ -18,7 +18,7 @@ const Part4MatchHeading = ({ data }) => {
           <h2 className={styles.title}>{data.title || "Mission to Mars"}</h2>
           <div className={styles.paragraphList}>
             {data.paragraphs.map((paragraph, index) => (
-              <article key={paragraph.id} id={`question-${index + 23}`} className={styles.paragraphRow}>
+              <article key={paragraph.id} id={`question-${index + 23}`} data-attempt-question={paragraph.key} className={styles.paragraphRow}>
                 <span className={styles.paragraphNumber}>{index + 1}.</span>
                 <div className={styles.answerField}>
                   <AnswerSelect

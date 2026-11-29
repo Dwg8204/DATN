@@ -24,12 +24,12 @@ function StatusBadge({ outcome }) {
   return <span className={`${styles.statusBadge} ${styles[status]}`}>{labels[status]}</span>;
 }
 
-function Part1Review({ questions, itemMap }) {
-  return <div className={styles.part1List}>{questions.map(question => {
+function Part1Review({ questions, itemMap, startIndex }) {
+  return <div className={styles.part1List}>{questions.map((question, index) => {
     const item = itemMap.get(question.key);
     const selected = item?.selectedAnswer?.optionId;
-    return <article className={styles.questionCard} key={question.key}>
-      <div className={styles.questionHeading}><span className={styles.questionNumber}>{question.key.split('q').at(-1)}</span><RichTextContent value={question.text} /><StatusBadge outcome={item?.outcome?.outcome} /></div>
+    return <article data-attempt-question={question.key} className={styles.questionCard} key={question.key}>
+      <div className={styles.questionHeading}><span className={styles.questionNumber}>{startIndex + index + 1}</span><RichTextContent value={question.text} /><StatusBadge outcome={item?.outcome?.outcome} /></div>
       <div className={styles.part1Options}>{question.options.map(option => {
         const correct = option.id === item?.correctAnswer;
         const wrongSelection = option.id === selected && !correct;
@@ -50,7 +50,7 @@ function Part2Review({ wordSet, itemMap }) {
       const status = statusName(item?.outcome?.outcome);
       const selected = wordSet.options.find(option => option.id === item?.selectedAnswer?.optionId);
       const correct = wordSet.options.find(option => option.id === item?.correctAnswer);
-      return <article className={styles.matchingItem} key={target.key}>
+      return <article data-attempt-question={target.key} className={styles.matchingItem} key={target.key}>
         <div className={styles.matchingPrompt}>
           <span className={styles.targetWord}>{target.word}</span>
           <StatusBadge outcome={item?.outcome?.outcome} />
@@ -129,9 +129,9 @@ export default function GrammarVocabResultDetailPage() {
         <strong>{isPart1 ? ui("Questions {{value0}}-{{value1}}", {value0:(startIndex + 1),value1:(Math.min(startIndex + PART1_ITEMS_PER_PAGE, questions.length))}) : ui("Questions {{value0}}-{{value1}}", {value0:(currentPage * 5 + 21),value1:(currentPage * 5 + 25)})}</strong>
         <span>{isPart1 ? ui("Choose the correct letter, A, B or C.") : ui("Review each word and its selected match.")}</span>
       </div>
-      {isPart1 ? <Part1Review questions={visibleQuestions} itemMap={itemMap} /> : <Part2Review wordSet={visibleSet} itemMap={itemMap} />}
+      {isPart1 ? <Part1Review startIndex={startIndex} questions={visibleQuestions} itemMap={itemMap} /> : <Part2Review wordSet={visibleSet} itemMap={itemMap} />}
     </main>
-    <TestFooter
+    <TestFooter scrollToQuestions
       partLabel={ui("Part {{value0}}", {value0:(activePart)})}
       questions={footerQuestions}
       answeredIds={answeredIds}

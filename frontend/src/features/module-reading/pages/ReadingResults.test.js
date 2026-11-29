@@ -185,6 +185,16 @@ test('Part 2 overview target opens the second text and footer navigation clears 
   assert.match(textContent(h.render()), /Opening t1/);
 });
 
+test('Reading footer opens the matching page and scrolls to the selected answer within it', () => {
+  const h = harness('detail', { part: 2 });
+  const footer = walk(h.render()).find(node => node.type === 'footer');
+  footer.props.onQuestionClick('t2:q5');
+  assert.equal(h.url.page, 2);
+  assert.ok(walk(h.render()).some(node => node.props?.id === 't2:q5' && node.props['data-focused']));
+  h.effects.at(-1)();
+  assert.equal(h.scrolled.at(-1).id, 't2:q5');
+});
+
 for (const [outcome, label, symbol] of [['CORRECT', 'Correct', '✓'], ['INCORRECT', 'Incorrect', '✕'], ['SKIPPED', 'Skipped', '—']]) {
   test(`Part 2 practice overview shows the selected sentence and ${label} status`, () => {
     const h = harness('summary', { practice: true, full: false, outcome });

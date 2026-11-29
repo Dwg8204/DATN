@@ -1,3 +1,4 @@
+import { fetchAttachment } from '../../utils/attachmentPreview';
 import { useUiTranslation } from "../../i18n/useUiTranslation.jsx";
 import { useEffect, useRef, useState } from 'react';
 import { Presentation } from 'lucide-react';
@@ -12,7 +13,7 @@ export default function PowerPointPreview({ source, fileName }) {
     const controller = new AbortController();
     let active = true;
     Promise.all([
-      fetch(source, { credentials: 'include', signal: controller.signal }).then(response => {
+      fetchAttachment(source, controller.signal).then(response => {
         if (!response.ok) throw new Error(`Unable to load PowerPoint (${response.status})`);
         return response.arrayBuffer();
       }),

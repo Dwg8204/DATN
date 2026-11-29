@@ -15,6 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import ReadingAttemptPage from './src/features/module-reading/pages/ReadingAttemptPage.jsx';
 import TestLayout from './src/components/layout/TestLayout.jsx';
+import { ThemeProvider } from './src/context/ThemeContext.jsx';
 import { TestAttemptContext } from './src/features/test-attempts/context/testAttemptContextStore.js';
 const questions = Array.from({length:5}, (_,i) => ({ key:'p1:q'+(i+1), position:i+1,
  options:['happy','on','bring','our','join'].map((text,j) => ({id:'o'+j,text})) }));
@@ -39,7 +40,7 @@ function App() {
   </Routes></TestAttemptContext.Provider>
  </MemoryRouter>;
 }
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(<ThemeProvider><App/></ThemeProvider>);
 `;
 
 test('Part 1 exam and practice fit the footer to the viewport, including revealed answers and long content', async () => {
@@ -105,6 +106,9 @@ test('Part 1 exam and practice fit the footer to the viewport, including reveale
         assert.ok(expanded.cardBottom <= expanded.footerTop, 'expanded answer remains above the footer at the end');
         assert.equal(expanded.overflow, false);
       }
+      await page.getByRole('button', { name: '5', exact: true }).click();
+      const selected = await page.locator('[data-attempt-question="p1:q5"]').boundingBox();
+      assert.ok(selected.y >= 0 && selected.y < viewport.height, 'footer selects the fifth gap');
       assert.deepEqual(errors, []);
       if (process.env.READING_LAYOUT_SCREENSHOTS) {
         await page.screenshot({ path: `${process.env.READING_LAYOUT_SCREENSHOTS}/reading-part1-${flow}-${viewport.width}-${viewport.height}.png`, fullPage: true });

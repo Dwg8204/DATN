@@ -62,7 +62,7 @@ export default function Part2GrammarPage() {
               <div className={styles.matchingArea}>
                 <div className={styles.targetWordsColumn}>
                   {set.targetWords.map(target => (
-                    <div key={target.key} className={styles.matchingRow}>
+                    <div data-attempt-question={target.key} key={target.key} className={styles.matchingRow}>
                       <div className={styles.targetWordText}>{target.word} = </div>
                       <div className={styles.dropdownContainer}>
                         <AnswerSelect
@@ -83,7 +83,7 @@ export default function Part2GrammarPage() {
           );
         })}
       </div>
-      <TestFooter
+      <TestFooter scrollToQuestions
         partLabel={ui("Part 2")}
         questions={allQuestions}
         answeredIds={Object.keys(answers)}

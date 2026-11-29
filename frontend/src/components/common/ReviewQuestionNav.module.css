@@ -1,0 +1,15 @@
+/* goddesign | extension of existing system */
+.questions { display: flex; flex-wrap: wrap; gap: 8px; }
+.questions button {
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.questions button:hover { background: var(--brand-subtle); }
+.questions button:focus-visible { outline: 2px solid var(--brand-border-focus); }
+:global(article[id^="review-question-"]) { scroll-margin-top: 96px; }

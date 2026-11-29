@@ -1,7 +1,9 @@
+import { fetchAttachment } from '../../utils/attachmentPreview';
 import { useUiTranslation } from "../../i18n/useUiTranslation.jsx";
 import { useEffect, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { renderAsync } from 'docx-preview';
+import { legacyWordText } from '../../utils/legacyWordText';
 import styles from './WordDocumentPreview.module.css';
 
 export default function WordDocumentPreview({ source, fileName }) {
@@ -12,7 +14,7 @@ export default function WordDocumentPreview({ source, fileName }) {
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    fetch(source, { credentials: 'include', signal: controller.signal })
+    fetchAttachment(source, controller.signal)
       .then(response => {
         if (!response.ok) throw new Error(`Unable to load Word file (${response.status})`);
         return response.arrayBuffer();
@@ -20,7 +22,11 @@ export default function WordDocumentPreview({ source, fileName }) {
       .then(async buffer => {
         if (!active || !containerRef.current) return;
         containerRef.current.replaceChildren();
-        await renderAsync(buffer, containerRef.current, undefined, {
+        if (new Uint8Array(buffer)[0] === 0xd0) {
+          const text = await legacyWordText(buffer);
+          if (!active) return;
+          containerRef.current.textContent = text;
+        } else await renderAsync(buffer, containerRef.current, undefined, {
           className: 'aptimate-docx',
           inWrapper: true,
           breakPages: true,

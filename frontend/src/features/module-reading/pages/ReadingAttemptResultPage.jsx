@@ -1,6 +1,5 @@
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
-import AssessmentProgress from '../../test-attempts/components/AssessmentProgress.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AttemptPageState } from '../../test-attempts/components/AttemptPageState.jsx';
 import { useAttemptResult } from '../../test-attempts/hooks/useAttemptResult.js';
@@ -43,7 +42,6 @@ export default function ReadingAttemptResultPage() {
   const hasCefrEstimate = data.cefrEstimate?.kind === 'PRACTICE_ESTIMATE' && !!data.cefrEstimate.level;
   const showCefr = !isPractice || isFullResult;
   return <div className={styles.page}><main className={styles.contentWrap}>
-      <AssessmentProgress attemptId={attemptId} data={data} />
     <header className={styles.pageHeading}><span>{isPractice ? ui("READING PRACTICE") : ui("READING TEST")}</span><h1>{data.title || ui("Reading result")}</h1></header>
     {!isPractice && (params.get('timedOut') === 'true' || data.submittedAfterExpiry) && <div className={styles.notice}>{ui("Time's up! Your answers have been automatically submitted.")}</div>}
     {isPractice && assistance > 0 && <div className={styles.notice}>{ ui("Answers were revealed for") + ' ' }{assistance}{ ' ' + ui("question(s). This is an assisted practice result.") }</div>}

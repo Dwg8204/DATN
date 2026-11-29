@@ -20,7 +20,7 @@ const Part3OpinionMatch = ({ data }) => {
         <h3 id="part3-questions-title" className={styles.panelTitle}>{ui("Questions")}</h3>
         <div className={styles.questionList}>
           {data.questions.map((question, index) => (
-            <article key={question.id} id={`question-${index + 16}`} className={styles.questionRow}>
+            <article key={question.id} id={`question-${index + 16}`} data-attempt-question={question.id} className={styles.questionRow}>
               <div className={styles.questionCopy}>
                 <span className={styles.questionNumber}>{index + 16}</span>
                 <p>{question.statement}</p>

@@ -70,7 +70,7 @@ export default function Part1GrammarPage() {
             const answer = answers[question.key];
             const selectedIndex = question.options.findIndex(option => option.id === answer?.optionId);
             return (
-              <div key={question.key} className={styles.questionItem}>
+              <div data-attempt-question={question.key} key={question.key} className={styles.questionItem}>
                 <div className={styles.questionHeader}>
                   <div className={styles.questionNumberBox}><span className={styles.questionNumber}>{startIndex + localIndex + 1}</span></div>
                   <RichTextContent className={styles.questionText} value={question.text} />
@@ -88,7 +88,7 @@ export default function Part1GrammarPage() {
           })}
         </div>
       </div>
-      <TestFooter
+      <TestFooter scrollToQuestions
         partLabel={ui("Part 1")}
         questions={footerQuestions}
         answeredIds={Object.keys(answers)}

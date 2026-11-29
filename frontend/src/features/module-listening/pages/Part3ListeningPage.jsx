@@ -39,7 +39,7 @@ export default function Part3ListeningPage() {
     } catch { /* The provider displays the error. */ }
   };
 
-  const isAnswered = part.statements.every(stmt => answers[stmt.key]);
+  const questions = part.statements.map((item, index) => ({ id: item.key, displayLabel: '15' + String.fromCharCode(97 + index) }));
 
   return (
     <div className={styles.page}>
@@ -60,7 +60,7 @@ export default function Part3ListeningPage() {
                   const answer = answers[stmt.key];
                   const selectedOption = answer ? part.options.find(opt => opt.id === answer.optionId) : null;
                   return (
-                    <div key={stmt.key} className={styles.matchItem}>
+                    <div data-attempt-question={stmt.key} key={stmt.key} className={styles.matchItem}>
                       <RichTextContent className={styles.statementText} value={stmt.text}/>
                       <div className={styles.dropdownContainer}>
                         <AnswerSelect
@@ -87,12 +87,11 @@ export default function Part3ListeningPage() {
           </div>
         </div>
       </div>
-      <TestFooter
+      <TestFooter scrollToQuestions
         partLabel={ui("Part 3")}
-        questions={[{ id: 'p3', displayLabel: 15 }]}
-        answeredIds={isAnswered ? ['p3'] : []}
-        currentPageQuestionIds={['p3']}
-        onQuestionClick={() => {}}
+        questions={questions}
+        answeredIds={questions.filter(item => answers[item.id]).map(item => item.id)}
+        currentPageQuestionIds={questions.map(item => item.id)}
         onPrevClick={() => { const params = new URLSearchParams(searchParams); params.set('attemptId', attemptId); navigate(`/listening/test/part2?${params}`); }}
         onNextClick={() => {}}
         onSubmitClick={isFullTest ? () => void goToPartFour().catch(() => undefined) : () => setShowSubmitModal(true)}
