@@ -30,7 +30,11 @@ test('Dashboard changes skill and resets part in one URL update', () => {
   const dummy = () => null;
   runInNewContext(compiled, { module, AbortController, require: name => {
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-    if (name === 'react') return { useState: initial => [initial, dummy], useEffect: dummy };
+    if (name === 'react') return {
+      useState: initial => [initial, dummy],
+      useEffect: dummy,
+      useRef: initial => ({ current: initial }),
+    };
     if (name === 'react-i18next') return { useTranslation: () => ({ t: text => text }) };
     if (name.includes('useUiTranslation')) return { useUiTranslation: () => text => text };
     if (name.includes('useUrlQueryState')) return { __esModule: true, default: () => [{ skillFilter: 'all', partFilter: 'part3', dateFilter: '30' }, patch => patches.push(patch)], queryParam };
