@@ -97,30 +97,25 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           BACKEND: ${{ needs.publish.outputs.backend }}
           FRONTEND: ${{ needs.publish.outputs.frontend }}
-          APPROVED: ${{ vars.MIGRATION_APPROVED_SHA }}
           OPERATION: ${{ inputs.operation || 'deploy' }}
         run: |
           set -euo pipefail
           [[ "$PORT" =~ ^[0-9]+$ && "$HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
-          [[ -z "$APPROVED" || "$APPROVED" =~ ^[0-9a-f]{40}$ ]]
           umask 077
           keyfile=$(mktemp)
           hostsfile=$(mktemp)
           trap 'rm -f "$keyfile" "$hostsfile"' EXIT
           printf '%s\n' "$KEY" > "$keyfile"
           printf '%s\n' "$KNOWN_HOSTS" > "$hostsfile"
-          if [[ "$OPERATION" == rollback ]]; then
-            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              -o UserKnownHostsFile="$hostsfile" -i "$keyfile" -p "$PORT" "$SSH_USER@$HOST" \
-              'bash /opt/aptimate/releases/current/deploy.sh rollback'
-            exit
+          request=rollback
+          if [[ "$OPERATION" == deploy ]]; then
+            request="deploy $GITHUB_SHA ${BACKEND#*@} ${FRONTEND#*@}"
           fi
-          tar -czf - compose.prod.yaml -C ops deploy.sh compose.release.yaml |
-            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              -o UserKnownHostsFile="$hostsfile" -i "$keyfile" -p "$PORT" "$SSH_USER@$HOST" \
-              "set -eu; dir=\$(mktemp -d); trap 'rm -rf \"\$dir\"' EXIT; tar -xz -C \"\$dir\"; bash \"\$dir/deploy.sh\" '$GITHUB_SHA' '$BACKEND' '$FRONTEND' '$APPROVED'"
+          ssh -n -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$hostsfile" -i "$keyfile" -p "$PORT" "$SSH_USER@$HOST" "$request"
       - name: Verify HTTPS from outside VPS
         run: |
           for path in /healthz /api/v1/health/ready; do
-            curl -fsS --retry 4 --retry-all-errors --max-time 10 "https://aptimate.online$path" >/dev/null
+            status=$(curl -fsS --retry 4 --retry-all-errors --max-time 10 -o /dev/null -w '%{http_code}' "https://aptimate.online$path")
+            test "$status" = 200
           done

@@ -23,7 +23,7 @@ remember() {
 }
 
 check() {
-  local dir=$1 service id desired actual
+  local dir=$1 service id desired actual path status
   local BACKEND_IMAGE FRONTEND_IMAGE
   source "$dir/images.env"
   for service in backend frontend; do
@@ -36,7 +36,8 @@ check() {
     [[ "$actual" == "$(docker image inspect --format '{{.Id}}' "$desired")" ]] || return 1
   done
   for path in /healthz /api/v1/health/ready; do
-    curl -fsS --retry 6 --retry-all-errors --max-time 8 "https://aptimate.online$path" >/dev/null || return 1
+    status=$(curl -fsS --retry 6 --retry-all-errors --max-time 8 -o /dev/null -w '%{http_code}' "https://aptimate.online$path") || return 1
+    [[ "$status" == 200 ]] || return 1
   done
 }
 

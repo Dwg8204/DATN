@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Root-owned forced command for a non-Docker SSH account on the AptiMate VPS.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+if (( EUID != 0 )); then
+  exec sudo -n /usr/local/sbin/aptimate-release-gate "${SSH_ORIGINAL_COMMAND:-}"
+fi
+[[ $# == 1 && $1 != *$'\n'* && $1 != *$'\r'* ]] || exit 2
+if [[ $1 == rollback ]]; then
+  exec bash /opt/aptimate/releases/current/deploy.sh rollback
+fi
+pattern='^deploy ([a-f0-9]{40}) (sha256:[a-f0-9]{64}) (sha256:[a-f0-9]{64})$'
+[[ $1 =~ $pattern ]] || { echo 'Invalid release request' >&2; exit 2; }
+sha=${BASH_REMATCH[1]}
+backend_digest=${BASH_REMATCH[2]}
+frontend_digest=${BASH_REMATCH[3]}
+
+repo=Dwg8204/DATN
+head=$(curl -fsSL --retry 2 "https://api.github.com/repos/$repo/git/ref/heads/develop" |
+  python3 -c 'import sys,json; print(json.load(sys.stdin)["object"]["sha"])')
+[[ "$sha" == "$head" ]] || { echo 'Only the current develop HEAD can deploy' >&2; exit 1; }
+
+# Only this repository and the published SHA tag may supply images.
+verify_image() {
+  local package=$1 digest=$2
+  docker pull "$package:$sha" >&2
+  docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$package:$sha" |
+    grep -Fx "$package@$digest" >/dev/null
+}
+backend="ghcr.io/${repo,,}-backend"
+frontend="ghcr.io/${repo,,}-frontend"
+verify_image "$backend" "$backend_digest"
+verify_image "$frontend" "$frontend_digest"
+
+# The SSH client cannot upload or choose executable content. Only tracked develop files.
+umask 077
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+for file in compose.prod.yaml ops/compose.release.yaml ops/deploy.sh; do
+  curl -fsSL --retry 2 "https://raw.githubusercontent.com/$repo/$sha/$file" -o "$dir/${file##*/}"
+done
+approved=''
+if [[ -f /etc/aptimate/migration-approved-sha ]]; then
+  approved=$(cat /etc/aptimate/migration-approved-sha)
+fi
+bash "$dir/deploy.sh" "$sha" "$backend@$backend_digest" "$frontend@$frontend_digest" "$approved"

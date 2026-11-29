@@ -10,6 +10,7 @@
 *.yml     text eol=lf
 *.yaml    text eol=lf
 *.sh      text eol=lf
+ops/ssh-release-gate text eol=lf
 Dockerfile text eol=lf
 *.conf    text eol=lf
 *.cmd     text eol=crlf

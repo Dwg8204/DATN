@@ -8,6 +8,30 @@ permissions:
   contents: read
 
 jobs:
+  release-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release scripts and resolved Compose model
+        env:
+          POSTGRES_PASSWORD: ci_only
+          JWT_ACCESS_SECRET: ci_only_access
+          JWT_REFRESH_SECRET: ci_only_refresh
+          BACKEND_IMAGE: ghcr.io/example/backend:ci
+          FRONTEND_IMAGE: ghcr.io/example/frontend:ci
+        run: |
+          for script in ops/deploy.sh ops/ssh-release-gate ops/install-deploy-access.sh; do
+            bash -n "$script"
+          done
+          docker compose -f compose.prod.yaml -f ops/compose.release.yaml config --format json |
+            jq -e '.name == "aptimate-prod" and
+                   (.services.backend.image == env.BACKEND_IMAGE) and
+                   (.services.frontend.image == env.FRONTEND_IMAGE) and
+                   (.services.backend.build == null and .services.frontend.build == null) and
+                   (.volumes.postgres_data.name == "aptimate-prod_postgres_data") and
+                   (.volumes.uploads.name == "aptimate-prod_uploads")'
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15

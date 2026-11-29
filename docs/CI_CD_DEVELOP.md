@@ -20,9 +20,26 @@ df -h /opt/aptimate
 command -v flock
 ```
 
-Dùng tài khoản SSH triển khai có quyền gọi Docker và đọc hai file cấu hình, ghi vào `/opt/aptimate/releases`. Quyền điều khiển Docker tương đương quyền quản trị máy. Dùng khóa riêng cho workflow và chỉ cấp quyền secrets cho nhánh `develop`. Với quyền `700/600` của bộ cài hiện tại, tài khoản chạy deploy phải có quyền tương ứng; không mở quyền đọc secret cho mọi user.
+**Khóa Actions chỉ dùng cho tài khoản `aptimate-deploy`.** Tài khoản này không thuộc nhóm Docker. SSH ép buộc chạy một script do root sở hữu, chỉ cho triển khai HEAD của develop hoặc quay lại bản trước. Host tự tải mã từ đúng commit trong repo public Dwg8204/DATN, so digest được yêu cầu với tag SHA trên hai package rồi mới kích hoạt. Khi đổi repo sang private, cần cấu hình phương thức đọc source phù hợp trên host.
 
-**Registry private.** Trong phiên SSH của **chính tài khoản chạy deploy**, đăng nhập GHCR với thông tin chỉ có quyền đọc package. GitHub hỗ trợ PAT classic có `read:packages` và tài khoản có quyền đọc hai package. Lấy ref nguyên dạng từ Summary rồi thử `docker pull` cho cả hai. Mật khẩu JWT, database, AI và email tiếp tục ở VPS.
+Mở phiên root trên VPS. Dùng SHA đầy đủ của commit CD đã xem xét. Các script có trong PR CD ngay cả khi chưa merge. Chạy từng bước và nhập **public key** khi được hỏi:
+
+```bash
+(
+  set -eu
+  read -rp 'Commit CD da review (40 ky tu): ' sha
+  [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+  dir=$(mktemp -d)
+  for file in install-deploy-access.sh ssh-release-gate; do
+    curl -fsSL "https://raw.githubusercontent.com/Dwg8204/DATN/$sha/ops/$file" -o "$dir/$file"
+  done
+  bash "$dir/install-deploy-access.sh"
+)
+```
+
+Installer tạo user chuyên dụng, cấp một lệnh sudo riêng và đăng ký key với forced command. Không thêm key này vào tài khoản root. Nếu chưa có key, tạo cặp ED25519 ngoài repo, lưu private key vào secret DEPLOY_SSH_KEY của Environment production, nhập dòng public vào VPS. Khi cần thay đổi logic của gate, quản trị viên cài lại bản đã review.
+
+**GHCR.** Stack production do root vận hành. Package public có thể pull ẩn danh. Với package private, đăng nhập trên VPS bằng tài khoản có quyền đọc package; tài khoản GitHub có thể dùng PAT classic chỉ có read:packages. Thử pull cả hai digest trong Summary trước khi bật deploy.
 
 ```bash
 read -rp 'GitHub username: ' ghuser
@@ -31,8 +48,6 @@ printf '\n'
 printf '%s' "$ghtoken" | docker login ghcr.io --username "$ghuser" --password-stdin
 unset ghtoken
 ```
-
-**SSH cho runner.** Tạo một cặp khóa ED25519 dành riêng cho deploy ở máy quản trị bằng `ssh-keygen -t ed25519 -f aptimate-actions` trong thư mục riêng ngoài repo. Để workflow kết nối tự động, dùng key không yêu cầu nhập passphrase. Thêm **dòng public** trong `aptimate-actions.pub` vào `~/.ssh/authorized_keys` của tài khoản deploy trên VPS, có thể thêm tiền tố `restrict ` để tắt forwarding và PTY. File private đưa vào GitHub Environment Secret; giữ bản còn lại ở nơi quản lý khóa của nhóm. Không dùng mật khẩu root cho workflow.
 
 Từ console đã xác thực của nhà cung cấp, lấy public host key qua `cat /etc/ssh/ssh_host_ed25519_key.pub` và fingerprint qua `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Giá trị known_hosts có dạng `host-hoac-IP ssh-ed25519 AAAA...`. Với port khác 22, dùng `[host-hoac-IP]:port ssh-ed25519 AAAA...`. Host phải khớp giá trị `DEPLOY_HOST`.
 
@@ -43,12 +58,11 @@ Tạo **Settings → Environments → production**, giới hạn deployment bran
 | Phạm vi | Tên | Giá trị |
 |---|---|---|
 | Environment secret | `DEPLOY_HOST` | IP hoặc hostname SSH của VPS |
-| Environment secret | `DEPLOY_USER` | Tài khoản SSH vừa cấu hình |
+| Environment secret | `DEPLOY_USER` | aptimate-deploy |
 | Environment secret | `DEPLOY_SSH_KEY` | Toàn bộ private key nhiều dòng, bao gồm BEGIN/END |
 | Environment secret | `DEPLOY_KNOWN_HOSTS` | Dòng known_hosts đã đối chiếu |
 | Environment variable | `DEPLOY_PORT` | Mặc định 22 |
 | Repository variable | `PRODUCTION_CD_ENABLED` | Đặt `true` khi sẵn sàng chuyển production |
-| Environment variable | `MIGRATION_APPROVED_SHA` | Để trống; chỉ điền SHA đầy đủ của đợt có migration đã duyệt |
 
 ## 4. Chuyển từ bản build thủ công
 
@@ -79,7 +93,7 @@ dc up -d --no-build --no-deps --force-recreate --wait backend
 ## 5. Migration và khôi phục
 
 - Không có migration mới: deploy tự động. Nếu update container hoặc kiểm tra HTTPS tại VPS thất bại, script thử khôi phục release trước và báo job đỏ.
-- Có migration mới: job liệt kê migration và dừng trước khi ghi. Kiểm tra migration tương thích khi **backend cũ vẫn đang chạy**, duyệt SHA bằng `MIGRATION_APPROVED_SHA` rồi chạy lại job thất bại. VPS dùng `pg_dump` và đọc thử mục lục trước khi chạy migration từ image mới. Với thay đổi phá tương thích, dùng hai release mở rộng/thu hẹp schema hoặc tổ chức bảo trì riêng. Không duyệt vào luồng tự động khi backend cũ không thể chạy với schema mới.
+- Có migration mới: job liệt kê migration và dừng trước khi ghi. Kiểm tra migration tương thích khi **backend cũ vẫn đang chạy**, duyệt SHA trên VPS bằng cách ghi đúng mã 40 ký tự vào `/etc/aptimate/migration-approved-sha` bằng tài khoản quản trị rồi chạy lại job thất bại. VPS dùng `pg_dump` và đọc thử mục lục trước khi chạy migration từ image mới. Với thay đổi phá tương thích, dùng hai release mở rộng/thu hẹp schema hoặc tổ chức bảo trì riêng. Không duyệt vào luồng tự động khi backend cũ không thể chạy với schema mới.
 - Nếu migration bị gián đoạn hoặc healthcheck sau migration lỗi: `releases/migration-in-progress` ghi thư mục bản đang xử lý, gồm `before-migration.dump`. Giữ marker, so sánh `migration:show` và dữ liệu, ưu tiên sửa tiến hoặc phục hồi theo kế hoạch. Chỉ gỡ marker sau khi đã xác nhận schema, cặp image đang chạy và con trỏ release nhất quán. Script không tự phục hồi dump vì có thể làm mất bài mới.
 - Rollback bản gần nhất khi schema tương thích: chọn **Run workflow → develop → rollback**, hoặc SSH chạy `bash /opt/aptimate/releases/current/deploy.sh rollback`. Lệnh dùng image và Compose trước đó, kiểm tra lại health và chặn rollback tự động qua release vừa thay schema. Một lần rollback thành công tiêu thụ con trỏ previous để tránh bấm lặp. Nếu package đã bị xóa và image không còn trên VPS, cần khôi phục từ bản lưu trước.
 - Nếu lần deploy đầu thất bại, xem job và `docker ps -a`. Hai tag baseline đã giữ image thủ công. Khi cần tra lỗi, kiểm tra log ngay trên host để giữ secret ngoài GitHub Actions.
