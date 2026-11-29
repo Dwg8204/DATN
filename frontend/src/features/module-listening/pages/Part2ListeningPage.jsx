@@ -38,7 +38,7 @@ export default function Part2ListeningPage() {
     } catch { /* The provider displays the error. */ }
   };
 
-  const isAnswered = part.speakers.every(speaker => answers[speaker.key]);
+  const questions = part.speakers.map((item, index) => ({ id: item.key, displayLabel: '14.' + (index + 1) }));
 
   return (
     <div className={styles.page}>
@@ -58,7 +58,7 @@ export default function Part2ListeningPage() {
                   const answer = answers[speaker.key];
                   const selectedOption = answer ? part.options.find(opt => opt.id === answer.optionId) : null;
                   return (
-                    <div key={speaker.key} className={styles.matchItem}>
+                    <div data-attempt-question={speaker.key} key={speaker.key} className={styles.matchItem}>
                       <span className={styles.speakerText}>{speaker.name} ...</span>
                       <div className={styles.dropdownContainer}>
                         <AnswerSelect
@@ -85,12 +85,11 @@ export default function Part2ListeningPage() {
           </div>
         </div>
       </div>
-      <TestFooter
+      <TestFooter scrollToQuestions
         partLabel={ui("Part 2")}
-        questions={[{ id: 'p2', displayLabel: 14 }]}
-        answeredIds={isAnswered ? ['p2'] : []}
-        currentPageQuestionIds={['p2']}
-        onQuestionClick={() => {}}
+        questions={questions}
+        answeredIds={questions.filter(item => answers[item.id]).map(item => item.id)}
+        currentPageQuestionIds={questions.map(item => item.id)}
         onPrevClick={() => { const params = new URLSearchParams(searchParams); params.set('attemptId', attemptId); navigate(`/listening/test/part1?${params}`); }}
         onNextClick={() => {}}
         onSubmitClick={isFullTest ? () => void goToPartThree().catch(() => undefined) : () => setShowSubmitModal(true)}

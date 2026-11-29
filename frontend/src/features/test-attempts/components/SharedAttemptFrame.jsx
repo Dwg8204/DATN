@@ -93,7 +93,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
   }, [needsRecovery, retryRecovery]);
 
   return <>
-    {!recoveryPaused && ['submitting', 'verifying'].includes(submissionState) && <AssessmentProgress overlay attemptId={attemptId} submissionState={submissionState} />}
+    {['WRITING', 'SPEAKING'].includes(attempt?.component) && !recoveryPaused && ['submitting', 'verifying'].includes(submissionState) && <AssessmentProgress overlay attemptId={attemptId} submissionState={submissionState} />}
     <DictionaryPopover active={Boolean(isPractice && attempt?.status === 'IN_PROGRESS')} />
     <AttemptNavigationGuard
       active={attempt?.status === 'IN_PROGRESS'}

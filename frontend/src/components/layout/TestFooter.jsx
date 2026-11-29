@@ -1,6 +1,10 @@
 import { useUiTranslation } from "../../i18n/useUiTranslation.jsx";
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './TestFooter.module.css';
+
+function findQuestion(key) {
+  return document.querySelector('[data-attempt-question="' + CSS.escape(key) + '"]');
+}
 
 export default function TestFooter({
   partLabel = 'Part 1',
@@ -8,6 +12,7 @@ export default function TestFooter({
   answeredIds = [],
   currentPageQuestionIds = [],
   onQuestionClick,
+  scrollToQuestions = false,
   onPrevClick,
   onNextClick,
   onSubmitClick,
@@ -20,6 +25,32 @@ export default function TestFooter({
   const ui = useUiTranslation();
   const questionListRef = useRef(null);
   const questionNodeRefs = useRef(new Map());
+  const [selectedKey, setSelectedKey] = useState(null);
+  const pendingScroll = useRef(null);
+  const selectedOnPage = currentPageQuestionIds.some(id => String(id) === selectedKey);
+  const activeKey = selectedOnPage ? selectedKey : String(currentPageQuestionIds[0]);
+
+  // A page change can commit after the click. Scroll only once the selected row is mounted.
+  useLayoutEffect(() => {
+    if (pendingScroll.current === null) return;
+    const target = findQuestion(pendingScroll.current);
+    if (target) {
+      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      pendingScroll.current = null;
+    }
+  });
+
+  function selectQuestion(id) {
+    if (scrollToQuestions) {
+      const key = String(id);
+      setSelectedKey(key);
+      const target = findQuestion(key);
+      pendingScroll.current = target ? null : key;
+      target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+    onQuestionClick?.(id);
+  }
+
   const validQuestions = questions.filter(
     (question) => (
       question?.id !== undefined
@@ -30,12 +61,12 @@ export default function TestFooter({
 
   useEffect(() => {
     const list = questionListRef.current;
-    const activeNode = questionNodeRefs.current.get(String(currentPageQuestionIds[0]));
+    const activeNode = questionNodeRefs.current.get(activeKey);
     if (!list || !activeNode) return;
 
     const targetLeft = activeNode.offsetLeft - ((list.clientWidth - activeNode.offsetWidth) / 2);
     list.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
-  }, [currentPageQuestionIds]);
+  }, [activeKey]);
 
   return (
     <div className={styles.testFooter}>
@@ -46,7 +77,7 @@ export default function TestFooter({
             const isAnswered = answeredIds.includes(String(q.id));
             const isOnCurrentPage = currentPageQuestionIds.some((id) => String(id) === String(q.id));
             return (
-              <div
+              <button type="button"
                 key={q.id}
                 ref={(node) => {
                   if (node) questionNodeRefs.current.set(String(q.id), node);
@@ -57,10 +88,11 @@ export default function TestFooter({
                   ${isAnswered ? styles.nodeAnswered : (isOnCurrentPage ? styles.nodeCurrentPage : '')}
                   ${isOnCurrentPage ? styles.nodeCurrentOutline : ''}
                 `}
-                onClick={() => onQuestionClick && onQuestionClick(q.id)}
+                aria-current={scrollToQuestions && selectedOnPage && selectedKey === String(q.id) ? 'step' : undefined}
+                onClick={() => selectQuestion(q.id)}
               >
                 <span className={styles.questionNodeText}>{q.displayLabel || q.id}</span>
-              </div>
+              </button>
             );
           })}
         </div>

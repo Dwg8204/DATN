@@ -1,3 +1,4 @@
+import ReviewQuestionNav from '../../../components/common/ReviewQuestionNav.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useMemo } from 'react';
@@ -72,10 +73,11 @@ export default function SpeakingAttemptDetailPage() {
         onClick={() => setUrl({ view })}>{t(`writingAi.${view}`)}</button>)}
     </nav>
     {partError && <p role="alert">{ui.error(partError)}</p>}
+    <ReviewQuestionNav questions={prompts} />
     <div className={styles.detailLayout}>
     <div className={styles.cards} aria-busy={detail.loading} key={`${activePart}:${url.view}`}>{prompts.map((prompt, index) => {
       const item = itemByKey.get(prompt.key);
-      return <article key={prompt.key}><div className={styles.number}>{index + 1}</div><div>
+      return <article key={prompt.key} id={`review-question-${prompt.key}`}><div className={styles.number}>{index + 1}</div><div>
         <RichTextContent value={prompt.text} />
         {prompt.prompts?.map((child, childIndex) => <RichTextContent key={childIndex} value={`${childIndex + 1}. ${child.text}`} />)}
         {url.view === 'student' && <>

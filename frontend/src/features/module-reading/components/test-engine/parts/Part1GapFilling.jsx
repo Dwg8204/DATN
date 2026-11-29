@@ -26,7 +26,7 @@ const Part1GapFilling = ({ data, isPractice = false }) => {
             if (!question) return null;
 
             return (
-              <span key={index} id={`question-${position}`} className={styles.answerGap}>
+              <span key={index} id={`question-${position}`} data-attempt-question={question.id} className={styles.answerGap}>
                 <AnswerSelect
                   className={styles.answerSelect}
                   value={answers[question.id] || ''}

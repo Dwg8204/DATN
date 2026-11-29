@@ -167,7 +167,7 @@ const CohesionText = ({ data, questionStart }) => {
                 const sentence = data.sentences.find(s => s.correctPosition !== 1 && answers[s.id] === position);
                 const questionId = questionStart + position - 2;
                 return (
-                  <div key={position} id={`question-${questionId}`} className="transition-all duration-300 rounded p-1">
+                  <div key={position} id={`question-${questionId}`} data-attempt-question={data.positions?.find(item => item.position === position)?.key} className="transition-all duration-300 rounded p-1">
                     <DroppableGap
                       id={position}
                       droppedSentence={sentence}

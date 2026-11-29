@@ -1,3 +1,4 @@
+/* goddesign | extension of existing system */
 .header {
   position: sticky;
   top: 0;
@@ -33,7 +34,8 @@
   align-items: center;
   padding-top: 22px;
   padding-bottom: 22px;
-  gap: clamp(14px, 2.2vw, 44px);
+  flex-wrap: nowrap;
+  gap: clamp(8px, 1.4vw, 32px);
 }
 
 .navItem {
@@ -90,7 +92,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 100%;
+  align-self: stretch;
 }
 
 .dropdownMenu {
@@ -174,6 +176,10 @@
 }
 
 .userName {
+  max-width: clamp(72px, 10vw, 180px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 16px;
   font-weight: 500;
   color: var(--text-secondary);
@@ -197,14 +203,14 @@
   display: none;
 }
 
-@media (max-width: 1500px) {
+@media (max-width: 1680px) {
   .header {
-    padding-left: 32px;
-    padding-right: 32px;
+    column-gap: clamp(8px, 1.2vw, 18px);
+    padding-inline: clamp(12px, 1.6vw, 24px);
   }
 
   .navLabel {
-    font-size: 14px;
+    font-size: clamp(12px, 1vw, 14px);
   }
 
   .signInBtn {
@@ -219,7 +225,7 @@
   }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1320px) {
   .header {
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: clamp(8px, 1.4vw, 18px);
@@ -230,10 +236,9 @@
     grid-column: 2;
     grid-row: 1;
     justify-content: center;
-    flex-wrap: nowrap;
     overflow: visible;
     padding: 20px 0;
-    gap: clamp(6px, 1vw, 13px);
+    gap: clamp(4px, .65vw, 8px);
   }
 
   .signInBtn {
@@ -247,7 +252,7 @@
   }
 
   .navLabel {
-    font-size: clamp(8px, 1.08vw, 13px);
+    font-size: clamp(11px, 1.05vw, 12.5px);
   }
 
   .navItem {
@@ -258,6 +263,14 @@
     width: 14px;
     height: 14px;
   }
+}
+
+@media (min-width: 701px) and (max-width: 1000px) {
+  .header { padding-inline: 8px; column-gap: 6px; }
+  .logo { width: clamp(68px, 9vw, 90px); object-fit: contain; }
+  .userName, .navItem > .navIcon { display: none; }
+  .headerActions { gap: 2px; }
+  .userProfileBtn { padding-inline: 4px; }
 }
 
 @media (max-width: 700px) {
@@ -297,7 +310,7 @@
   }
 
   .userDropdown {
-    display: none !important;
+    display: none;
   }
 
   .mobileNav {

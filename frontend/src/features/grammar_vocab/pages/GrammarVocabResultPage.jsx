@@ -1,6 +1,5 @@
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
-import AssessmentProgress from '../../test-attempts/components/AssessmentProgress.jsx';
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AttemptPageState } from '../../test-attempts/components/AttemptPageState';
@@ -60,7 +59,6 @@ export default function GrammarVocabResultPage() {
   return (
     <div className={styles.page}><div className={styles.content}>
       {(timedOut || data.submittedAfterExpiry) && <div className={styles.notice}>{ui("Time expired. The answers saved on the server were submitted automatically.")}</div>}
-      <AssessmentProgress attemptId={attemptId} data={data} />
       <section className={styles.summarySection}>
         <div className={styles.bandCard}><div><h2>{ui("Raw score")}</h2><p>{ui("Grammar & Vocabulary")}</p></div><div className={styles.bandValue}><strong>{view.score}/</strong><span>{view.maximum}</span></div></div>
         <div className={styles.resultCard}><h2>{ui("Result")}</h2><div className={styles.resultOverview}>

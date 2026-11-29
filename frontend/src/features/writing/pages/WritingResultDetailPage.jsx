@@ -1,3 +1,4 @@
+import ReviewQuestionNav from '../../../components/common/ReviewQuestionNav.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useEffect, useMemo } from 'react';
@@ -34,7 +35,7 @@ function ResponseCard({ index, question, item, view, feedback }) {
         ? (item?.sampleAnswer ?? '')
         : (feedback?.suggestedRevision ?? '');
   return (
-    <article className={styles.response}>
+    <article className={styles.response} id={`review-question-${question.key}`}>
       <header>
         <span>{index + 1}</span>
         <h3>
@@ -152,6 +153,7 @@ export default function WritingResultDetailPage() {
             </button>
           ))}
         </nav>
+        <ReviewQuestionNav questions={task?.questions} />
         <div className={styles.layout}>
           <section className={styles.responses}>
             <div className={styles.instruction}>

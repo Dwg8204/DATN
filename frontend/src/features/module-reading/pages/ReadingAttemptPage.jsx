@@ -27,7 +27,7 @@ function legacyPart(number, part) {
     options: question.options.map(option => option.text) })) };
   if (number === 2) {
     const texts = Array.isArray(part.texts) ? part.texts : [{ id: 'p2-text1', ...part }];
-    return { texts: texts.map((text, textIndex) => ({ id: text.id || `p2-text${textIndex + 1}`, title: text.title, sentences: [
+    return { texts: texts.map((text, textIndex) => ({ id: text.id || `p2-text${textIndex + 1}`, title: text.title, positions: text.positions, sentences: [
       { id: `${text.id || `p2-text${textIndex + 1}`}-opening`, content: text.openingSentence, correctPosition: 1 },
       ...text.options.map((option, index) => ({ id: option.id, content: option.text, correctPosition: index + 2 })),
     ] })) };
@@ -119,6 +119,7 @@ export default function ReadingAttemptPage() {
       : number === 3 ? current.questions.map(item => ({ ...item, options: current.speakers.map(speaker => ({ id: speaker.id, text: speaker.name })) }))
         : current.paragraphs.map(item => ({ ...item, options: current.headings }));
   const questionIds = revealItems.map(item => item.key);
+  const firstQuestionNumber = { 1: 1, 2: 6, 3: 16, 4: 23 }[number];
   const answeredIds = questionIds.filter(key => answers[key]);
   const renderAnswerReveal = (legacyKey, revealOptions = {}) => {
     const item = number === 2
@@ -142,8 +143,8 @@ export default function ReadingAttemptPage() {
         : number === 3 ? <Part3OpinionMatch data={data} /> : <Part4MatchHeading data={data} />}</div>
     </ReadingTestContext.Provider>
   </main>
-  <TestFooter partLabel={ui("Part {{value0}}", {value0:(number)})} questions={questionIds.map((id, index) => ({ id, displayLabel: index + 1 }))}
-    answeredIds={answeredIds} currentPageQuestionIds={questionIds} onQuestionClick={() => undefined}
+  <TestFooter scrollToQuestions partLabel={ui("Part {{value0}}", {value0:(number)})} questions={questionIds.map((id, index) => ({ id, displayLabel: firstQuestionNumber + index }))}
+    answeredIds={answeredIds} currentPageQuestionIds={questionIds}
     onPrevClick={() => number > 1 && navigate(`/reading/test/part${number - 1}?${searchParams.toString()}`)}
     onNextClick={() => number < 4 && navigate(`/reading/test/part${number + 1}?${searchParams.toString()}`)}
     onSubmitClick={primary} submitLabel={isFull && number < 4 ? ui("Next Part") : ui("Submit")} hasPrev={isFull && number > 1} hasNext={isFull && number < 4} />

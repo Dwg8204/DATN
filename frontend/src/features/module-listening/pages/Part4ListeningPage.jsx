@@ -68,7 +68,7 @@ export default function Part4ListeningPage() {
                   const answer = answers[q.key];
                   const selectedIndex = q.options.findIndex(opt => opt.id === answer?.optionId);
                   return (
-                    <div key={q.key} style={{ marginBottom: '24px' }}>
+                    <div data-attempt-question={q.key} key={q.key} style={{ marginBottom: '24px' }}>
                       <div className={styles.questionHeader}>
                         <div className={styles.questionNumberBox}>
                           <span className={styles.questionNumber}>{currentQuestionLabels[localIdx]}</span>
@@ -94,7 +94,7 @@ export default function Part4ListeningPage() {
           </div>
         </div>
       </div>
-      <TestFooter
+      <TestFooter scrollToQuestions
         partLabel={ui("Part 4")}
         questions={footerQuestions}
         answeredIds={Object.keys(answers).filter(key => key.startsWith('p4:'))}

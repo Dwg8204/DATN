@@ -23,14 +23,14 @@ function StatusBadge({ outcome }) {
   return <span className={`${styles.statusBadge} ${styles[status]}`}>{labels[status]}</span>;
 }
 
-function Part1Review({ questions, itemMap }) {
+function Part1Review({ questions, itemMap, firstNumber }) {
   return <div className={styles.contentRow}>
     <div className={styles.qaBox} style={{ flex: 1 }}>
       {questions.map((question, index) => {
         const item = itemMap.get(question.key);
         const selected = item?.selectedAnswer?.optionId;
-        return <article className={styles.questionCard} key={question.key}>
-          <div className={styles.questionHeading}><span className={styles.questionNumber}>{index + 1}</span><RichTextContent value={question.text} /><StatusBadge outcome={item?.outcome?.outcome} /></div>
+        return <article data-attempt-question={question.key} className={styles.questionCard} key={question.key}>
+          <div className={styles.questionHeading}><span className={styles.questionNumber}>{firstNumber + index}</span><RichTextContent value={question.text} /><StatusBadge outcome={item?.outcome?.outcome} /></div>
           <div className={styles.optionsList}>{question.options.map(option => {
             const correct = option.id === item?.correctAnswer;
             const wrongSelection = option.id === selected && !correct;
@@ -53,7 +53,7 @@ function Part2Review({ speakers, options, itemMap }) {
         const status = statusName(item?.outcome?.outcome);
         const selected = options.find(option => option.id === item?.selectedAnswer?.optionId);
         const correct = options.find(option => option.id === item?.correctAnswer);
-        return <article className={styles.matchingItem} key={speaker.key}>
+        return <article data-attempt-question={speaker.key} className={styles.matchingItem} key={speaker.key}>
           <div className={styles.matchingRow}>
             <span className={styles.targetWord}>{speaker.name} =</span>
             <div className={styles.answerColumn}>
@@ -77,7 +77,7 @@ function Part3Review({ statements, options, itemMap }) {
         const status = statusName(item?.outcome?.outcome);
         const selected = options.find(option => option.id === item?.selectedAnswer?.optionId);
         const correct = options.find(option => option.id === item?.correctAnswer);
-        return <article className={styles.matchingItem} key={stmt.key}>
+        return <article data-attempt-question={stmt.key} className={styles.matchingItem} key={stmt.key}>
           <div className={styles.matchingCol}>
             <div className={styles.matchingColHeader}>
               <RichTextContent value={stmt.text} className={styles.targetWord} style={{ fontWeight: 'normal', flex: 1 }} />
@@ -106,7 +106,7 @@ function Part4Review({ recordings, itemMap, currentRecordingIndex, isFullTest })
         const selected = item?.selectedAnswer?.optionId;
         const globalIdx = allQuestions.findIndex(q => q.key === question.key);
         const displayLabel = isFullTest ? 16 + globalIdx : 1 + globalIdx;
-        return <article className={styles.questionCard} key={question.key}>
+        return <article data-attempt-question={question.key} className={styles.questionCard} key={question.key}>
           <div className={styles.questionHeading}><span className={styles.questionNumber}>{displayLabel}</span><RichTextContent value={question.text} /><StatusBadge outcome={item?.outcome?.outcome} /></div>
           <div className={styles.optionsList}>{question.options.map((option, idx) => {
             const correct = option.id === item?.correctAnswer;
@@ -156,17 +156,17 @@ export default function ListeningDetailResultPage() {
     footerQuestions = questions.map((q, idx) => ({ id: q.key, displayLabel: idx + 1 }));
     currentQuestionIds = [questions[currentPage - 1]?.key];
     audioUrl = questions[currentPage - 1]?.audioUrl;
-    content = <Part1Review questions={[questions[currentPage - 1]].filter(Boolean)} itemMap={itemMap} />;
+    content = <Part1Review firstNumber={currentPage} questions={[questions[currentPage - 1]].filter(Boolean)} itemMap={itemMap} />;
   } else if (activePart === 2) {
     totalPages = 1;
-    footerQuestions = [{ id: 'p2', displayLabel: 14 }];
-    currentQuestionIds = ['p2'];
+    footerQuestions = (paper?.speakers ?? []).map((item, index) => ({ id: item.key, displayLabel: '14.' + (index + 1) }));
+    currentQuestionIds = footerQuestions.map(item => item.id);
     audioUrl = paper?.audioUrl;
     content = <Part2Review speakers={paper?.speakers ?? []} options={paper?.options ?? []} itemMap={itemMap} />;
   } else if (activePart === 3) {
     totalPages = 1;
-    footerQuestions = [{ id: 'p3', displayLabel: 15 }];
-    currentQuestionIds = ['p3'];
+    footerQuestions = (paper?.statements ?? []).map((item, index) => ({ id: item.key, displayLabel: '15' + String.fromCharCode(97 + index) }));
+    currentQuestionIds = footerQuestions.map(item => item.id);
     audioUrl = paper?.audioUrl;
     content = <Part3Review statements={paper?.statements ?? []} options={paper?.options ?? []} itemMap={itemMap} />;
   } else if (activePart === 4) {
@@ -234,7 +234,7 @@ export default function ListeningDetailResultPage() {
         {audioUrl && <AudioPlayer src={audioUrl} maxPlays={Infinity} compact />}
       </div>
     </main>
-    <TestFooter
+    <TestFooter scrollToQuestions
       partLabel={ui("Part {{value0}}", {value0:(activePart)})}
       questions={footerQuestions}
       answeredIds={answeredIds}

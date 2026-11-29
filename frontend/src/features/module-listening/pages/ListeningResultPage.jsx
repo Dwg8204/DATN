@@ -1,6 +1,5 @@
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
-import AssessmentProgress from '../../test-attempts/components/AssessmentProgress.jsx';
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AttemptPageState } from '../../test-attempts/components/AttemptPageState';
@@ -100,7 +99,6 @@ export default function ListeningResultPage() {
         {(timedOut || data.submittedAfterExpiry) && (
           <div style={{ backgroundColor: '#ffebe9', border: '1px solid #ff8182', color: '#d1242f', padding: '12px 16px', borderRadius: '8px', marginBottom: '24px', fontWeight: '500' }}>{ui("Time's up! Your answers have been automatically submitted.")}</div>
         )}
-      <AssessmentProgress attemptId={attemptId} data={data} />
         <div className={styles.topSection}>
           <div className={styles.cefrBox}>
             <div className={styles.cefrLabel}>{isPractice ? ui("Practice score") : ui("CEFR Level")}</div>

@@ -68,7 +68,7 @@ export default function Part1ListeningPage() {
               const answer = answers[question.key];
               const selectedIndex = question.options.findIndex(option => option.id === answer?.optionId);
               return (
-                <div key={question.key} className={styles.questionItem}>
+                <div data-attempt-question={question.key} key={question.key} className={styles.questionItem}>
                   <div className={styles.questionHeader}>
                     <div className={styles.questionNumberBox}>
                       <span className={styles.questionNumber}>{startIndex + localIndex + 1}</span>
@@ -92,7 +92,7 @@ export default function Part1ListeningPage() {
           </div>
         </div>
       </div>
-      <TestFooter
+      <TestFooter scrollToQuestions
         partLabel={ui("Part 1")}
         questions={footerQuestions}
         answeredIds={Object.keys(answers).filter(key => key.startsWith('p1:'))}
