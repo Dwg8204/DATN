@@ -64,11 +64,11 @@ export default function ReadingAttemptResultPage() {
     <section className={`${styles.detailBox} ${isFullResult ? `${styles.fullPracticeOverview} ${styles.equalPartOverview}` : ''}`}><h2 className={styles.resultLabel}>{ui("Answer overview")}</h2><div className={styles.columnsWrapper}>
       {overviewColumns.map(part => <div className={`${styles.partColumn} ${!isFullResult ? styles.sentenceColumn : ''}`} key={part.key}><h3 className={styles.partTitle}>{ ui("Part") + ' ' }{part.partNumber}</h3>
         {part.items.map(item => <button className={styles.answerRow} key={item.key}
-          aria-label={ui("Question {{value0}}: {{value1}}", {value0:(item.number),value1:(statusLabels[item.status])})}
+          aria-label={ui("Question {{value0}}: {{value1}}", {value0:(item.number),value1:ui(statusLabels[item.status])})}
           onClick={() => navigate(`${detailHref}&part=${part.partNumber}&question=${encodeURIComponent(item.key)}`)}>
           <span className={styles.qId}>{item.number}</span><span className={styles.userAns} title={item.answer}>{item.answer}</span>
           <span className={`${styles.iconWrap} ${styles[item.status]}`} aria-hidden="true">{item.status === 'correct' ? '✓' : item.status === 'wrong' ? '✕' : '—'}</span>
-          {!isFullResult && <span className={`${styles.statusLabel} ${styles[item.status]}`}>{statusLabels[item.status]}</span>}
+          {!isFullResult && <span className={`${styles.statusLabel} ${styles[item.status]}`}>{ui(statusLabels[item.status])}</span>}
         </button>)}
       </div>)}
     </div></section>

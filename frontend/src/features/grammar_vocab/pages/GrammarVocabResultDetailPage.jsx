@@ -19,9 +19,10 @@ const DETAIL_QUERY_SCHEMA = {
 const statusName = outcome => outcome === 'CORRECT' ? 'correct' : outcome === 'INCORRECT' ? 'wrong' : 'skipped';
 
 function StatusBadge({ outcome }) {
+  const ui = useUiTranslation();
   const status = statusName(outcome);
   const labels = { correct: 'Correct', wrong: 'Incorrect', skipped: 'Skipped' };
-  return <span className={`${styles.statusBadge} ${styles[status]}`}>{labels[status]}</span>;
+  return <span className={`${styles.statusBadge} ${styles[status]}`}>{ui(labels[status])}</span>;
 }
 
 function Part1Review({ questions, itemMap, startIndex }) {
