@@ -1,0 +1,126 @@
+name: Release develop
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Production operation
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+# Serialize releases, including migration and health checks.
+concurrency:
+  group: aptimate-develop-release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/develop' && inputs.operation != 'rollback'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      backend: ${{ steps.images.outputs.backend }}@${{ steps.backend.outputs.digest }}
+      frontend: ${{ steps.images.outputs.frontend }}@${{ steps.frontend.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set package names
+        id: images
+        run: |
+          echo "backend=ghcr.io/${GITHUB_REPOSITORY,,}-backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=ghcr.io/${GITHUB_REPOSITORY,,}-frontend" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Publish backend
+        id: backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.images.outputs.backend }}:${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+      - name: Publish frontend
+        id: frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          target: runtime
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.images.outputs.frontend }}:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+      - name: Record release
+        env:
+          BACKEND: ${{ steps.images.outputs.backend }}@${{ steps.backend.outputs.digest }}
+          FRONTEND: ${{ steps.images.outputs.frontend }}@${{ steps.frontend.outputs.digest }}
+        run: printf '%s\n' "$GITHUB_SHA" "$BACKEND" "$FRONTEND" >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    needs: publish
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/develop' &&
+      vars.PRODUCTION_CD_ENABLED == 'true' &&
+      (needs.publish.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'rollback'))
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release is still develop HEAD
+        run: test "$(git ls-remote origin refs/heads/develop | cut -f1)" = "$GITHUB_SHA"
+      - name: Deploy by digest
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          BACKEND: ${{ needs.publish.outputs.backend }}
+          FRONTEND: ${{ needs.publish.outputs.frontend }}
+          APPROVED: ${{ vars.MIGRATION_APPROVED_SHA }}
+          OPERATION: ${{ inputs.operation || 'deploy' }}
+        run: |
+          set -euo pipefail
+          [[ "$PORT" =~ ^[0-9]+$ && "$HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ -z "$APPROVED" || "$APPROVED" =~ ^[0-9a-f]{40}$ ]]
+          umask 077
+          keyfile=$(mktemp)
+          hostsfile=$(mktemp)
+          trap 'rm -f "$keyfile" "$hostsfile"' EXIT
+          printf '%s\n' "$KEY" > "$keyfile"
+          printf '%s\n' "$KNOWN_HOSTS" > "$hostsfile"
+          if [[ "$OPERATION" == rollback ]]; then
+            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$hostsfile" -i "$keyfile" -p "$PORT" "$SSH_USER@$HOST" \
+              'bash /opt/aptimate/releases/current/deploy.sh rollback'
+            exit
+          fi
+          tar -czf - compose.prod.yaml -C ops deploy.sh compose.release.yaml |
+            ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$hostsfile" -i "$keyfile" -p "$PORT" "$SSH_USER@$HOST" \
+              "set -eu; dir=\$(mktemp -d); trap 'rm -rf \"\$dir\"' EXIT; tar -xz -C \"\$dir\"; bash \"\$dir/deploy.sh\" '$GITHUB_SHA' '$BACKEND' '$FRONTEND' '$APPROVED'"
+      - name: Verify HTTPS from outside VPS
+        run: |
+          for path in /healthz /api/v1/health/ready; do
+            curl -fsS --retry 4 --retry-all-errors --max-time 10 "https://aptimate.online$path" >/dev/null
+          done

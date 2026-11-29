@@ -1,0 +1,8 @@
+# Overlay for registry releases; compose.prod.yaml still supports source builds.
+services:
+  backend:
+    build: !reset null
+    image: ${BACKEND_IMAGE:?missing backend release image}
+  frontend:
+    build: !reset null
+    image: ${FRONTEND_IMAGE:?missing frontend release image}
