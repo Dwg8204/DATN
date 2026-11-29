@@ -1,13 +1,11 @@
-import SkillResources, { SkillSource } from '../../../components/common/SkillResources.jsx';
+import SkillResources, { SkillSource, SkillCatalogLinks } from '../../../components/common/SkillResources.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import styles from './ReadingOverviewPage.module.css';
 
 
 export default function ReadingOverviewPage() {
   const ui = useUiTranslation();
-  const navigate = useNavigate();
   return (
     <div className={styles.page}>
       <div className={styles.section}>
@@ -47,7 +45,7 @@ export default function ReadingOverviewPage() {
       <SkillSource skill="reading" />
       <SkillResources skill="reading" />
 
-      <button className={styles.goToTestBtn} onClick={() => navigate('/reading/tests')}>{ui("View Test List")}</button>
+      <SkillCatalogLinks skill="reading" />
     </div>
   );
 }

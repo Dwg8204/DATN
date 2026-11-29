@@ -25,7 +25,7 @@ function ReviewQuestion({ row, item, partNumber, focused }) {
     <div className={styles.questionHeading}>
       <span className={styles.questionNumber}>{row.number}</span>
       <RichTextContent value={partNumber === 4 ? row.label || 'Choose the best heading for this paragraph.' : row.prompt} />
-      <span className={`${styles.statusBadge} ${styles[status]}`}>{statusLabels[status]}</span>
+      <span className={`${styles.statusBadge} ${styles[status]}`}>{ui(statusLabels[status])}</span>
     </div>
     <div className={styles.answerColumn}>
       <div className={styles.answerEntry}><small>{ui("Your answer")}</small><div className={`${styles.answerField} ${styles[`${status}Field`]}`}>

@@ -1,12 +1,10 @@
-import SkillResources, { SkillSource } from '../../../components/common/SkillResources.jsx';
+import SkillResources, { SkillSource, SkillCatalogLinks } from '../../../components/common/SkillResources.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import { useNavigate } from 'react-router-dom';
 import styles from './GrammarVocabOverviewPage.module.css';
 
 
 export default function GrammarVocabOverviewPage() {
   const ui = useUiTranslation();
-  const navigate = useNavigate();
 
   return (
     <div className={styles.page}>
@@ -40,7 +38,7 @@ export default function GrammarVocabOverviewPage() {
       <SkillSource skill="grammar-vocab" />
       <SkillResources skill="grammar-vocab" />
 
-      <button className={styles.goToTestBtn} onClick={() => navigate('/grammar-vocab/tests')}>{ui("View Test List")}</button>
+      <SkillCatalogLinks skill="grammar-vocab" />
     </div>
   );
 }

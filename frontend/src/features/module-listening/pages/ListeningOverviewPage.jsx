@@ -1,12 +1,10 @@
-import SkillResources, { SkillSource } from '../../../components/common/SkillResources.jsx';
+import SkillResources, { SkillSource, SkillCatalogLinks } from '../../../components/common/SkillResources.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import { useNavigate } from 'react-router-dom';
 import styles from './ListeningOverviewPage.module.css';
 
 
 export default function ListeningOverviewPage() {
   const ui = useUiTranslation();
-  const navigate = useNavigate();
 
   return (
     <div className={styles.page}>
@@ -38,7 +36,7 @@ export default function ListeningOverviewPage() {
       <SkillSource skill="listening" />
       <SkillResources skill="listening" />
 
-      <button className={styles.goToTestBtn} onClick={() => navigate('/listening/tests')}>{ui("View Test List")}</button>
+      <SkillCatalogLinks skill="listening" />
     </div>
   );
 }

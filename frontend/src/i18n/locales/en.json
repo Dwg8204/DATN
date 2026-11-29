@@ -2297,7 +2297,15 @@
     "coverageScope": "Published tests · 80% threshold",
     "coverageCount": "{{approved}} / {{total}} questions approved"
   },
+  "listeningReview": {
+    "recognition": "Information recognition",
+    "matching": "Information matching",
+    "inference": "Inference/discussion",
+    "opinions": "Identifying opinions"
+  },
   "skillResources": {
+    "testList": "View Test List",
+    "practiceList": "View Practice List",
     "source": "Source",
     "documents": "{{skill}} documents",
     "popular": "MOST POPULAR",

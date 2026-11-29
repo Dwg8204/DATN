@@ -1,11 +1,9 @@
-import SkillResources, { SkillSource } from '../../../components/common/SkillResources.jsx';
+import SkillResources, { SkillSource, SkillCatalogLinks } from '../../../components/common/SkillResources.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import { useNavigate } from 'react-router-dom';
 import styles from './WritingOverviewPage.module.css';
 
 export default function WritingOverviewPage() {
   const ui = useUiTranslation();
-  const navigate = useNavigate();
 
   return (
     <div className={styles.page}>
@@ -44,7 +42,7 @@ export default function WritingOverviewPage() {
       <SkillSource skill="writing" />
       <SkillResources skill="writing" />
 
-      <button className={styles.testButton} onClick={() => navigate('/writing/tests')}>{ui("View Writing Tests")}</button>
+      <SkillCatalogLinks skill="writing" />
     </div>
   );
 }
