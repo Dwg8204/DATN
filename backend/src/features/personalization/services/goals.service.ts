@@ -64,7 +64,7 @@ export class GoalsService {
     >(
       `SELECT count(*)::int AS completed,
       (array_agg(submitted_at ORDER BY submitted_at,id))[$5] AS reached_at FROM test_attempts
-      WHERE student_id=$1 AND status='SUBMITTED' AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4)
+      WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4)
         AND submitted_at < (($2::date+$3::int)::timestamp AT TIME ZONE $4) AND submitted_at <= $6`,
       [
         goal.user_id,

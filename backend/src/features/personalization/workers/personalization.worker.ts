@@ -1,3 +1,5 @@
+import { RedisCacheService } from '../../../common/cache/redis-cache.service';
+import { readCoreReference } from '../../full-tests/core-reference';
 import {
   Injectable,
   Logger,
@@ -29,6 +31,7 @@ export class PersonalizationWorker implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly comments?: CommentGenerationWorker,
     @Optional() private readonly reportJobs?: ReportJobsService,
     @Optional() private readonly reports?: ReportsService,
+    @Optional() private readonly cache?: RedisCacheService,
   ) {}
   onModuleInit() {
     if (process.env.PERSONALIZATION_WORKER_ENABLED !== 'true') return;
@@ -117,5 +120,6 @@ export class PersonalizationWorker implements OnModuleInit, OnModuleDestroy {
     await this.reportJobs?.scheduleBatch();
     await this.comments?.runBatch();
     await this.reports?.enqueueDeliveries();
+    if (this.cache) await readCoreReference(this.db, this.cache, true);
   }
 }

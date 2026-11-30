@@ -53,7 +53,7 @@ async function main() {
     await db.query(
       `CREATE TABLE test_snapshots(id uuid PRIMARY KEY,test_id uuid NOT NULL,version integer DEFAULT 1,schema_version integer DEFAULT 1,snapshot jsonb NOT NULL)`,
     );
-    await db.query(`CREATE TABLE test_attempts(id uuid PRIMARY KEY,student_id uuid NOT NULL,snapshot_id uuid NOT NULL REFERENCES test_snapshots(id),
+    await db.query(`CREATE TABLE test_attempts(id uuid PRIMARY KEY,full_test_attempt_id uuid,student_id uuid NOT NULL,snapshot_id uuid NOT NULL REFERENCES test_snapshots(id),
       component varchar NOT NULL,purpose varchar NOT NULL,scope varchar NOT NULL,part_number integer,status varchar DEFAULT 'IN_PROGRESS',
       grading_status grading_status DEFAULT 'NOT_STARTED',assessment_revision integer DEFAULT 0,result jsonb,score numeric,max_score numeric,
       estimated_cefr varchar,result_source result_source,started_at timestamptz DEFAULT now()-interval '1 hour',expires_at timestamptz,

@@ -132,7 +132,7 @@ export class AdminRagService {
           409,
         );
       const params = [q.component ?? null];
-      const eligible = `SELECT id FROM tests WHERE status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL AND ($1::text IS NULL OR component::text=$1)`;
+      const eligible = `SELECT id FROM tests WHERE component<>'FULL_TEST' AND status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL AND ($1::text IS NULL OR component::text=$1)`;
       const inserted = await m.query(
         `INSERT INTO question_embedding_jobs(test_id) SELECT id FROM (${eligible}) t WHERE NOT EXISTS(SELECT 1 FROM question_embedding_jobs j WHERE j.test_id=t.id) ON CONFLICT DO NOTHING RETURNING test_id`,
         params,

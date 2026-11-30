@@ -43,7 +43,7 @@ export class AdminPlacementController {
   ) {
     return this.db.transaction(async (manager) => {
       const [test] = await manager.query(
-        'SELECT id,scope,version,is_placement FROM tests WHERE id=$1 AND archived_at IS NULL FOR UPDATE',
+        "SELECT id,scope,version,is_placement FROM tests WHERE id=$1 AND component<>'FULL_TEST' AND archived_at IS NULL FOR UPDATE",
         [id],
       );
       if (!test)

@@ -600,6 +600,14 @@ Mỗi giai đoạn dừng lại để bạn nghiệm thu, commit tiếng Việt 
 
 ---
 
+### Nghiệm thu giai đoạn 1 · 30/11/2026
+
+Nhánh `feature/full-test-foundation` tiếp nối commit `9baeae1` của giai đoạn 0.5. M1 bổ sung enum, M2 dùng lại bảng đề, snapshot và lượt làm bài. PostgreSQL kiểm tra quan hệ cùng học viên và chế độ, giới hạn một con mỗi kỹ năng và một phiên đang làm cho mỗi học viên ở mỗi chế độ. Điều kiện trên bốn trigger loại dòng cha trước khi chạy các hàm xếp job. Khi lượt con đổi kết quả, trigger đánh dấu phiên đã nộp để tính lại.
+
+Hợp đồng TypeScript và policy bao gồm thứ tự, 162 phút mặc định, điều kiện chọn đề theo bộ kiểm tra xuất bản từng kỹ năng, điểm /200, CEFR tổng, vùng một SEM và mẫu tham chiếu Core. SD dùng độ lệch chuẩn tổng thể của các lượt gần nhất theo học viên. Worker cá nhân hóa cập nhật cache tham chiếu với TTL 24 giờ. Lịch sử và trạng thái catalog độc lập bỏ lượt con; thống kê kỹ năng và lộ trình giữ lượt con hợp lệ.
+
+Đã chạy migration up/down/up trên PostgreSQL 17 có pgvector trong database kiểm thử riêng. Fixture gồm một bài Reading độc lập, phiên EXAM 5/5 và phiên PRACTICE 2/5. Kịch bản gọi các service/repository của dashboard học viên và admin, lịch sử, trạng thái catalog, chatbot và dữ liệu cá nhân hóa, kiểm tra queue, FK và rollback có dữ liệu. Lệnh chạy lại là `npm run test:full-test:db` trong backend với `TEST_DATABASE_URL` trỏ vào database riêng có hậu tố `_test` đã chạy migration. Kiểm thử HTTP và giao diện Full Test thuộc các giai đoạn triển khai endpoint và giao diện. Đã chạy thành công 900 unit test backend, 9 kiểm thử hợp đồng HTTP hiện có và hai bộ tích hợp Writing/Speaking. Migration chưa được áp dụng vào database vận hành.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

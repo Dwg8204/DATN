@@ -39,7 +39,7 @@ export class PracticeAttemptsService {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', [actor.id, dto.testId]);
       const existing = await this.repository.find(dto.attemptId, actor.id, manager);
       if (existing) {
-        if (existing.test_id !== dto.testId || existing.purpose !== 'PRACTICE') this.conflict('This attempt ID is already in use.');
+        if (existing.full_test_attempt_id || existing.test_id !== dto.testId || existing.purpose !== 'PRACTICE') this.conflict('This attempt ID is already in use.');
         return existing;
       }
       if (await this.repository.idExists(dto.attemptId, manager)) this.conflict('This attempt ID is already in use.');
@@ -48,13 +48,13 @@ export class PracticeAttemptsService {
       await manager.query(
         `DELETE FROM test_attempts a USING test_snapshots s
          WHERE a.snapshot_id=s.id AND a.student_id=$1 AND s.test_id=$2
-           AND a.purpose='PRACTICE' AND a.status='IN_PROGRESS'`,
+           AND a.full_test_attempt_id IS NULL AND a.component<>'FULL_TEST' AND a.purpose='PRACTICE' AND a.status='IN_PROGRESS'`,
         [actor.id, dto.testId],
       );
       // Bound abandoned data from hard-closes where the browser could not call
       // the explicit abandon endpoint.
       await manager.query(
-        `DELETE FROM test_attempts WHERE student_id=$1 AND purpose='PRACTICE' AND status='IN_PROGRESS'
+        `DELETE FROM test_attempts WHERE component<>'FULL_TEST' AND full_test_attempt_id IS NULL AND student_id=$1 AND purpose='PRACTICE' AND status='IN_PROGRESS'
          AND started_at < clock_timestamp() - interval '24 hours'`, [actor.id],
       );
       const test = await this.repository.published(dto.testId, manager);
@@ -148,10 +148,11 @@ export class PracticeAttemptsService {
       const attempt = await this.repository.lockAttempt(attemptId, actor.id, manager);
       if (!attempt) this.notFound();
       if (attempt.purpose !== 'PRACTICE') this.conflict('This attempt belongs to the exam flow.');
+      if (attempt.full_test_attempt_id) this.conflict('This attempt belongs to a Full Test session.');
       if (attempt.status === 'SUBMITTED') return this.summary(attempt, undefined, undefined, manager);
       if (attempt.status === 'IN_PROGRESS') {
         await manager.query(
-          `DELETE FROM test_attempts WHERE id=$1 AND purpose='PRACTICE' AND status='IN_PROGRESS'`, [attemptId],
+          `DELETE FROM test_attempts WHERE id=$1 AND full_test_attempt_id IS NULL AND component<>'FULL_TEST' AND purpose='PRACTICE' AND status='IN_PROGRESS'`, [attemptId],
         );
       }
       return { attemptId, status: 'ABANDONED' };

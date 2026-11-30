@@ -39,14 +39,14 @@ export class TestAttemptsRepository {
     const rows = await manager.query<PublishedTest[]>(
       `SELECT t.id,t.component,t.purpose,t.scope,t.part_number,ts.id AS snapshot_id,ts.version,ts.schema_version
        FROM tests t JOIN test_snapshots ts ON ts.id=t.published_snapshot_id
-       WHERE t.id=$1 AND t.status='PUBLISHED' AND t.archived_at IS NULL`, [testId]);
+       WHERE t.id=$1 AND t.component<>'FULL_TEST' AND t.status='PUBLISHED' AND t.archived_at IS NULL`, [testId]);
     return rows[0] ?? null;
   }
 
   async find(attemptId: string, studentId: string, manager?: EntityManager): Promise<AttemptRow | null> {
     const rows = await (manager ?? this.dataSource.manager).query<AttemptRow[]>(
       `SELECT a.*,s.test_id,s.version FROM test_attempts a
-       JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.id=$1 AND a.student_id=$2`,
+       JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.id=$1 AND a.student_id=$2 AND a.component<>'FULL_TEST'`,
       [attemptId, studentId]);
     return rows[0] ?? null;
   }
@@ -54,14 +54,14 @@ export class TestAttemptsRepository {
   async findSummary(attemptId: string, studentId: string): Promise<LockedAttemptRow | null> {
     const rows = await this.dataSource.query<LockedAttemptRow[]>(
       `SELECT a.*,s.test_id,s.version,s.snapshot #>> '{details,title}' AS test_title FROM test_attempts a
-       JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.id=$1 AND a.student_id=$2`,
+       JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.id=$1 AND a.student_id=$2 AND a.component<>'FULL_TEST'`,
       [attemptId, studentId]);
     return rows[0] ?? null;
   }
 
   async metadata(attemptId: string, studentId: string): Promise<AttemptMetadata | null> {
     const rows = await this.dataSource.query<AttemptMetadata[]>(
-      'SELECT id,snapshot_id,component,purpose FROM test_attempts WHERE id=$1 AND student_id=$2', [attemptId, studentId]);
+      "SELECT id,snapshot_id,component,purpose FROM test_attempts WHERE id=$1 AND student_id=$2 AND component<>'FULL_TEST'", [attemptId, studentId]);
     return rows[0] ?? null;
   }
 
@@ -89,7 +89,7 @@ export class TestAttemptsRepository {
        JOIN test_snapshots s ON s.id=a.snapshot_id
        JOIN attempt_progress p ON p.attempt_id=a.id
        WHERE s.test_id=$1 AND a.student_id=$2 AND a.status='IN_PROGRESS' AND a.purpose='EXAM'
-         AND p.sealed_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>clock_timestamp())
+         AND a.full_test_attempt_id IS NULL AND a.component<>'FULL_TEST' AND p.sealed_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>clock_timestamp())
        ORDER BY a.started_at DESC LIMIT 1`, [testId, studentId]);
     return rows[0] ?? null;
   }
@@ -102,7 +102,7 @@ export class TestAttemptsRepository {
 
   async lockAttempt(attemptId: string, studentId: string, manager: EntityManager): Promise<LockedAttemptRow | null> {
     const rows = await manager.query<LockedAttemptRow[]>(
-      `SELECT * FROM test_attempts WHERE id=$1 AND student_id=$2 FOR UPDATE`, [attemptId, studentId]);
+      `SELECT * FROM test_attempts WHERE id=$1 AND student_id=$2 AND component<>'FULL_TEST' FOR UPDATE`, [attemptId, studentId]);
     return rows[0] ?? null;
   }
 
@@ -142,7 +142,7 @@ export class TestAttemptsRepository {
   async history(studentId: string, component: SkillComponent | undefined, page: number, pageSize: number,
     mode?: string, search?: string, sort = 'desc', purpose: AttemptPurpose = 'EXAM') {
     const values: unknown[] = [studentId, purpose];
-    const filters = ["a.status='SUBMITTED'", 'a.purpose=$2'];
+    const filters = ["a.component<>'FULL_TEST'", "a.full_test_attempt_id IS NULL", "a.status='SUBMITTED'", 'a.purpose=$2'];
     if (purpose === 'EXAM') filters.push("a.scope='FULL_SKILL'");
     if (component) { values.push(component); filters.push(`a.component=$${values.length}`); }
     if (mode === 'full') filters.push("a.scope='FULL_SKILL'");
@@ -189,7 +189,7 @@ export class TestAttemptsRepository {
         SELECT string_agg(ROW(a.id,a.component,a.purpose,a.scope,a.part_number,a.status,
           a.grading_status,a.submitted_at,a.updated_at,a.assessment_revision,
           a.score,a.max_score,a.estimated_cefr)::text, '|' ORDER BY a.id)
-        FROM test_attempts a WHERE a.student_id=u.id AND a.status='SUBMITTED'
+        FROM test_attempts a WHERE a.student_id=u.id AND a.component<>'FULL_TEST' AND a.status='SUBMITTED'
       ), '')) AS revision FROM users u WHERE u.id=$1`, [studentId]);
     return state ?? { timezone: 'UTC', revision: 'no-user' };
   }
@@ -201,7 +201,7 @@ export class TestAttemptsRepository {
               CASE WHEN result IS NULL THEN NULL ELSE jsonb_build_object(
                 'method',result->>'method','parts',result->'parts','counts',result->'counts') END AS result
        FROM test_attempts
-       WHERE student_id=$1 AND purpose='EXAM' AND scope='FULL_SKILL'
+       WHERE student_id=$1 AND component<>'FULL_TEST' AND purpose='EXAM' AND scope='FULL_SKILL'
          AND status='SUBMITTED' AND submitted_at IS NOT NULL
        ORDER BY submitted_at ASC`, [studentId]);
   }
@@ -212,7 +212,7 @@ export class TestAttemptsRepository {
               a.id AS "attemptId",s.test_id AS "testId",a.status,a.grading_status AS "gradingStatus",a.score::float8 AS score,
               a.max_score::float8 AS "maxScore",a.started_at AS "startedAt",a.submitted_at AS "submittedAt"
        FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
-       WHERE a.student_id=$1 AND s.test_id=ANY($2::uuid[]) AND a.purpose=$3
+       WHERE a.full_test_attempt_id IS NULL AND a.component<>'FULL_TEST' AND a.student_id=$1 AND s.test_id=ANY($2::uuid[]) AND a.purpose=$3
        ORDER BY s.test_id,a.started_at DESC,a.id DESC`,
       [studentId, testIds, purpose],
     );

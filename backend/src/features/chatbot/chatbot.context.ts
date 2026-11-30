@@ -25,7 +25,7 @@ export class ChatbotContext {
   }
   async review(actor: AuthUser, attemptId: string, questionKey?: string) {
     const [a] = await this.db.query(
-      `SELECT id,purpose,part_number,assessment_revision,status FROM test_attempts WHERE id=$1 AND student_id=$2`,
+      `SELECT id,purpose,part_number,assessment_revision,status FROM test_attempts WHERE id=$1 AND student_id=$2 AND component<>'FULL_TEST'`,
       [attemptId, actor.id],
     );
     if (!a || a.status !== 'SUBMITTED')
@@ -89,7 +89,7 @@ export class ChatbotContext {
     }
     const rows = await this.db.query<LearningAttempt[]>(
       `SELECT id,component,purpose,scope,part_number,score,max_score,submitted_at,result FROM test_attempts
-      WHERE student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
+      WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
       [actor.id],
     );
     return learningStats(

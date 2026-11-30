@@ -28,7 +28,7 @@ const TEST_PROGRESS_SQL = `SELECT t.id,t.title,t.component,
   CASE WHEN j.test_id IS NULL THEN 'NOT_QUEUED' WHEN j.completed_at IS NOT NULL THEN 'COMPLETED'
     WHEN j.retry_count>=4 THEN 'FAILED' WHEN j.next_retry_at>now() THEN 'RETRYING' ELSE 'QUEUED' END job_status
   FROM tests t LEFT JOIN topic_tagging_jobs j ON j.test_id=t.id
-  WHERE t.archived_at IS NULL AND ($1::text IS NULL OR t.component::text=$1)`;
+  WHERE t.component<>'FULL_TEST' AND t.archived_at IS NULL AND ($1::text IS NULL OR t.component::text=$1)`;
 
 @Injectable()
 export class TopicsService {
@@ -38,7 +38,7 @@ export class TopicsService {
   ) {}
   private async testApprovalState(m: EntityManager, testId: string) {
     const [test] = await m.query(
-      "SELECT id,title FROM tests WHERE id=$1 AND archived_at IS NULL",
+      "SELECT id,title FROM tests WHERE id=$1 AND component<>'FULL_TEST' AND archived_at IS NULL",
       [testId],
     );
     if (!test)
@@ -112,7 +112,7 @@ export class TopicsService {
       );
       await m.query(
         `INSERT INTO topic_evidence_jobs(attempt_id) SELECT a.id FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
-        WHERE s.test_id=$1 AND a.status='SUBMITTED' ON CONFLICT(attempt_id) DO UPDATE SET requested_at=clock_timestamp()`,
+        WHERE s.test_id=$1 AND a.component<>'FULL_TEST' AND a.status='SUBMITTED' ON CONFLICT(attempt_id) DO UPDATE SET requested_at=clock_timestamp()`,
         [testId],
       );
       return {
@@ -386,7 +386,7 @@ export class TopicsService {
       }
       await m.query(
         `INSERT INTO topic_evidence_jobs(attempt_id) SELECT a.id FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
-        WHERE s.test_id=ANY($1::uuid[]) AND a.status='SUBMITTED' ON CONFLICT(attempt_id) DO UPDATE SET requested_at=clock_timestamp()`,
+        WHERE s.test_id=ANY($1::uuid[]) AND a.component<>'FULL_TEST' AND a.status='SUBMITTED' ON CONFLICT(attempt_id) DO UPDATE SET requested_at=clock_timestamp()`,
         [[...tests]],
       );
       return { reviewed: dto.items.length };
@@ -395,7 +395,7 @@ export class TopicsService {
   async suggest(actor: string, testId: string) {
     return this.db.transaction(async (m) => {
       const [test] = await m.query(
-        "SELECT id FROM tests WHERE id=$1 AND archived_at IS NULL FOR UPDATE",
+        "SELECT id FROM tests WHERE id=$1 AND component<>'FULL_TEST' AND archived_at IS NULL FOR UPDATE",
         [testId],
       );
       if (!test)

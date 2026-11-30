@@ -1,6 +1,7 @@
 import type { WritingAssessment, FeedbackLocale } from '../../writing-assessment/contracts/writing-assessment-output';
 
 export type SkillComponent = 'GRAMMAR_VOCAB' | 'READING' | 'LISTENING' | 'WRITING' | 'SPEAKING';
+export type TestComponent = SkillComponent | 'FULL_TEST';
 export type AttemptPurpose = 'EXAM' | 'PRACTICE';
 export type AnswerKind = 'CHOICE' | 'MATCH' | 'TEXT' | 'AUDIO';
 export type Answer =
@@ -30,6 +31,7 @@ export type AssessmentPaper = {
 };
 
 export type AttemptRow = {
+  full_test_attempt_id?: string | null;
   id: string;
   student_id: string;
   snapshot_id: string;
