@@ -390,7 +390,7 @@ export class NotificationsRepository {
 
   async findUserInbox(userId: string, query: QueryUserNotificationDto): Promise<{ data: UserNotificationInboxRow[]; total: number }> {
     const values: unknown[] = [userId];
-    const where: string[] = ["r.user_id = $1", "r.delivery_status = 'DELIVERED'", 'r.dismissed_at IS NULL'];
+    const where: string[] = ["r.user_id = $1", "n.channel = 'IN_APP'", "r.delivery_status = 'DELIVERED'", 'r.dismissed_at IS NULL'];
 
     if (query.unreadOnly) {
       where.push('r.read_at IS NULL');
@@ -415,6 +415,7 @@ export class NotificationsRepository {
       this.dataSource.query<Array<{ total: string }>>(
         `SELECT count(*)::text AS total
          FROM notification_recipients r
+         JOIN notifications n ON n.id = r.notification_id
          WHERE ${whereSql}`,
         values,
       ),
@@ -429,8 +430,10 @@ export class NotificationsRepository {
   async countUnread(userId: string): Promise<number> {
     const rows = await this.dataSource.query<Array<{ count: string }>>(
       `SELECT count(*)::text AS count
-       FROM notification_recipients
-       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND read_at IS NULL AND dismissed_at IS NULL`,
+       FROM notification_recipients r
+       JOIN notifications n ON n.id = r.notification_id
+       WHERE r.user_id = $1 AND n.channel = 'IN_APP' AND r.delivery_status = 'DELIVERED'
+         AND r.read_at IS NULL AND r.dismissed_at IS NULL`,
       [userId],
     );
     return Number(rows[0]?.count ?? 0);
@@ -438,9 +441,10 @@ export class NotificationsRepository {
 
   async markAsRead(userId: string, recipientOrNotifId: string): Promise<boolean> {
     await this.dataSource.query(
-      `UPDATE notification_recipients
+      `UPDATE notification_recipients r
        SET read_at = COALESCE(read_at, now()), updated_at = now()
-       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND (id = $2 OR notification_id = $2)`,
+       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND (id = $2 OR notification_id = $2)
+         AND EXISTS (SELECT 1 FROM notifications n WHERE n.id = r.notification_id AND n.channel = 'IN_APP')`,
       [userId, recipientOrNotifId],
     );
     return true;
@@ -448,9 +452,10 @@ export class NotificationsRepository {
 
   async markAllAsRead(userId: string): Promise<boolean> {
     await this.dataSource.query(
-      `UPDATE notification_recipients
+      `UPDATE notification_recipients r
        SET read_at = COALESCE(read_at, now()), updated_at = now()
-       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND read_at IS NULL AND dismissed_at IS NULL`,
+       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND read_at IS NULL AND dismissed_at IS NULL
+         AND EXISTS (SELECT 1 FROM notifications n WHERE n.id = r.notification_id AND n.channel = 'IN_APP')`,
       [userId],
     );
     return true;
@@ -458,9 +463,10 @@ export class NotificationsRepository {
 
   async dismissNotification(userId: string, recipientOrNotifId: string): Promise<boolean> {
     await this.dataSource.query(
-      `UPDATE notification_recipients
+      `UPDATE notification_recipients r
        SET dismissed_at = now(), updated_at = now()
-       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND (id = $2 OR notification_id = $2)`,
+       WHERE user_id = $1 AND delivery_status = 'DELIVERED' AND (id = $2 OR notification_id = $2)
+         AND EXISTS (SELECT 1 FROM notifications n WHERE n.id = r.notification_id AND n.channel = 'IN_APP')`,
       [userId, recipientOrNotifId],
     );
     return true;
