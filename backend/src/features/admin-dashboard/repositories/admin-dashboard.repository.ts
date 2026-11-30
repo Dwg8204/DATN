@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import {
-  DashboardBucket, DashboardBucketRow, DashboardComponentBucketRow, DashboardRange,
+  ScaleReviewRow, DashboardBucket, DashboardBucketRow, DashboardComponentBucketRow, DashboardRange,
 } from '../types/admin-dashboard.type';
 
 type DashboardTotals = {
@@ -29,6 +29,16 @@ export class AdminDashboardRepository {
       [range.start, range.end, range.comparisonStart, range.comparisonEnd],
     );
     return rows[0];
+  }
+
+  scaleReviews(range: DashboardRange): Promise<ScaleReviewRow[]> {
+    return this.dataSource.query<ScaleReviewRow[]>(
+      `SELECT id, component, estimated_cefr AS estimate,
+        result -> lower(component::text) ->> 'aiCefrOpinion' AS opinion
+       FROM test_attempts WHERE component IN ('WRITING','SPEAKING') AND scope='FULL_SKILL'
+         AND completed_at >= $1 AND completed_at < $2
+         AND result -> lower(component::text) -> 'qualityFlags' ? 'SCALE_CEFR_MISMATCH'
+       ORDER BY completed_at DESC, id LIMIT 20`, [range.start, range.end]);
   }
 
   activeLearnerTrend(range: DashboardRange): Promise<DashboardBucketRow[]> {

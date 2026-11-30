@@ -5,15 +5,15 @@ const result = { method: 'OBJECTIVE', parts: [1, 2, 3, 4].map(partNumber => ({ p
 const attempt = { component: 'READING', scope: 'FULL_SKILL', status: 'SUBMITTED', score: '0', max_score: '29', result } as LockedAttemptRow;
 
 describe('AptiMate Reading practice CEFR estimate (not official Aptis conversion)', () => {
-  it.each([[0, 'A1'], [8, 'A1'], [9, 'A2'], [14, 'A2'], [15, 'B1'], [20, 'B1'],
-    [21, 'B2'], [26, 'B2'], [27, 'C'], [29, 'C']])('estimates %s/29 as %s', (score, level) => {
+  it.each([[0, 'A1'], [8, 'A1'], [9, 'A1'], [10, 'A2'], [14, 'A2'], [15, 'A2'], [16, 'B1'], [20, 'B1'],
+    [22, 'B1'], [23, 'B2'], [26, 'B2'], [27, 'C'], [29, 'C']])('estimates %s/29 as %s', (score, level) => {
     expect(readingCefrEstimate({ ...attempt, score: String(score) })).toMatchObject({
-      kind: 'PRACTICE_ESTIMATE', policyVersion: 'APTIMATE_READING_V1', level,
+      kind: 'PRACTICE_ESTIMATE', policyVersion: 'APTIS_GENERAL_2020_READING', level,
     });
   });
 
-  it.each([[29.999, 'A1'], [30, 'A2'], [49.999, 'A2'], [50, 'B1'], [69.999, 'B1'],
-    [70, 'B2'], [89.999, 'B2'], [90, 'C']])('does not round %s percent across a boundary', (score, level) => {
+  it.each([[31.999, 'A1'], [32, 'A2'], [51.999, 'A2'], [52, 'B1'], [75.999, 'B1'],
+    [76, 'B2'], [91.999, 'B2'], [92, 'C']])('does not round %s percent across a boundary', (score, level) => {
     expect(readingCefrEstimate({ ...attempt, score: String(score), max_score: '100' })?.level).toBe(level);
   });
 
@@ -35,6 +35,15 @@ describe('AptiMate Reading practice CEFR estimate (not official Aptis conversion
     const estimate = readingCefrEstimate(attempt)!;
     estimate.bands.pop();
     expect(JSON.stringify(attempt)).toBe(stored);
-    expect(readingCefrEstimate(attempt)!.bands.map(band => band.minimumPercentage)).toEqual([0, 30, 50, 70, 90]);
+    expect(readingCefrEstimate(attempt)!.bands.map(band => band.minimumPercentage)).toEqual([0, 32, 52, 76, 92]);
   });
+});
+
+describe('Reading scale for newly graded papers', () => {
+  it.each([[0, 'A1'], [7.99, 'A1'], [8, 'A1'], [16, 'A2'], [26, 'B1'], [38, 'B2'], [46, 'C'], [50, 'C']])(
+    'maps %s/50 to %s', (score, level) => {
+      expect(readingCefrEstimate({ ...attempt, score: Number(score), max_score: 50,
+        result: { ...result, scorePolicy: 'APTIS_GENERAL_2020_READING' } })?.level).toBe(level);
+    },
+  );
 });

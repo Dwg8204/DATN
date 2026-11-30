@@ -108,8 +108,8 @@ export class SpeakingGradingRepository {
         WHERE attempt_id=$1 AND lease_token=$2 AND status='PROCESSING' RETURNING attempt_id`, [job.attempt_id, job.lease_token]);
       firstMutationRow(rows);
       await manager.query(`UPDATE test_attempts SET grading_status='COMPLETED',assessment_revision=assessment_revision+1,
-        result=$2::jsonb,score=$3,max_score=50,estimated_cefr=$4,result_source='AUTOMATIC',completed_at=now(),updated_at=now()
-        WHERE id=$1 AND result->>'method'='PENDING_AI'`, [job.attempt_id, JSON.stringify(result), result.score, cefr]);
+        result=$2::jsonb,score=$3,max_score=$5,estimated_cefr=$4,result_source='AUTOMATIC',completed_at=now(),updated_at=now()
+        WHERE id=$1 AND result->>'method'='PENDING_AI'`, [job.attempt_id, JSON.stringify(result), result.score, cefr, result.maxScore]);
     });
   }
 

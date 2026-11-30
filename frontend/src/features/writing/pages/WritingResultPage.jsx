@@ -36,6 +36,12 @@ export default function WritingResultPage() {
         <section className={styles.panel}>
           <h2>{t('writingAi.testSummary')}</h2>
           <dl className={styles.summaryList}>
+            {data.result.score != null && (
+              <div>
+                <dt>{t('writingAi.estimatedScore')}</dt>
+                <dd>{data.result.score}/{data.result.maxScore}{data.scope === 'PART' && writing?.taskRatings?.[0]?.hasLanguage && ` (${writing.taskRatings[0].ratingDescriptorLevel})`}</dd>
+              </div>
+            )}
             <div>
               <dt>{t('writingAi.time')}</dt>
               <dd>{duration}</dd>

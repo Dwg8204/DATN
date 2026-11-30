@@ -1,3 +1,4 @@
+import { applyWritingScale } from '../writing-assessment/services/writing-scale-result';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
@@ -78,7 +79,7 @@ export class ReferenceAssessmentService implements OnModuleInit, OnModuleDestroy
     const started=Date.now();
     try {
       const config:WritingJobConfig & {referenceVersion:number}={provider:'groq',model:'openai/gpt-oss-120b',timeoutMs:90000,maxOutputTokens:6000,maxAttempts:3,referenceVersion:2,
-        feedbackLocale:'vi',rubricVersion:'writing-rubric-v2',promptVersion:'writing-prompt-v3',inputVersion:2,schemaVersion:1};
+        feedbackLocale:'vi',rubricVersion:'aptis-writing-scales-v1',promptVersion:'writing-prompt-v5-aptis-scales',inputVersion:2,schemaVersion:1};
       await this.db.query(`INSERT INTO reference_ai_jobs(attempt_id,model,config)
         SELECT a.id,$1,$2::jsonb FROM test_attempts a JOIN attempt_progress p ON p.attempt_id=a.id
         CROSS JOIN reference_ai_activation activation WHERE a.status='SUBMITTED' AND p.sealed_at IS NOT NULL
@@ -110,6 +111,7 @@ export class ReferenceAssessmentService implements OnModuleInit, OnModuleDestroy
       if(data.component==='WRITING') {
         const input=new WritingInputBuilder().build(data.snapshot,data.answers,data.scope,'vi',data.result?.assistance?.revealedKeys,job.config.inputVersion);
         stage='writing_assess';
+        const scaled = job.config.promptVersion === 'writing-prompt-v5-aptis-scales';
         const writing = await assessWritingByParts(this.provider, input, job.model, inputHash,
           job.config.writingParts as WritingPartsCache | undefined, async cache => {
             const saved = await this.db.query(`UPDATE reference_ai_jobs SET config=jsonb_set(config,'{writingParts}',$3::jsonb),updated_at=now()
@@ -121,9 +123,10 @@ export class ReferenceAssessmentService implements OnModuleInit, OnModuleDestroy
             if(event==='started' || event==='compact_started') await this.db.query(`UPDATE reference_ai_jobs SET config=jsonb_set(config,'{writingStage}',$3::jsonb),updated_at=now()
               WHERE id=$1 AND lease=$2 AND status='PROCESSING' AND lease_until>now()`,[job.id,job.lease,JSON.stringify(nextStage)]);
             this.logger.log(`Groq Writing stage: job=${job.id} stage=${nextStage} event=${event}`);
-          });
-        writing.metadata={provider:'groq',model:job.model,rubricVersion:job.config.rubricVersion,promptVersion:GROQ_PARTS_WRITING_VERSION,assessedAt:new Date().toISOString(),assessmentRevision:1};
-        result={writing};
+          }, scaled);
+        writing.metadata={provider:'groq',model:job.model,rubricVersion:job.config.rubricVersion,promptVersion:scaled ? job.config.promptVersion : GROQ_PARTS_WRITING_VERSION,assessedAt:new Date().toISOString(),assessmentRevision:1};
+        const { score, maxScore } = applyWritingScale(writing);
+        result={writing, score, maxScore};
       } else {
         const paper=new AssessmentPaperFactory().build('SPEAKING',data.snapshot);
         const inputs=[];

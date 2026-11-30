@@ -81,7 +81,7 @@ describe('shared test attempt regressions', () => {
       progress: jest.fn(async () => ({ answers: {} })), complete: jest.fn(), snapshot: jest.fn(async () => snapshot),
     };
     const response = await service(repository).result('old-reading', actor);
-    expect(response).toMatchObject({ score: 27, maxScore: 29, estimatedCefr: 'C', cefrEstimate: { kind: 'PRACTICE_ESTIMATE', policyVersion: 'APTIMATE_READING_V1' } });
+    expect(response).toMatchObject({ score: 27, maxScore: 29, estimatedCefr: 'C', cefrEstimate: { kind: 'PRACTICE_ESTIMATE', policyVersion: 'APTIS_GENERAL_2020_READING' } });
     expect(repository.complete).not.toHaveBeenCalled();
     expect(JSON.stringify(result)).toBe(stored);
   });

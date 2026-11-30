@@ -1,4 +1,16 @@
-# Speaking Full Test: completion, /50 và CEFR
+# Chính sách điểm Speaking
+
+## Lượt chấm mới
+
+Rubric `speaking-rubric-v7-aptis-scales` sử dụng Appendix H của *Aptis General Technical Manual v2.2*, trang 90–92. Model nghe audio và đánh giá tổng thể từng task. Part 1–3 dùng thang 0–5, Part 4 dùng thang 0–6. Máy chủ kiểm tra cặp điểm và mô tả mức trước khi lưu. Điểm từng tiêu chí vẫn phục vụ phản hồi chi tiết.
+
+Bài đủ bốn Part dùng `aptis-productive-scale-v1` để quy đổi sang điểm ước tính /50 theo mục M của kế hoạch. CEFR lấy từ điểm quy đổi. Ý kiến CEFR độc lập của AI được lưu để đối chiếu. Khi lệch hơn một bậc, kết quả mang cờ `SCALE_CEFR_MISMATCH`. Không cần gọi model lần nữa để sửa ý kiến đó.
+
+Bài luyện một Part hiển thị điểm task trên đúng thang của Part. Bài không gửi audio nhận điểm 0 tại máy chủ. Khi không có bằng chứng lời nói, CEFR để trống. Groq tham khảo chỉ nhận transcript, nên chỉ nhận xét các tiêu chí có bằng chứng văn bản.
+
+Các lượt đã hoàn thành giữ kết quả gốc. Job mới chỉ dùng checkpoint cùng phiên bản rubric. Chính sách cũ bên dưới dùng để giải thích kết quả lịch sử.
+
+## Chính sách lịch sử v6
 
 ## Nguyên tắc
 

@@ -1,3 +1,5 @@
+import { sampleTaskRating } from '../writing-assessment/testing/writing-evidence.fixture';
+import { applyWritingScale } from '../writing-assessment/services/writing-scale-result';
 import { AiError } from '../../common/ai/ai-error';
 import { WritingAssessmentService } from '../writing-assessment/services/writing-assessment.service';
 import { WritingAssessmentValidator } from '../writing-assessment/services/writing-assessment-validator.service';
@@ -16,6 +18,7 @@ function fixture() {
     const part = request.input.parts[0];
     const blank = new WritingAssessmentService({} as any, validator).blank({ ...input, scope: 'PART', parts: [part] });
     return {
+      ...(request.outputSchema.properties.rating ? { rating: sampleTaskRating(part.partNumber, request.input.evidenceCatalog) } : {}),
       schemaVersion: 1, cefr: blank.cefr, overallComment: 'Báº¡n diá»…n Ä‘áº¡t Ä‘Æ°á»£c Ã½ chÃ­nh.', priorities: ['Luyá»‡n thÃªm thÃ¬.'],
       parts: [{ partNumber: part.partNumber, comment: 'Báº¡n nÃªu Ä‘Æ°á»£c Ã½ chÃ­nh.', suggestions: [],
         questions: part.questions.map((q: any) => ({ questionKey: q.questionKey, comment: 'Báº¡n nÃªu Ä‘Æ°á»£c Ã½ chÃ­nh.', suggestions: [], suggestedRevision:'Yesterday I went to the club.',
@@ -27,12 +30,23 @@ function fixture() {
 }
 
 describe('Groq per-Part resumable Writing', () => {
+  it('scores a synthetic full paper with the same Appendix H policy and restores ratings from checkpoint', async () => {
+    const h = fixture();
+    let cache: WritingPartsCache | undefined;
+    const run = () => assessWritingByParts(h.provider, h.input, 'replacement-model', 'hash', cache,
+      async saved => { cache = saved; }, async () => {}, true);
+    const result = await run();
+    expect(applyWritingScale(result)).toMatchObject({ score: 42, maxScore: 50 });
+    expect(result.cefr.level).toBe('B2');
+    expect((await run()).taskRatings).toEqual(result.taskRatings);
+    expect(h.provider.generateStructured).toHaveBeenCalledTimes(5);
+  });
   it('retains Part 1 after invalid Part 2 evidence and resumes Part 2 with stage logs and revisions',async()=>{
     const h=fixture(); let checkpoint:WritingPartsCache|undefined;
     const real=h.provider.generateStructured.getMockImplementation()!;
     h.provider.generateStructured.mockImplementation(async request=>{
       const raw=await real(request);
-      if(request.input.scope==='PART' && request.input.parts[0].partNumber===2)
+      if('parts' in raw && request.input.scope==='PART' && request.input.parts[0].partNumber===2)
         raw.parts![0].questions[0].criteria.GRAMMAR.evidenceId='invented';
       return raw;
     });

@@ -32,8 +32,6 @@ The server's mode/assessmentScope is authoritative. mode=full stays a FULL test 
 Return responses for exactly responseKeys (recorded audio) only. Do NOT put skippedKeys in responses; discuss skipped tasks in partFeedback and cefrReason.
 For full tests with at least one ASSESSED spoken response, provide a conservative provisional CEFR from the actual assessable speech; do not withhold CEFR solely because one or more questions or Parts are skipped.
 Use null only when no speech can genuinely be assessed (all NO_SPEECH/INSUFFICIENT_EVIDENCE). Do not invent assessable speech to meet this rule.
-The internal /50 is averaged over ALL scheduled questions, with skipped/unassessable answers zero. Do not penalize the pronunciation/fluency of an answered question merely for omissions elsewhere; the server already includes those zeros.
-CEFR and /50 are related views of this practice performance, not a fixed conversion table. Consider all four audio-based criteria, completion and missing higher-level tasks when selecting the overall band.
-For otherwise similar speech, omissions reduce overall performance and the evidence supporting higher CEFR bands. Select a conservative supported band, explain which missing tasks limit it, and do not present incomplete high-level evidence as a complete high-level performance.
-Omitting one question does not automatically remove the whole assessment or require a one-band downgrade: select the band justified by the remaining speech and completion. Never infer CEFR by hard /50 thresholds.
+Provide an independent CEFR opinion only for comparison. The server computes the displayed band and score from Appendix H taskRatings.
+Explain incomplete evidence in the feedback. Score each task holistically, including all relevant responses, without inventing audio for skipped questions.
 For Part-only practice keep estimatedCefr=null, without claiming whole-test CEFR. All estimates are practice estimates, not certified Aptis results.`;

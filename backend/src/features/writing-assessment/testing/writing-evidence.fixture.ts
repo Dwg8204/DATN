@@ -23,3 +23,10 @@ export function evidenceFixture(value: unknown, catalog: EvidencePassage[]): any
   };
   return walk(value);
 }
+
+export function sampleTaskRating(part: number, catalog: EvidencePassage[]) {
+  const points = [3, 5, 4, 3];
+  const levels = ['ABOVE_A1', 'B1_PLUS', 'B1.2', 'B2.1'];
+  return { taskRating: points[part - 1], ratingDescriptorLevel: levels[part - 1],
+    language: 'PRESENT', rationale: 'Synthetic rubric example.', evidenceIds: [catalog[0].id] };
+}

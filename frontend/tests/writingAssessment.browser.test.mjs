@@ -35,6 +35,7 @@ if(window.writingOptions){
   if(options.status){window.writingSummary.gradingStatus=options.status;window.writingSummary.result.method='PENDING_AI';
     window.writingSummary.result.writing=null;window.writingDetail.writing=null;}
 
+  if (options.scaled) Object.assign(window.writingSummary.result,{score:42,maxScore:50});
   window.writingSummary.purpose=options.practice?'PRACTICE':'EXAM';
   window.writingSummary.result.assistance={revealedKeys:options.assisted?['p2:q1']:[]};
   if(options.part){window.writingSummary.scope='PART';window.writingSummary.partNumber=2;
@@ -148,7 +149,7 @@ test('Gemini and Groq share result layouts with independent progress on desktop 
       if(skill==='writing') {
         await page.getByRole('button',{name:'Phần 2',exact:true}).click();
         await page.getByText('Nhận xét Groq cho Part 2.',{exact:true}).waitFor();
-        assert.equal(await page.getByRole('heading',{name:'AI feedback',exact:true}).count(),1);
+        assert.equal(await page.getByRole('heading',{name:'Phản hồi của AI',exact:true}).count(),1);
         await page.getByRole('button',{name:'Bản sửa gợi ý',exact:true}).click();
         await page.getByText('Yesterday I went to the club.',{exact:true}).waitFor();
       } else {
@@ -221,8 +222,10 @@ test('Writing pages show saved feedback with null scores, preserve answers and f
       );
       await page.goto('http://writing-ui.test/');
       await page.addStyleTag({ content: css });
+      if (width === 390) await page.evaluate(() => { window.writingOptions = { scaled: true }; });
       await page.addScriptTag({ content: script });
       await page.getByRole('heading', { name: 'Đánh giá chung của AI' }).waitFor();
+      if (width === 390) await page.getByText('42/50', { exact: true }).waitFor();
       assert.equal(await page.getByText('B1', { exact: true }).count(), 1);
       assert.equal(await page.getByRole('link',{name:'Quay lại',exact:true}).getAttribute('href'),'/writing/tests');
       assert.equal(await page.getByText('Cần chú ý thì động từ.', {exact:true}).count(),0);
@@ -231,9 +234,9 @@ test('Writing pages show saved feedback with null scores, preserve answers and f
       await page.getByRole('button', { name: 'Xem kết quả chi tiết' }).click();
       await page.getByRole('button', { name: 'Phần 2', exact: true }).click();
       assert.equal(await page.getByRole('link',{name:'Quay lại',exact:true}).getAttribute('href'),'/writing/result?attemptId=test-writing');
-      await page.getByRole('heading', { name: 'AI feedback' }).waitFor();
+      await page.getByRole('heading', { name: 'Phản hồi của AI' }).waitFor();
       assert.equal(await page.getByText('Cần chú ý thì động từ.', {exact:true}).count(),1);
-      const questionFeedback = page.locator('details').filter({has:page.getByRole('heading',{name:'AI feedback'})});
+      const questionFeedback = page.locator('details').filter({has:page.getByRole('heading',{name:'Phản hồi của AI'})});
       assert.equal(await questionFeedback.getAttribute('open'),null);
       assert.equal(await page.getByText('Bạn diễn đạt rõ hoạt động nhưng cần sửa thì động từ.',{exact:true}).isVisible(),false);
       await questionFeedback.locator(':scope > summary').click();
@@ -245,15 +248,15 @@ test('Writing pages show saved feedback with null scores, preserve answers and f
       assert.ok(await page.getByText('Yesterday I go to the club.', { exact: true }).count());
       await page.getByRole('button', { name: 'Bản sửa gợi ý', exact: true }).click();
       assert.equal(await page.getByText('Yesterday I went to the club.', { exact: true }).count(), 1);
-      assert.equal(await page.getByRole('heading', { name: 'AI feedback' }).count(), 0);
+      assert.equal(await page.getByRole('heading', { name: 'Phản hồi của AI' }).count(), 0);
       await page.getByRole('button', { name: 'Bài tham khảo', exact: true }).click();
       assert.equal(await page.getByText('Yesterday I visited a friend.', { exact: true }).count(), 1);
-      assert.equal(await page.getByRole('heading', { name: 'AI feedback' }).count(), 0);
+      assert.equal(await page.getByRole('heading', { name: 'Phản hồi của AI' }).count(), 0);
       await page.getByRole('button', { name: 'Bài làm của bạn', exact: true }).click();
       assert.equal(await questionFeedback.getAttribute('open'),null);
       await questionFeedback.locator(':scope > summary').click();
       assert.equal(await page.getByText('Yesterday I go to the club.', { exact: true }).count(), 2);
-      assert.equal(await page.getByRole('heading', { name: 'AI feedback' }).count(), 1);
+      assert.equal(await page.getByRole('heading', { name: 'Phản hồi của AI' }).count(), 1);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []);
       await page.close();
@@ -285,7 +288,7 @@ test('Writing pages show saved feedback with null scores, preserve answers and f
         }, options);
         await page.addStyleTag({ content: css });
         await page.addScriptTag({ content: script });
-        await page.getByRole('heading', { name: 'AI feedback' }).waitFor();
+        await page.getByRole('heading', { name: 'Phản hồi của AI' }).waitFor();
         assert.equal(
           await page
             .getByText('Bạn đã xem bài tham khảo hoặc gợi ý trong lần luyện tập này.', { exact: true })
@@ -367,8 +370,8 @@ test('Speaking Part hides legacy CEFR while full skill retains its band in both 
               await page.getByText(language === 'vi' ? 'Đánh giá Speaking theo Part' : 'Speaking Part assessment', { exact: true }).waitFor();
               assert.doesNotMatch(await page.locator('body').innerText(), /B2|Legacy B2/);
               await page.getByText(language === 'vi'
-                ? 'Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking. Điểm /50 chỉ dùng luyện tập nội bộ.'
-                : 'A single Part cannot establish an overall Speaking CEFR level. The /50 score is for practice only.', { exact: true }).waitFor();
+                ? 'Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking.'
+                : 'A single Part cannot establish an overall Speaking CEFR level.', { exact: true }).waitFor();
             } else {
               await page.getByText('B2', { exact: true }).waitFor();
               assert.equal(await page.getByText('Legacy B2 rationale', { exact: true }).count(), 1);

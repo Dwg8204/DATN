@@ -3,17 +3,14 @@ import { SkillComponent } from '../types/attempt.type';
 type ReadingCefrInput = {
   component: SkillComponent; scope?: string; status: string;
   score?: string | number | null; max_score?: string | number | null;
-  result?: { method?: string; parts?: Array<{ partNumber: number; maxScore: number | null }> } | null;
+  result?: { method?: string; scorePolicy?: string; counts?: { correct: number; incorrect: number }; parts?: Array<{ partNumber: number; maxScore: number | null }> } | null;
 };
 
-// AptiMate's existing Reading practice bands, NOT British Council cut scores.
-// Raw correct-answer percentages are not official Aptis scaled scores /50.
-const BANDS = [
-  { level: 'A1', minimumPercentage: 0 },
-  { level: 'A2', minimumPercentage: 30 },
-  { level: 'B1', minimumPercentage: 50 },
-  { level: 'B2', minimumPercentage: 70 },
-  { level: 'C', minimumPercentage: 90 },
+// Table 13, normalized to percentages of the raw maximum. A nonblank score below A1 maps to A1.
+const bands = [
+  { level: 'A1', minimumPercentage: 0 }, { level: 'A2', minimumPercentage: 32 },
+  { level: 'B1', minimumPercentage: 52 }, { level: 'B2', minimumPercentage: 76 },
+  { level: 'C', minimumPercentage: 92 },
 ] as const;
 
 /** Response-only estimate, also available for old saved attempts. No regrading. */
@@ -24,10 +21,11 @@ export function readingCefrEstimate(attempt: ReadingCefrInput) {
   if (!Array.isArray(parts) || ![1, 2, 3, 4].every(number => parts.some(part => part.partNumber === number && (part.maxScore ?? 0) > 0))) return null;
   const score = Number(attempt.score), maximum = Number(attempt.max_score);
   if (!Number.isFinite(score) || !Number.isFinite(maximum) || maximum <= 0 || score < 0 || score > maximum) return null;
+  if (score === 0 && attempt.result.counts?.correct === 0 && attempt.result.counts.incorrect === 0) return null;
   const percentage = score / maximum * 100;
-  const band = [...BANDS].reverse().find(candidate => percentage >= candidate.minimumPercentage)!;
+  const band = [...bands].reverse().find(candidate => percentage >= candidate.minimumPercentage)!;
   return {
-    kind: 'PRACTICE_ESTIMATE' as const, policyVersion: 'APTIMATE_READING_V1', level: band.level,
-    bands: BANDS.map(item => ({ ...item })),
+    kind: 'PRACTICE_ESTIMATE' as const, policyVersion: 'APTIS_GENERAL_2020_READING', level: band.level,
+    bands: bands.map(item => ({ ...item })),
   };
 }

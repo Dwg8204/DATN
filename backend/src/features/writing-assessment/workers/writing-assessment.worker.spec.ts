@@ -10,7 +10,7 @@ import { WritingInputBuilder } from '../services/writing-input-builder.service';
 import { WritingAssessmentService } from '../services/writing-assessment.service';
 import { WritingAssessmentValidator } from '../services/writing-assessment-validator.service';
 import { writingFixture } from '../testing/writing.fixture';
-import { evidenceFixture } from '../testing/writing-evidence.fixture';
+import { evidenceFixture, sampleTaskRating } from '../testing/writing-evidence.fixture';
 import { writingEvidenceCatalog } from '../services/writing-evidence-ids';
 
 describe('Writing worker validates before persistence', () => {
@@ -58,8 +58,9 @@ describe('Writing worker validates before persistence', () => {
     job.attempt_count = 8;
     await worker.runOnce();
     expect(store.fail).toHaveBeenLastCalledWith(job, 'AI_INVALID_RESPONSE', false, expect.any(Number), expect.objectContaining({ stage: 'part_2' }));
-    provider.generateStructured.mockResolvedValue(evidenceFixture(fixture.result, writingEvidenceCatalog(fixture.input)));
+    const catalog = writingEvidenceCatalog(fixture.input);
+    provider.generateStructured.mockResolvedValue({ ...evidenceFixture(fixture.result, catalog), rating: sampleTaskRating(2, catalog) });
     await worker.runOnce();
-    expect(store.finish).toHaveBeenCalledTimes(1);
+    expect(store.finish).toHaveBeenCalledWith(job, expect.objectContaining({ score: 5, maxScore: 5 }));
   });
 });

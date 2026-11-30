@@ -36,12 +36,13 @@ export class AdminDashboardService {
 
   private async load(period: DashboardPeriod): Promise<AdminDashboardResponse> {
     const range = dashboardRange(period);
-    const [totals, activeTrend, usersTrend, testsCreated, testActivity] = await Promise.all([
+    const [totals, activeTrend, usersTrend, testsCreated, testActivity, scaleReviews] = await Promise.all([
       this.repository.totals(range),
       this.repository.activeLearnerTrend(range),
       this.repository.newUserTrend(range),
       this.repository.testsCreated(range),
       this.repository.testActivity(range),
+      this.repository.scaleReviews(range),
     ]);
     return {
       period: {
@@ -62,6 +63,7 @@ export class AdminDashboardService {
         testsCreated: this.componentSeries(testsCreated, range),
         testActivity: this.componentSeries(testActivity, range),
       },
+      scaleReviews,
       generatedAt: new Date().toISOString(),
     };
   }

@@ -30,6 +30,7 @@ export class ObjectiveGraderService {
         maxScore: partPending ? null : partItems.reduce((sum, item) => sum + item.maxScore, 0) };
     });
     return {
+      ...(component === 'READING' ? { scorePolicy: 'APTIS_GENERAL_2020_READING' } : {}),
       schemaVersion: 1, method: pending ? 'PENDING_AI' : 'OBJECTIVE',
       score: pending ? null : parts.reduce((sum, part) => sum + (part.score ?? 0), 0),
       maxScore: pending ? null : parts.reduce((sum, part) => sum + (part.maxScore ?? 0), 0),

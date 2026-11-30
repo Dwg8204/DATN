@@ -228,7 +228,7 @@
   },
   "speakingDetailedFeedback": {
     "partAssessment": "Đánh giá Speaking theo Part",
-    "partCefrNotice": "Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking. Điểm /50 chỉ dùng luyện tập nội bộ.",
+    "partCefrNotice": "Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking.",
     "cefr": "CEFR Speaking ước lượng",
     "noCefr": "Kết quả này chưa có mức CEFR Speaking ước lượng.",
     "noPartFeedback": "Kết quả này chưa lưu nhận xét tổng hợp cho Part. Bạn có thể xem phản hồi sẵn có của từng câu trả lời.",
@@ -239,6 +239,10 @@
     "aiReference": "Câu trả lời AI gợi ý · Chỉ để tham khảo"
   },
   "writingAi": {
+    "scaleReviews": "Bài có chênh lệch CEFR cần rà soát (20 bài gần nhất)",
+    "scaleReviewItem": "{{skill}} · {{id}} · Theo điểm: {{estimate}} · AI nhận định: {{opinion}}",
+    "estimatedScore": "Điểm ước tính",
+    "estimatedScoreValue": "{{score}} / {{max}} · Điểm ước tính",
     "wordUnit": "từ",
     "guidance": "độ dài gợi ý",
     "required": "độ dài yêu cầu",

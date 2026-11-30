@@ -5,6 +5,7 @@ export function writingSummary(result: AssessmentResult | null, component: strin
   const writing = result.writing;
   return {
     ...result,
+    scorePolicy: result.scorePolicy ?? 'legacy',
     writing: {
       schemaVersion: writing.schemaVersion,
       scope: writing.scope,
@@ -12,6 +13,9 @@ export function writingSummary(result: AssessmentResult | null, component: strin
       cefr: writing.cefr,
       summary: writing.summary,
       metadata: writing.metadata,
+      taskRatings: writing.taskRatings,
+      aiCefrOpinion: writing.aiCefrOpinion,
+      qualityFlags: writing.qualityFlags,
     },
   };
 }

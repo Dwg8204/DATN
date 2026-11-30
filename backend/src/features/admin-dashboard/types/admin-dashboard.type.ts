@@ -44,7 +44,14 @@ export interface DashboardMetric {
   trend: DashboardTrendPoint[];
 }
 
+export interface ScaleReviewRow {
+  id: string;
+  component: 'WRITING' | 'SPEAKING';
+  estimate: string;
+  opinion: string;
+}
 export interface AdminDashboardResponse {
+  scaleReviews: ScaleReviewRow[];
   period: {
     key: DashboardPeriod;
     label: string;

@@ -1,7 +1,7 @@
 import { AssessmentResult, AttemptRow } from '../types/attempt.type';
 
 export const SPEAKING_PART_NOTICE =
-  'Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking. Điểm /50 chỉ dùng luyện tập nội bộ.';
+  'Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking.';
 
 export function isSpeakingPart(
   attempt: Pick<AttemptRow, 'component' | 'scope'>,
@@ -14,9 +14,11 @@ export function presentSpeakingResult(
   result: AssessmentResult | null,
   attempt: Pick<AttemptRow, 'component' | 'scope'>,
 ): AssessmentResult | null {
-  if (!isSpeakingPart(attempt) || !result?.speaking) return result;
+  if (!result?.speaking) return result;
+  if (!isSpeakingPart(attempt)) return { ...result, scorePolicy: result.scorePolicy ?? 'legacy' };
   return {
     ...result,
+    scorePolicy: result.scorePolicy ?? 'legacy',
     gradingNotice: SPEAKING_PART_NOTICE,
     speaking: {
       ...result.speaking,

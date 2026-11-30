@@ -1,3 +1,4 @@
+import { readingCefrEstimate } from '../policies/reading-cefr.policy';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { firstMutationRow } from '../../../common/database/mutation-result';
@@ -158,6 +159,8 @@ export class TestAttemptsRepository {
     const rows = await this.dataSource.query<Array<Record<string, unknown>>>(
       `SELECT a.id AS "attemptId",s.test_id AS "testId",s.version,
               s.snapshot #>> '{details,title}' AS title,a.component,a.purpose,a.scope,a.part_number AS "partNumber",
+              CASE WHEN a.component='READING' THEN jsonb_build_object('method',a.result->>'method',
+                'parts',a.result->'parts','counts',a.result->'counts') END AS "readingGrade",
                a.status,a.grading_status AS "gradingStatus",a.score::float8 AS score,a.max_score::float8 AS "maxScore",
               CASE WHEN a.component='SPEAKING' AND a.scope='PART' THEN NULL
                 ELSE a.estimated_cefr END AS "estimatedCefr",a.result->>'method' AS "assessmentMethod",a.started_at AS "startedAt",
@@ -169,7 +172,14 @@ export class TestAttemptsRepository {
     const count = await this.dataSource.query<Array<{ total: string }>>(
       `SELECT count(*)::text AS total FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
        WHERE a.student_id=$1 ${filter}`, values);
-    return { rows, total: Number(count[0]?.total ?? 0) };
+    const historyRows = rows.map(({ readingGrade, ...row }) => {
+      if (row.component !== 'READING') return row;
+      const estimate = readingCefrEstimate({ component: 'READING', scope: String(row.scope), status: String(row.status),
+        score: row.score as number | null, max_score: row.maxScore as number | null,
+        result: readingGrade as Parameters<typeof readingCefrEstimate>[0]['result'] });
+      return { ...row, estimatedCefr: estimate?.level ?? null };
+    });
+    return { rows: historyRows, total: Number(count[0]?.total ?? 0) };
   }
 
   /** Read only revision metadata, not the large assessment payloads. Covers worker updates too. */
@@ -189,7 +199,7 @@ export class TestAttemptsRepository {
       `SELECT component,submitted_at AS "submittedAt",score::float8 AS score,
               max_score::float8 AS "maxScore",estimated_cefr AS "estimatedCefr",
               CASE WHEN result IS NULL THEN NULL ELSE jsonb_build_object(
-                'method',result->>'method','parts',result->'parts') END AS result
+                'method',result->>'method','parts',result->'parts','counts',result->'counts') END AS result
        FROM test_attempts
        WHERE student_id=$1 AND purpose='EXAM' AND scope='FULL_SKILL'
          AND status='SUBMITTED' AND submitted_at IS NOT NULL

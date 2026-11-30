@@ -802,6 +802,16 @@ Thêm **GĐ 0.5** ngay sau kiểm kê và trước GĐ1 của Full Test, làm tr
 
 Dừng để nghiệm thu, rồi mới làm Full Test. Lý do: kết quả Full Test, tinh chỉnh bằng Core và tổng /200 đều phụ thuộc vào ba thay đổi này. Ước tính 4–6 ngày công.
 
+### M.6 Kết quả triển khai ngày 30/11/2026
+
+Giai đoạn 0.5 đã triển khai trên nhánh `feature/aptis-assessment-scales`. Rubric của tám task lấy từ Appendix H, trang 90–96 trong Technical Manual v2.2. Writing của Gemini và Groq dùng chung bộ kiểm tra điểm task, mức mô tả và ID dẫn chứng. Speaking dùng audio để chấm toàn diện. Groq Speaking hiện chỉ nhận transcript nên chỉ cung cấp phản hồi tham khảo dựa trên văn bản.
+
+Bài toàn kỹ năng lưu điểm ước tính /50, bài một Part lưu điểm trên thang của task. Máy chủ tính CEFR theo policy ở M.3. Dashboard quản trị liệt kê tối đa 20 lượt có chênh lệch hơn một bậc trong khoảng thời gian đang xem. Bài Writing và Speaking đã hoàn thành giữ điểm gốc. Với Reading, kết quả, lịch sử và hồ sơ năng lực dùng ngưỡng mới khi đọc dữ liệu theo L.4. Không cần migration.
+
+Đã kiểm tra 264 ca backend liên quan, 24 ca frontend và 5 kịch bản trình duyệt với dữ liệu mẫu. PostgreSQL riêng đã kiểm tra retry, khôi phục checkpoint, bài trống, exam, practice và ràng buộc Speaking Part. Bài Writing tổng hợp có điểm task 3, 5, 4, 3 cho kết quả 42/50, B2. Đã kiểm tra TypeScript và build frontend.
+
+**Nghiệm thu model thực tế được hoãn theo yêu cầu.** Sau khi chọn model triển khai, có thể nộp một bài Writing mẫu và một bài Speaking có audio để kiểm tra độ phù hợp của điểm và dẫn chứng. Chất lượng nhận định của model trên bài người học chưa được kiểm định với giám khảo.
+
 ## K. Nguồn đã đối chiếu
 
 - **Aptis General Technical Manual v2.2** (thêm: mục 4.4.3.3 thang chấm task, tr. 28–29; Phụ lục H mô tả thang Speaking/Writing, tr. 90–96), bản PDF người dùng cung cấp `/home/vmms/aptis_technical_manual_v_2.2_final.pdf`: Bảng 12 SEM (tr. 33), mục 4.4.5.1 quy tắc Core 1 SEM / +1 SD (tr. 33–34), 4.4.5.2 CEFR tổng (tr. 34), Bảng 13 ngưỡng (tr. 36)

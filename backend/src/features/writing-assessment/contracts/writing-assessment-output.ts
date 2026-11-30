@@ -45,11 +45,14 @@ export type WritingPartFeedback = {
   questions: WritingQuestionFeedback[];
 };
 export type WritingAssessment = {
+  taskRatings?: Array<import('../../test-attempts/policies/aptis-productive-scale').TaskRating & { rationale: string; evidenceIds: string[] }>;
+  aiCefrOpinion?: string | null;
+  qualityFlags?: string[];
   schemaVersion: 1;
   scope: 'FULL_SKILL' | 'PART';
   feedbackLocale: FeedbackLocale;
   cefr: {
-    level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2' | null;
+    level: 'A1' | 'A2' | 'B1' | 'B2' | 'C' | 'C1' | 'C2' | null;
     status: 'ESTIMATED' | 'NOT_APPLICABLE' | 'INSUFFICIENT_EVIDENCE';
     reason: string | null;
     rationale: string | null;

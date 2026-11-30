@@ -1,7 +1,9 @@
+import { SPEAKING_TASK_SCALES } from './aptis-speaking-scales-v1';
+import { fullProductiveEstimate, scaleQualityFlags, PRODUCTIVE_SCALE_VERSION, TaskRating, taskDescriptors, validateRating } from '../policies/aptis-productive-scale';
 import { AssessmentPaper, AssessmentResult } from '../types/attempt.type';
 import { SPEAKING_PART_NOTICE } from './speaking-result-policy';
 
-export const SPEAKING_PROMPT_VERSION = 'speaking-rubric-v6-completion';
+export const SPEAKING_PROMPT_VERSION = 'speaking-rubric-v7-aptis-scales';
 export type SpeakingPartFeedback = { partNumber: number; overview: string; strengths: string[]; weaknesses: string[]; suggestions: string[] };
 export const CRITERIA_KEYS = ['grammarVocabulary', 'pronunciation', 'fluency', 'taskFulfillment'] as const;
 export type Criteria = Record<typeof CRITERIA_KEYS[number], number>;
@@ -11,7 +13,7 @@ export type SpeakingFeedbackDetail = {
 };
 export type AiResponse = { key: string; status: 'ASSESSED' | 'NO_SPEECH' | 'INSUFFICIENT_EVIDENCE';
   criteria: Criteria; feedback: string; qualityFlags: string[]; details?: SpeakingFeedbackDetail };
-export type AiAssessment = { responses: AiResponse[]; estimatedCefr: string | null; cefrReason: string; partFeedback?: SpeakingPartFeedback[] };
+export type AiAssessment = { taskRatings?: TaskRating[]; responses: AiResponse[]; estimatedCefr: string | null; cefrReason: string; partFeedback?: SpeakingPartFeedback[] };
 const object = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('AI_INVALID_RESPONSE');
   return value as Record<string, unknown>;
@@ -88,7 +90,23 @@ export function validateSpeakingAssessment(value: unknown, keys: string[], requi
     });
     if (expectedParts && expectedParts.some(part => !partSeen.has(part))) throw new Error('AI_INVALID_RESPONSE');
   }
-  return { responses, estimatedCefr: root.estimatedCefr as string | null, cefrReason: text(root.cefrReason, 3000), ...(partFeedback ? { partFeedback } : {}) };
+  let taskRatings: TaskRating[] | undefined;
+  if (root.taskRatings !== undefined || expectedParts) {
+    if (!Array.isArray(root.taskRatings)) throw new Error('AI_INVALID_RESPONSE');
+    taskRatings = root.taskRatings.map(value => {
+      const row = object(value);
+      if (!Number.isInteger(row.partNumber) || Number(row.partNumber) < 1 || Number(row.partNumber) > 4)
+        throw new Error('AI_INVALID_RESPONSE');
+      const rating = { partNumber: row.partNumber, taskRating: row.taskRating,
+        ratingDescriptorLevel: row.ratingDescriptorLevel, hasLanguage: row.hasLanguage } as TaskRating;
+      try { validateRating('SPEAKING', rating); } catch { throw new Error('AI_INVALID_RESPONSE'); }
+      return rating;
+    });
+    const numbers = new Set(taskRatings.map(row => row.partNumber));
+    if (numbers.size !== taskRatings.length || expectedParts && (numbers.size !== expectedParts.length ||
+      expectedParts.some(part => !numbers.has(part as TaskRating['partNumber'])))) throw new Error('AI_INVALID_RESPONSE');
+  }
+  return { responses, taskRatings, estimatedCefr: root.estimatedCefr as string | null, cefrReason: text(root.cefrReason, 3000), ...(partFeedback ? { partFeedback } : {}) };
 }
 
 export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<string, string>, assessed: AiAssessment,
@@ -100,10 +118,21 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
   const averagePercentage = CRITERIA_KEYS.reduce((sum, name) => sum + criteria[name], 0) / 4;
   const isFullSkill = paper.mode === 'full';
   const hasEvidence = assessed.responses.some(response => response.status === 'ASSESSED');
-  return { ...previous, method: 'AI', score: Math.round(averagePercentage * 50) / 100, maxScore: 50,
+  const ratings = assessed.taskRatings?.map(row => {
+    const spoken = paper.items.some(item => item.partNumber === row.partNumber && byKey.get(item.key)?.status === 'ASSESSED');
+    if (spoken && !row.hasLanguage) throw new Error('AI_INVALID_RESPONSE');
+    return spoken ? row : { ...row, taskRating: 0, hasLanguage: false, ratingDescriptorLevel: taskDescriptors('SPEAKING', row.partNumber)[0] };
+  });
+  const estimate = ratings && isFullSkill ? fullProductiveEstimate('SPEAKING', ratings) : undefined;
+  const part = !isFullSkill && ratings?.length === 1 ? ratings[0] : undefined;
+  return { ...previous, method: 'AI', score: estimate?.score ?? part?.taskRating ?? Math.round(averagePercentage * 50) / 100,
+    maxScore: part ? taskDescriptors('SPEAKING', part.partNumber).length - 1 : 50,
+    ...(ratings ? { scorePolicy: PRODUCTIVE_SCALE_VERSION } : {}),
     gradingNotice: !isFullSkill ? SPEAKING_PART_NOTICE : hasEvidence ? 'CEFR do AI ước lượng, không phải kết quả chứng chỉ. Điểm /50 chỉ dùng luyện tập nội bộ.'
       : 'Không đủ lời nói rõ ràng để ước lượng CEFR. Điểm /50 chỉ phản ánh bài luyện tập.',
     parts: [...new Set(paper.items.map(item => item.partNumber))].map(partNumber => {
+      const rating = ratings?.find(row => row.partNumber === partNumber);
+      if (rating) return { partNumber, score: rating.taskRating, maxScore: taskDescriptors('SPEAKING', rating.partNumber).length - 1 };
       const scores = averages(paper.items.filter(item => item.partNumber === partNumber).map(item => item.key));
       return { partNumber, score: Math.round(Object.values(scores).reduce((sum, score) => sum + score, 0) / 4 * 50) / 100, maxScore: 50 };
     }),
@@ -116,8 +145,8 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
           criteria: response.criteria, ...(response.details ? { details: response.details } : {}), qualityFlags: [...response.qualityFlags, ...(response.status === 'ASSESSED' ? [] : [response.status])] } } : {}) };
     }),
     speaking: { provider: 'LLM', version: SPEAKING_PROMPT_VERSION, assessedAt: new Date().toISOString(), model,
-      criteria, averagePercentage, estimatedCefr: isFullSkill && hasEvidence ? assessed.estimatedCefr : null,
-      cefrReason: isFullSkill ? assessed.cefrReason : SPEAKING_PART_NOTICE,
+      criteria, averagePercentage, taskRatings: ratings, qualityFlags: estimate ? scaleQualityFlags(estimate.estimatedCefr, assessed.estimatedCefr) : [], aiCefrOpinion: assessed.estimatedCefr, estimatedCefr: estimate ? estimate.estimatedCefr : isFullSkill && hasEvidence ? assessed.estimatedCefr : null,
+      cefrReason: isFullSkill ? (estimate ? 'Điểm ước tính được quy đổi từ điểm từng Part theo chính sách AptiMate.' : assessed.cefrReason) : SPEAKING_PART_NOTICE,
       partFeedback: [...new Set(paper.items.map(item => item.partNumber))].flatMap(partNumber => {
         const recorded = paper.items.some(item => item.partNumber === partNumber && byKey.has(item.key));
         if (!recorded) return [{ partNumber, overview: 'Bạn chưa gửi bản ghi âm cho Part này.', strengths: [],
@@ -172,7 +201,11 @@ arguments, spontaneous interaction and varied language; C1 flexible well-structu
 C2 consistently nuanced effortless speech, only with compelling extensive evidence. For a full test with any
 assessable spoken response, give a conservative provisional band even if some tasks were skipped; return null
 only if no spoken response is assessable. Consider task completion and the four criteria together. Note incomplete test coverage in Vietnamese cefrReason and avoid claiming
-certification or certainty. Do not inflate CEFR for skipped tasks. Output only the requested JSON.`;
+certification or certainty. Do not inflate CEFR for skipped tasks. Output only the requested JSON.
+Return taskRatings for each part in partCoverage. Give one integer taskRating and its corresponding ratingDescriptorLevel
+in ascending score order from the lists below. hasLanguage is true only with assessable speech. Otherwise assign zero.
+Use actual audio evidence in partFeedback.overview to justify the rating.
+${([1, 2, 3, 4] as const).map(part => 'Part ' + part + ': ' + taskDescriptors('SPEAKING', part).join(', ') + '\n' + SPEAKING_TASK_SCALES[part]).join('\n')}`;
 
 const criterionProperties = Object.fromEntries(CRITERIA_KEYS.map(key => [key, { type: 'NUMBER' }]));
 const stringList = { type: 'ARRAY', items: { type: 'STRING' } };
@@ -184,7 +217,9 @@ const detailsSchema = { type: 'OBJECT', required: ['criterionFeedback','strength
   strengths: stringList, weaknesses: stringList, suggestions: stringList, suggestedAnswer: { type: 'STRING', nullable: true },
 } };
 export const SPEAKING_RESPONSE_SCHEMA = {
-  type: 'OBJECT', required: ['responses','estimatedCefr','cefrReason','partFeedback'], properties: {
+  type: 'OBJECT', required: ['responses','estimatedCefr','cefrReason','partFeedback','taskRatings'], properties: {
+    taskRatings: { type: 'ARRAY', items: { type: 'OBJECT', required: ['partNumber','taskRating','ratingDescriptorLevel','hasLanguage'],
+      properties: { partNumber: { type: 'INTEGER' }, taskRating: { type: 'INTEGER' }, ratingDescriptorLevel: { type: 'STRING' }, hasLanguage: { type: 'BOOLEAN' } } } },
     partFeedback: { type: 'ARRAY', items: { type: 'OBJECT', required: ['partNumber','overview','strengths','weaknesses','suggestions'], properties: {
       partNumber: { type: 'INTEGER' }, overview: { type: 'STRING' }, strengths: stringList, weaknesses: stringList, suggestions: stringList,
     } } },

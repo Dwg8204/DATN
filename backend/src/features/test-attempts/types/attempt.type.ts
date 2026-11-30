@@ -84,6 +84,7 @@ export type ItemOutcome = {
     details?: import('../assessments/speaking-ai-policy').SpeakingFeedbackDetail };
 };
 export type AssessmentResult = {
+  scorePolicy?: string;
   schemaVersion: 1;
   method: 'OBJECTIVE' | 'PENDING_AI' | 'UNASSESSED' | 'SIMULATED' | 'AI';
   score: number | null;
@@ -97,6 +98,9 @@ export type AssessmentResult = {
   speaking?: {
     provider: 'RANDOM' | 'LLM'; version: string; assessedAt: string;
     criteria: { grammarVocabulary: number; pronunciation: number; fluency: number; taskFulfillment: number };
+    taskRatings?: import('../policies/aptis-productive-scale').TaskRating[];
+    qualityFlags?: string[];
+    aiCefrOpinion?: string | null;
     averagePercentage: number;
     estimatedCefr?: string | null;
     cefrReason?: string;

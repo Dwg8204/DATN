@@ -17,7 +17,7 @@ describe('Writing AI configuration isolation', () => {
     expect(config.snapshot('vi').assessmentMode).toBe('PARTS_V1');
     expect(config.enabled).toBe(true);
     expect(config.snapshot('en').feedbackLocale).toBe('vi');
-    expect(config.snapshot('en').promptVersion).toBe('writing-prompt-v4-evidence-ids');
+    expect(config.snapshot('en').promptVersion).toBe('writing-prompt-v5-aptis-scales');
   });
   it.each([
     { ...free, GEMINI_BILLING_TIER: 'PAID' },
