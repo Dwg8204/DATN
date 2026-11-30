@@ -1,3 +1,4 @@
+import { loadTestPreview } from '../tests/loadTestPreview';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import AnswerExplanation from '../../../components/common/AnswerExplanation';
@@ -14,15 +15,16 @@ export default function GrammarTestPreviewPage() {
   const ui = useUiTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const snapshotId = new URLSearchParams(location.search).get('snapshot');
   const { testId } = useParams();
   const [state, setState] = useState({ test: null, loading: true, error: '' });
   useEffect(() => {
     const controller = new AbortController();
-    grammarTestsApi.getAdmin(testId, controller.signal)
+    loadTestPreview(testId, snapshotId, grammarTestsApi.getAdmin, controller.signal)
       .then(test => setState({ test, loading: false, error: '' }))
       .catch(error => { if (error.code !== 'ERR_CANCELED') setState({ test: null, loading: false, error: getApiError(error, ui("Unable to load the preview.")) }); });
     return () => controller.abort();
-  }, [testId]);
+  }, [testId, snapshotId]);
   if (state.loading) return <PageLoader />;
   if (!state.test) return <div style={{ padding: 32 }}>{state.error || ui("Test not found.")}</div>;
   const test = state.test;

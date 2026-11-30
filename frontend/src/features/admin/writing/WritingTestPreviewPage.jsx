@@ -1,3 +1,4 @@
+import { loadTestPreview } from '../tests/loadTestPreview';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { ArrowLeft, Edit3 } from 'lucide-react';
@@ -22,18 +23,19 @@ export default function WritingTestPreviewPage() {
   const ui = useUiTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const snapshotId = new URLSearchParams(location.search).get('snapshot');
   const { testId } = useParams();
   const [state, setState] = useState({ test: null, loading: true, error: '' });
   useEffect(() => {
     const controller = new AbortController();
     setState({ test: null, loading: true, error: '' });
-    writingTestsApi.getAdmin(testId, controller.signal)
+    loadTestPreview(testId, snapshotId, writingTestsApi.getAdmin, controller.signal)
       .then(test => setState({ test, loading: false, error: '' }))
       .catch(error => {
         if (error.code !== 'ERR_CANCELED') setState({ test: null, loading: false, error: getApiError(error, ui("Unable to load this Writing test.")) });
       });
     return () => controller.abort();
-  }, [testId]);
+  }, [testId, snapshotId]);
   const { test, loading, error } = state;
   const dismissToast = () => navigate(location.pathname, { replace: true, state: {} });
   if (loading) return <PageLoader />;

@@ -608,6 +608,14 @@ Hợp đồng TypeScript và policy bao gồm thứ tự, 162 phút mặc địn
 
 Đã chạy migration up/down/up trên PostgreSQL 17 có pgvector trong database kiểm thử riêng. Fixture gồm một bài Reading độc lập, phiên EXAM 5/5 và phiên PRACTICE 2/5. Kịch bản gọi các service/repository của dashboard học viên và admin, lịch sử, trạng thái catalog, chatbot và dữ liệu cá nhân hóa, kiểm tra queue, FK và rollback có dữ liệu. Lệnh chạy lại là `npm run test:full-test:db` trong backend với `TEST_DATABASE_URL` trỏ vào database riêng có hậu tố `_test` đã chạy migration. Kiểm thử HTTP và giao diện Full Test thuộc các giai đoạn triển khai endpoint và giao diện. Đã chạy thành công 900 unit test backend, 9 kiểm thử hợp đồng HTTP hiện có và hai bộ tích hợp Writing/Speaking. Migration chưa được áp dụng vào database vận hành.
 
+### Nghiệm thu giai đoạn 2 · 30/11/2026
+
+Admin vào Quản lý đề → Full Test, chọn Thi thử hoặc Luyện tập để tạo và tìm bộ đề. Mỗi bộ lưu thứ tự năm phần, ảnh bìa, mô tả và phiên bản đề con đã chọn. Danh sách hiển thị lượt làm, phần còn thiếu và cảnh báo phiên bản. Xem trước mở nội dung snapshot đã ghim bằng màn hình của từng kỹ năng. Khi lưu trữ đề con, hộp xác nhận liệt kê tên các bộ đã xuất bản chịu ảnh hưởng.
+
+API sử dụng lại bảng đề, snapshot, audit và cơ chế làm mới cache catalog hiện có. Việc kiểm tra đủ năm kỹ năng, ghi snapshot và tăng phiên bản khi xuất bản nằm trong cùng giao dịch. Hai quản trị viên sửa cùng phiên bản sẽ nhận cảnh báo xung đột.
+
+Đã kiểm thử vòng đời bộ đề, snapshot, thứ tự, audit và các trường hợp bị từ chối trên PostgreSQL riêng bằng `backend/test/integration/admin-full-tests.ts`. Playwright chạy trên bản build frontend, dùng API giả lập để kiểm tra tạo bộ, đổi thứ tự, lưu nháp và chiều rộng biểu mẫu tại 375, 768 và 1280 px. Giai đoạn tiếp theo triển khai API điều phối phiên học viên.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

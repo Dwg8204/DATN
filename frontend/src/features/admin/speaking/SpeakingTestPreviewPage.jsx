@@ -1,3 +1,4 @@
+import { loadTestPreview } from '../tests/loadTestPreview';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import React, { useState, useEffect } from 'react';
@@ -17,13 +18,14 @@ export default function SpeakingTestPreviewPage(){
   const { testId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const snapshotId = new URLSearchParams(location.search).get('snapshot');
   const [test, setTest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [errors, setErrors] = useState([]);
   const [urlState, setUrlState] = useUrlQueryState(PREVIEW_QUERY_SCHEMA);
 
-  useEffect(()=>{speakingTestsApi.getOne(testId).then(setTest).catch(()=>{}).finally(()=>setLoading(false))},[testId]);
+  useEffect(()=>{loadTestPreview(testId, snapshotId, speakingTestsApi.getOne).then(setTest).catch(()=>{}).finally(()=>setLoading(false))},[testId, snapshotId]);
 
   const parts = SPEAKING_PARTS.filter(part=>test&&(test.mode==='full'||test.mode===`part${part.number}`));
   const activePart = parts.some(part => part.number === urlState.activePart) ? urlState.activePart : parts[0]?.number || 1;
