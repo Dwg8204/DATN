@@ -43,6 +43,7 @@ describe('API contract (HTTP)', () => {
 
   it.each([
     '/api/v1/auth/me',
+    '/api/v1/full-tests/sessions/active?purpose=EXAM',
     '/api/v1/admin/dashboard',
     '/api/v1/admin/grammar-tests',
     '/api/v1/admin/writing-tests',

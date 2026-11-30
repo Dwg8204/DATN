@@ -1,19 +1,12 @@
+import { Child, Selection, childQuery, selection, resolveSelection } from './session-selection';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { ListTestsQueryDto } from '../../common/tests/list-tests-query.dto';
 import { SkillComponent, AttemptPurpose } from '../test-attempts/types/attempt.type';
-import { Candidate, DURATION_MINUTES, eligible, FullTestSnapshot, validOrder } from './full-test.policy';
+import { eligible, FullTestSnapshot, validOrder } from './full-test.policy';
 import { SaveFullTestDto } from './admin-full-tests.dto';
 
-type Child = Candidate & {
-  test_id: string;
-  snapshot_id: string;
-  version: number;
-  snapshot: { details?: { title?: string } };
-  title: string;
-};
-type Selection = FullTestSnapshot['components'][number] & { version: number };
 type SetRow = {
   id: string;
   title: string;
@@ -23,21 +16,6 @@ type SetRow = {
   version: number;
   part_contents: { order: SkillComponent[]; components: Selection[]; description: string };
 };
-
-const childQuery = `SELECT t.component,t.purpose,t.scope,t.status,t.archived_at,t.is_placement,t.published_snapshot_id,t.title,
-  s.test_id,s.id AS snapshot_id,s.version,s.schema_version,s.snapshot
-  FROM test_snapshots s JOIN tests t ON t.id=s.test_id`;
-
-function selection(row: Child, component: SkillComponent): Selection {
-  return {
-    testId: row.test_id,
-    component,
-    snapshotId: row.snapshot_id,
-    version: row.version,
-    title: row.snapshot.details?.title ?? row.title,
-    durationMinutes: DURATION_MINUTES[component],
-  };
-}
 
 @Injectable()
 export class AdminFullTestsService {
@@ -108,24 +86,6 @@ export class AdminFullTestsService {
       throw new ConflictException('Reload this Full Test before editing.');
   }
 
-  private async resolve(
-    manager: EntityManager,
-    parts: SaveFullTestDto['components'],
-    purpose: AttemptPurpose,
-  ) {
-    const rows: Child[] = await manager.query(
-      childQuery + ' WHERE s.id=ANY($1::uuid[]) ORDER BY t.id FOR SHARE OF t',
-      [parts.map((p) => p.snapshotId)],
-    );
-    if (new Set(parts.map((p) => p.component)).size !== parts.length)
-      throw new BadRequestException('Duplicate component');
-    return parts.map((p) => {
-      const row = rows.find((r) => r.snapshot_id === p.snapshotId);
-      if (!row || !eligible(row, p.component, purpose, row.snapshot))
-        throw new BadRequestException('Unavailable component: ' + p.component);
-      return selection(row, p.component);
-    });
-  }
 
   private audit(manager: EntityManager, actor: string, action: string, id: string, version: number) {
     return manager.query(
@@ -140,7 +100,7 @@ export class AdminFullTestsService {
       throw new BadRequestException('Title and five ordered components are required');
     return this.db.transaction(async (manager) => {
       if (id) this.assertEditable(await this.get(id, manager, true), dto.version);
-      const components = await this.resolve(manager, dto.components, dto.purpose);
+      const components = await resolveSelection(manager, dto.components, dto.purpose);
       const values = [
         actor,
         dto.title.trim(),
@@ -175,7 +135,7 @@ export class AdminFullTestsService {
         const { order, components, description } = row.part_contents;
         if (row.status !== 'DRAFT' || !validOrder(order) || components.length !== 5)
           throw new BadRequestException('Complete all five components before publishing');
-        const pinned = await this.resolve(manager, components, row.purpose);
+        const pinned = await resolveSelection(manager, components, row.purpose);
         const snapshot: FullTestSnapshot = {
           kind: 'FULL_TEST',
           details: { title: row.title, description, cover: row.cover },

@@ -94,7 +94,7 @@ describe('shared test attempt regressions', () => {
     const manager = { query: jest.fn(async (sql: string, values: unknown[]) => {
       if (sql.includes('INSERT INTO test_attempts')) {
         expect(values[6]).toBe(35);
-        expect(sql).toContain("now() + ($7::integer * interval '1 minute')");
+        expect(sql).toContain("COALESCE($11::timestamptz,now()) + ($7::integer * interval '1 minute')");
         created = { id: 'reading-attempt', test_id: 'reading-test', snapshot_id: 'reading-snapshot',
           component: 'READING', purpose: 'EXAM', scope: 'FULL_SKILL', part_number: null,
           status: 'IN_PROGRESS', started_at: startedAt, expires_at: expiresAt, version: 1 };

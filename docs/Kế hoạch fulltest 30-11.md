@@ -616,6 +616,14 @@ API sử dụng lại bảng đề, snapshot, audit và cơ chế làm mới cac
 
 Đã kiểm thử vòng đời bộ đề, snapshot, thứ tự, audit và các trường hợp bị từ chối trên PostgreSQL riêng bằng `backend/test/integration/admin-full-tests.ts`. Playwright chạy trên bản build frontend, dùng API giả lập để kiểm tra tạo bộ, đổi thứ tự, lưu nháp và chiều rộng biểu mẫu tại 375, 768 và 1280 px. Giai đoạn tiếp theo triển khai API điều phối phiên học viên.
 
+### Nghiệm thu giai đoạn 3 · 30/11/2026
+
+API `/full-tests/sessions` nhận bộ xuất bản hoặc 5 ID đề của chế độ tự chọn/ngẫu nhiên. API tạo phiên, tìm phiên đang dở, khôi phục trạng thái, mở phần và kết thúc sớm dùng khóa theo học viên, phiên bản tiến độ và snapshot đã ghim. Yêu cầu mở phần trả về `attemptId` để giao diện tiếp tục dùng các endpoint Exam/Practice hiện có. Một lần gửi lại không tạo thêm lượt. Giao diện giai đoạn 4 gọi tạo phiên sau bước kiểm tra micro và mở phần đầu khi học viên bắt đầu.
+
+Thi thử mở theo thứ tự đã lưu, cho bắt đầu ngay trong khoảng chuyển phần 60 giây và đối chiếu hạn bằng giờ PostgreSQL khi trở lại. Phần hết giờ dùng lại hàm nộp bài và chấm đáp án đã lưu. Trong phiên thi, API khóa chatbot, từ điển và kết quả chi tiết. Luyện tập cho mở phần theo thứ tự tùy chọn, giữ các phần đã nộp khi hết hạn 7 ngày. Worker hết hạn hiện có xử lý phiên đến hạn. Kết quả tổng và lịch sử cấp phiên thuộc giai đoạn 5 và 6.
+
+Kiểm thử tích hợp chạy với `npm run test:full-test:sessions` trong backend, yêu cầu PostgreSQL riêng có tên kết thúc bằng `_test` đã chạy migration. Kịch bản tạo dữ liệu mẫu trong DB kiểm thử, mở hai kết nối đồng thời, gửi trùng, khôi phục phiên, đối chiếu mốc 60 giây, mô phỏng đóng tab qua nhiều phần, kết thúc sớm, lưu trữ đề con sau khi bắt đầu và mở bài luyện tập độc lập khi đang có lượt con. Quyền micro thực tế trên trình duyệt sẽ kiểm tra ở giai đoạn giao diện.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

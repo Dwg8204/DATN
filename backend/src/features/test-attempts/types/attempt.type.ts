@@ -60,7 +60,7 @@ export type LockedAttemptRow = Omit<AttemptRow, 'test_id' | 'version'> & {
   version?: number;
   test_title?: string;
 };
-export type AttemptMetadata = Pick<AttemptRow, 'id' | 'snapshot_id' | 'component' | 'purpose'>;
+export type AttemptMetadata = Pick<AttemptRow, 'id' | 'snapshot_id' | 'component' | 'purpose' | 'full_test_attempt_id'>;
 
 export type ProgressRow = {
   attempt_id: string;

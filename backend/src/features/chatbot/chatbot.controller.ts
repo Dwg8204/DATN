@@ -1,3 +1,4 @@
+import { ExamAssistanceGuard } from '../full-tests/exam-assistance.guard';
 import { Body,Controller,Delete,Get,Param,ParseUUIDPipe,Patch,Post,Query,UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -6,7 +7,7 @@ import { AuthUser } from '../auth/types/auth-user.type';
 import { ChatbotService } from './chatbot.service';
 import { ChatPageDto,CreateChatDto,FeedbackDto,RenameChatDto,SendChatDto } from './chatbot.dto';
 
-@Controller('chatbot') @UseGuards(JwtAuthGuard)
+@Controller('chatbot') @UseGuards(JwtAuthGuard, ExamAssistanceGuard)
 export class ChatbotController {
   constructor(private readonly chat:ChatbotService) {}
   @Get('status') status(){return {data:this.chat.status};}

@@ -1,3 +1,5 @@
+import { SessionsController } from '../full-tests/sessions.controller';
+import { FullTestSessions } from '../full-tests/sessions.service';
 import { PersonalizationProgressModule } from '../personalization/personalization-progress.module';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
@@ -24,8 +26,8 @@ import { ReferenceAssessmentController } from '../reference-assessment/reference
 
 @Module({
   imports: [AuthModule, WritingAssessmentModule, PersonalizationProgressModule],
-  controllers: [TestAttemptsController, PracticeAttemptsController, SpeakingGradingController, ReferenceAssessmentController],
-  providers: [AssessmentPaperFactory, ObjectiveGraderService, TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService, StudentDashboardService, AttemptExpiryWorker,
+  controllers: [SessionsController, TestAttemptsController, PracticeAttemptsController, SpeakingGradingController, ReferenceAssessmentController],
+  providers: [FullTestSessions, AssessmentPaperFactory, ObjectiveGraderService, TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService, StudentDashboardService, AttemptExpiryWorker,
     SpeakingGradingRepository, SpeakingAiConfig, SpeakingAudioService, SpeakingAiProvider, SpeakingGradingWorker,
     SharedSpeakingTranscript, GroqReferenceProvider, ReferenceAssessmentService],
   exports: [TestAttemptsService, PracticeAttemptsService],

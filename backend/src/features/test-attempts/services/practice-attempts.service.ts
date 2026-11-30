@@ -1,3 +1,5 @@
+import { createSkillAttempt } from '../repositories/create-skill-attempt';
+import { advanceSession, lockSession, requireOpen } from '../../full-tests/session-state';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { presentSpeakingResult } from '../assessments/speaking-result-policy';
 import { SpeakingAiConfig } from './speaking-ai-config.service';
@@ -68,11 +70,8 @@ export class PracticeAttemptsService {
       }
       const scope = paper.mode === 'full' ? 'FULL_SKILL' : 'PART';
       const partNumber = scope === 'PART' ? Number(paper.mode.slice(4)) : null;
-      await manager.query(
-        `INSERT INTO test_attempts(id,student_id,snapshot_id,component,purpose,scope,part_number,expires_at,feedback_locale)
-         VALUES($1,$2,$3,$4,'PRACTICE',$5,$6,NULL,$7)`,
-        [dto.attemptId, actor.id, test.snapshot_id, test.component, scope, partNumber, dto.feedbackLocale ?? 'vi'],
-      );
+      await createSkillAttempt(manager,{id:dto.attemptId, studentId:actor.id, snapshotId:test.snapshot_id, component:test.component,
+        purpose:'PRACTICE',scope,partNumber,feedbackLocale:dto.feedbackLocale ?? 'vi'});
       const created = await this.repository.find(dto.attemptId, actor.id, manager);
       if (!created) throw new Error('New practice attempt was not found.');
       return created;
@@ -110,6 +109,7 @@ export class PracticeAttemptsService {
     const revealedKeys = [...new Set(dto.revealedKeys)].filter(key => knownKeys.has(key));
 
     const response = await this.repository.dataSource.transaction(async manager => {
+      const parent = metadata.full_test_attempt_id ? await lockSession(manager,metadata.full_test_attempt_id,actor.id) : null;
       const attempt = await this.repository.lockAttempt(attemptId, actor.id, manager);
       if (!attempt) this.notFound();
       if (attempt.purpose !== 'PRACTICE') this.conflict('This attempt belongs to the exam flow.');
@@ -118,6 +118,7 @@ export class PracticeAttemptsService {
         return this.summary(attempt, progress?.answers, paper, manager);
       }
       if (attempt.status !== 'IN_PROGRESS') this.conflict('This practice attempt is no longer active.');
+      if(parent) requireOpen(parent,attempt.component,await this.repository.serverTime(manager));
       const graded = this.grader.grade(paper.items, answers, metadata.component);
       const result: AssessmentResult = {
         ...graded,
@@ -137,6 +138,7 @@ export class PracticeAttemptsService {
       }
       let completed = await this.repository.complete(manager, attemptId, result, undefined, cefr);
       if (this.writing && attempt.component === 'WRITING') completed = await this.writing.enqueue(manager, completed);
+      if(parent) await advanceSession(manager,parent,completed.component,new Date(completed.submitted_at!));
       return this.summary(completed, answers, paper, manager);
     });
     await this.personalization?.afterLearning(actor.id);
@@ -267,6 +269,12 @@ export class PracticeAttemptsService {
     const attempt = await this.repository.find(id, actor.id);
     if (!attempt) this.notFound();
     if (attempt.purpose !== 'PRACTICE') this.conflict('This attempt belongs to the exam flow.');
+    if (attempt.full_test_attempt_id && attempt.status === 'IN_PROGRESS') {
+      await this.repository.dataSource.transaction(async manager => {
+        const session = await lockSession(manager,attempt.full_test_attempt_id!,actor.id);
+        requireOpen(session,attempt.component,await this.repository.serverTime(manager));
+      });
+    }
     return attempt;
   }
 

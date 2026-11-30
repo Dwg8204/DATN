@@ -6,7 +6,7 @@ import { SpeakingTestContentService } from '../speaking-tests/services/speaking-
 import { AttemptPurpose, AttemptRow, SkillComponent, TestComponent } from '../test-attempts/types/attempt.type';
 
 export const DEFAULT_ORDER = ['GRAMMAR_VOCAB', 'READING', 'LISTENING', 'WRITING', 'SPEAKING'] as const;
-export const DURATION_MINUTES: Record<SkillComponent, number> = { GRAMMAR_VOCAB: 25, READING: 35, LISTENING: 40, WRITING: 50, SPEAKING: 12 };
+export { DURATION_MINUTES } from '../test-attempts/policies/exam-time.policy';
 export function validOrder(order: unknown): order is SkillComponent[] {
   return Array.isArray(order) && order.length === DEFAULT_ORDER.length && DEFAULT_ORDER.every(skill => order.includes(skill));
 }

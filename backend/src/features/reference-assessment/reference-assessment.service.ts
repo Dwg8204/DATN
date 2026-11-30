@@ -1,3 +1,4 @@
+import { requireExamResults } from '../full-tests/session-state';
 import { applyWritingScale } from '../writing-assessment/services/writing-scale-result';
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -49,8 +50,9 @@ export class ReferenceAssessmentService implements OnModuleInit, OnModuleDestroy
   }
   async onModuleDestroy() { if(this.timer) clearInterval(this.timer); await this.running; }
   async result(attemptId:string,userId:string) {
-    const [attempt]=await this.db.query(`SELECT component,scope,purpose,submitted_at FROM test_attempts WHERE id=$1 AND student_id=$2 AND status='SUBMITTED' AND component IN ('WRITING','SPEAKING')`,[attemptId,userId]);
+    const [attempt]=await this.db.query(`SELECT component,scope,purpose,submitted_at,full_test_attempt_id FROM test_attempts WHERE id=$1 AND student_id=$2 AND status='SUBMITTED' AND component IN ('WRITING','SPEAKING')`,[attemptId,userId]);
     if (!attempt) throw new ApplicationError('ATTEMPT_NOT_FOUND','Attempt not found.',404);
+    if(attempt.purpose==='EXAM' && attempt.full_test_attempt_id) await requireExamResults(this.db.manager,attempt.full_test_attempt_id);
     const [exists]=await this.db.query("SELECT to_regclass('reference_ai_jobs') AS name");
     const [job]=exists.name ? await this.db.query(`SELECT status,model,result,error_code,updated_at,available_at,runs,config FROM reference_ai_jobs WHERE attempt_id=$1`,[attemptId]) : [];
     const [activation]=exists.name ? await this.db.query('SELECT enabled_since FROM reference_ai_activation WHERE id=true') : [];

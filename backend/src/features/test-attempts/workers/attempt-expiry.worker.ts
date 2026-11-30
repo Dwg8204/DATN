@@ -1,3 +1,4 @@
+import { FullTestSessions } from '../../full-tests/sessions.service';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { TestAttemptsService } from '../services/test-attempts.service';
 
@@ -8,7 +9,7 @@ export class AttemptExpiryWorker implements OnModuleInit, OnModuleDestroy {
   private running = false;
   private currentRun?: Promise<void>;
 
-  constructor(private readonly attempts: TestAttemptsService) {}
+  constructor(private readonly attempts: TestAttemptsService, private readonly sessions: FullTestSessions) {}
 
   onModuleInit(): void {
     if (process.env.ATTEMPT_EXPIRY_WORKER_ENABLED === 'false') return;
@@ -31,6 +32,7 @@ export class AttemptExpiryWorker implements OnModuleInit, OnModuleDestroy {
         const processed = await this.attempts.finalizeExpiredBatch();
         if (processed < 25) break;
       }
+      await this.sessions.expireDue();
     } catch (error) {
       this.logger.error('Could not finalize expired test attempts.', error instanceof Error ? error.stack : undefined);
     } finally {

@@ -40,8 +40,8 @@ maybeDescribe('shared attempts with PostgreSQL', () => {
        VALUES($1,$2,'integration-test-only','Test','Student',$3,'ACTIVE',now())`,
       [studentId, `attempt-${studentId}@example.invalid`, role[0].id]);
     await dataSource.query(
-      `INSERT INTO tests(id,created_by,title,component,scope,part_number,part_contents,status)
-       VALUES($1,$2,'Shared attempt test','GRAMMAR_VOCAB','PART',1,'{}'::jsonb,'DRAFT')`,
+      `INSERT INTO tests(id,created_by,title,component,purpose,scope,part_number,part_contents,status)
+       VALUES($1,$2,'Shared attempt test','GRAMMAR_VOCAB','EXAM','FULL_SKILL',NULL,'{}'::jsonb,'DRAFT')`,
       [testId, studentId]);
     const snapshot = { mode: 'full', details: { title: 'Shared attempt test' }, parts: {
       1: { instruction: 'Choose one', questions: Array.from({ length: 25 }, (_, index) => ({
@@ -186,24 +186,17 @@ maybeDescribe('shared attempts with PostgreSQL', () => {
     try {
       expect(created.parts[3]?.statements[0].explanation).toBe('Reason for statement 1');
       await listening.publish(listeningId, author, created.version!, created, {});
-      const started = await service.start(listeningId, randomUUID(), actor);
-      expect(JSON.stringify(started.paper)).not.toContain('Reason for statement 1');
-      await service.save(started.attemptId, actor, { expectedRevision: 0,
-        changes: { 'p3:s1': { kind: 'MATCH', optionId: 'o1' } } });
-      await service.submit(started.attemptId, actor, { expectedRevision: 1 });
-      const detail = await service.details(started.attemptId, 3, actor);
-      expect(detail.items[0]).toMatchObject({ correctAnswer: 'o1',
-        explanation: 'Reason for statement 1', outcome: { outcome: 'CORRECT' } });
-      const legacyStart = await request(app.getHttpServer())
-        .post(`/api/v1/listening-tests/${listeningId}/attempts?mode=part3`).send({}).expect(201);
-      const legacySubmit = await request(app.getHttpServer())
-        .post(`/api/v1/listening-tests/${listeningId}/attempts/${legacyStart.body.attemptId}/submit`)
-        .send({ attemptId: legacyStart.body.attemptId, timeSpentMs: 1000,
-          answers: { part3: { '15a': 'Woman' } } }).expect(201);
-      expect(legacySubmit.body).toMatchObject({ score: 2, totalCorrect: 1, totalSkip: 3 });
-      expect(legacySubmit.body.partBreakdown.part3[0]).toMatchObject({ userAnswer: 'Woman', isCorrect: true });
-      const unifiedResult = await service.result(legacyStart.body.attemptId, actor);
-      expect(unifiedResult.result).toMatchObject({ schemaVersion: 1, method: 'OBJECTIVE' });
+      const http = request(app.getHttpServer());
+      const started = await http.post('/api/v1/practice-attempts')
+        .send({testId:listeningId,attemptId:randomUUID(),mode:'part3'}).expect(201);
+      expect(JSON.stringify(started.body.paper)).not.toContain('Reason for statement 1');
+      const attemptPath = '/api/v1/practice-attempts/' + started.body.attemptId;
+      await http.post(attemptPath+'/complete')
+        .send({answers:{'p3:s1':{kind:'MATCH',optionId:'o1'}},revealedKeys:[]}).expect(201);
+      const detail = await http.get(attemptPath+'/result/parts/3').expect(200);
+      expect(detail.body.items[0]).toMatchObject({correctAnswer:'o1',explanation:'Reason for statement 1',
+        outcome:{outcome:'CORRECT'}});
+      await expect(service.start(listeningId, randomUUID(), actor)).rejects.toMatchObject({statusCode:422});
     } finally {
       await dataSource.query('DELETE FROM test_attempts WHERE snapshot_id IN (SELECT id FROM test_snapshots WHERE test_id=$1)', [listeningId]);
       await dataSource.query('UPDATE tests SET published_snapshot_id=NULL WHERE id=$1', [listeningId]);

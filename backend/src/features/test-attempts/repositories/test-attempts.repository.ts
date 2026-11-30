@@ -61,7 +61,7 @@ export class TestAttemptsRepository {
 
   async metadata(attemptId: string, studentId: string): Promise<AttemptMetadata | null> {
     const rows = await this.dataSource.query<AttemptMetadata[]>(
-      "SELECT id,snapshot_id,component,purpose FROM test_attempts WHERE id=$1 AND student_id=$2 AND component<>'FULL_TEST'", [attemptId, studentId]);
+      "SELECT id,snapshot_id,component,purpose,full_test_attempt_id FROM test_attempts WHERE id=$1 AND student_id=$2 AND component<>'FULL_TEST'", [attemptId, studentId]);
     return rows[0] ?? null;
   }
 
@@ -110,7 +110,7 @@ export class TestAttemptsRepository {
     return manager.query<Array<ProgressRow & { student_id: string }>>(
       `SELECT p.*,a.student_id FROM attempt_progress p
        JOIN test_attempts a ON a.id=p.attempt_id
-        WHERE a.status='IN_PROGRESS' AND a.purpose='EXAM' AND a.expires_at<=clock_timestamp() AND p.sealed_at IS NULL
+        WHERE a.full_test_attempt_id IS NULL AND a.status='IN_PROGRESS' AND a.purpose='EXAM' AND a.expires_at<=clock_timestamp() AND p.sealed_at IS NULL
           AND NOT (p.attempt_id=ANY($1::uuid[]))
         ORDER BY a.expires_at,a.id LIMIT 1 FOR UPDATE OF p SKIP LOCKED`, [excludedIds]);
   }
