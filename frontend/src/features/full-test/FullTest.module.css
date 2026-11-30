@@ -1,0 +1,183 @@
+/* goddesign | extension of existing system */
+.page {
+  width: min(100% - 2rem, 64rem);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 3.5rem) 0 5rem;
+  color: var(--text-primary);
+}
+.page h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1.15;
+  margin: 0.65em 0 0.4em;
+}
+.page p,
+.dialog p {
+  line-height: 1.6;
+}
+.page small,
+.dialog small {
+  display: block;
+  color: var(--text-secondary);
+  margin-top: 0.35rem;
+}
+.page a,
+.dialog a {
+  color: var(--brand);
+  font-weight: 600;
+}
+.actions,
+.tools,
+.resume {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.tools {
+  margin: 1.5rem 0;
+  justify-content: space-between;
+}
+.page :where(button, .tools input, .tools select),
+.dialog :where(button, input:not([type="checkbox"]), select) {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  padding: 0.65rem 0.9rem;
+  max-width: 100%;
+}
+.page button,
+.dialog button {
+  cursor: pointer;
+}
+.page button:hover:enabled,
+.dialog button:hover:enabled {
+  border-color: var(--brand);
+}
+.page button:disabled,
+.dialog button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.page :focus-visible,
+.dialog :focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.page .primary,
+.dialog .primary {
+  display: inline-flex;
+  align-items: center;
+  background: var(--brand);
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+}
+.resume {
+  background: var(--bg-hover);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0.75rem 0;
+  text-decoration: none;
+}
+.list,
+.parts,
+.dialog {
+  display: grid;
+  gap: 0.75rem;
+}
+.parts {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.parts li,
+.row,
+.page .create {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.page .create {
+  width: 100%;
+  text-align: start;
+  border: 1px dashed var(--brand);
+  background: var(--bg-surface-warm);
+  justify-content: flex-start;
+}
+.create svg:last-child {
+  margin-inline-start: auto;
+}
+.row h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.row img {
+  width: 5rem;
+  height: 4rem;
+  object-fit: cover;
+}
+.row > div {
+  flex: 1;
+}
+.timeline {
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 2rem 0;
+  list-style: none;
+}
+.timeline li {
+  flex: 1;
+  min-width: 8rem;
+  padding-block: 0.75rem;
+  border-block-start: 2px solid var(--brand);
+}
+.timeline span {
+  display: block;
+  margin-top: 0.5rem;
+}
+.dialog {
+  color: var(--text-primary);
+  padding: 1rem;
+}
+.clock {
+  font-variant-numeric: tabular-nums;
+}
+.actions [aria-pressed="true"] {
+  outline: 2px solid var(--brand);
+}
+@media (max-width: 600px) {
+  .row,
+  .parts li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .tools > * {
+    width: 100%;
+  }
+  .page .create {
+    align-items: center;
+  }
+  .dialog {
+    padding: 0.5rem;
+  }
+}
+
+.dialog label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dialog input[type="checkbox"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+}

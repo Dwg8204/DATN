@@ -217,7 +217,7 @@ export class PracticeAttemptsService {
   private async present(attempt: AttemptRow) {
     const paper = await this.paper(attempt);
     return {
-      attemptId: attempt.id, testId: attempt.test_id, snapshotVersion: attempt.version,
+      attemptId: attempt.id, fullTestSessionId: attempt.full_test_attempt_id ?? null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: 'PRACTICE', scope: attempt.scope, partNumber: attempt.part_number,
       status: attempt.status, gradingStatus: attempt.grading_status, startedAt: attempt.started_at,
       expiresAt: null, canAnswer: attempt.status === 'IN_PROGRESS', answers: {}, progress: {},

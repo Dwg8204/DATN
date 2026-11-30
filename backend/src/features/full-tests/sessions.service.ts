@@ -19,6 +19,9 @@ type ChildState = {
   status: string;
   started_at: Date;
   expires_at: Date | null;
+  currentQuestionKey?: string;
+  score: number | null;
+  maxScore: number | null;
 };
 @Injectable()
 export class FullTestSessions {
@@ -153,7 +156,11 @@ export class FullTestSessions {
 
   private children(manager: EntityManager, id: string): Promise<ChildState[]> {
     return manager.query(
-      'SELECT id,component,status,started_at,expires_at FROM test_attempts WHERE full_test_attempt_id=$1 ORDER BY started_at,id',
+      `SELECT a.id,a.component,a.status,a.started_at,a.expires_at,
+        CASE WHEN a.purpose='PRACTICE' AND a.status='SUBMITTED' THEN a.score END AS score,
+        CASE WHEN a.purpose='PRACTICE' AND a.status='SUBMITTED' THEN a.max_score END AS "maxScore",
+        p.progress->>'currentQuestionKey' AS "currentQuestionKey"
+       FROM test_attempts a LEFT JOIN attempt_progress p ON p.attempt_id=a.id WHERE a.full_test_attempt_id=$1 ORDER BY a.started_at,a.id`,
       [id],
     );
   }

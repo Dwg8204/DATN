@@ -278,7 +278,7 @@ export class TestAttemptsService {
       })) : progress!.answers;
     const effectiveStatus = progress?.sealed_at ? 'SUBMITTED' : attempt.status;
     return {
-      attemptId: attempt.id, testId: attempt.test_id, snapshotVersion: attempt.version,
+      attemptId: attempt.id, fullTestSessionId: attempt.full_test_attempt_id ?? null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: attempt.purpose, scope: attempt.scope, partNumber: attempt.part_number,
       status: effectiveStatus, gradingStatus: attempt.grading_status,
       startedAt: attempt.started_at, expiresAt: attempt.expires_at, serverTime,

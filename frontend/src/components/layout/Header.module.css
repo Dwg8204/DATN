@@ -376,3 +376,8 @@
   }
 
 }
+
+.skillSheet{display:grid;gap:.5rem}.skillSheet a{color:var(--text-primary);padding:.75rem;background:var(--bg-hover);border-radius:.5rem}
+button.mobileNavItem{border:0;background:transparent;font:inherit;color:var(--text-primary);cursor:pointer;font-size:.7rem}
+.navItemContainer:focus-within .dropdownMenu{display:flex;flex-direction:column;visibility:visible;opacity:1}
+@media(min-width:701px) and (max-width:1440px){.nav{gap:clamp(2px,.35vw,6px)}.navItem{padding-inline:clamp(2px,.4vw,7px)}.userName{max-width:9ch;overflow:hidden;text-overflow:ellipsis}}

@@ -624,6 +624,14 @@ Thi thử mở theo thứ tự đã lưu, cho bắt đầu ngay trong khoảng c
 
 Kiểm thử tích hợp chạy với `npm run test:full-test:sessions` trong backend, yêu cầu PostgreSQL riêng có tên kết thúc bằng `_test` đã chạy migration. Kịch bản tạo dữ liệu mẫu trong DB kiểm thử, mở hai kết nối đồng thời, gửi trùng, khôi phục phiên, đối chiếu mốc 60 giây, mô phỏng đóng tab qua nhiều phần, kết thúc sớm, lưu trữ đề con sau khi bắt đầu và mở bài luyện tập độc lập khi đang có lượt con. Quyền micro thực tế trên trình duyệt sẽ kiểm tra ở giai đoạn giao diện.
 
+### Nghiệm thu giai đoạn 4 · 30/11/2026
+
+Học viên mở Bài tổng hợp từ header, xem tổng quan và chọn Thi thử hoặc Luyện tập. Ô **Tự tạo đề** đứng đầu cả hai danh sách, kể cả khi tìm kiếm, lọc hoặc chuyển trang. Học viên có thể dùng bộ xuất bản, tạo ngẫu nhiên và giữ từng phần khi đổi đề, hoặc tự chọn đủ năm đề theo kỹ năng.
+
+Trước khi bắt đầu, màn xác nhận hiển thị các phần theo thứ tự, thời lượng, quy tắc của phiên và bước kiểm tra loa, micro. Mỗi phần mở bằng màn làm bài kỹ năng hiện có. Khi nộp phần, học viên trở lại luồng phiên để chuyển phần thi hoặc chọn phần luyện tập tiếp theo. Có thể tiếp tục phiên đang dở từ tổng quan hoặc danh sách. Dữ liệu dùng lại cấu trúc của các giai đoạn trước.
+
+Kiểm tra bằng TypeScript backend, build frontend, 110 unit test frontend và Goddesign sweep. Kịch bản Playwright trong `frontend/tests/learner-full-test.browser.mjs` chạy sáu luồng vào bài trên desktop 1280 px và mobile 390 px (EN sáng, VI tối). Bài kiểm tra dùng API giả lập và thiết bị âm thanh ảo. Nghiệm thu với tài khoản, bộ đề đã xuất bản và loa/micro thật là bước kiểm tra trên môi trường triển khai. Kết quả CEFR tổng hợp thuộc giai đoạn 5.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

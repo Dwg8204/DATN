@@ -156,7 +156,7 @@ export default function SpeakingPartPage({ partNumber }) {
       const result = await submit();
       if (result) {
         approveNavigation();
-        navigate(`/speaking/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`);
+        navigate(result.sessionId ? '/full-test/session/'+result.sessionId : `/speaking/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`);
       }
     } catch { /* Shared provider displays a consistent API error. */ }
   };

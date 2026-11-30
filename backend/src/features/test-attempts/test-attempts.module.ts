@@ -1,3 +1,4 @@
+import { LearnerCatalog, LearnerCatalogController } from '../full-tests/learner-catalog';
 import { SessionsController } from '../full-tests/sessions.controller';
 import { FullTestSessions } from '../full-tests/sessions.service';
 import { PersonalizationProgressModule } from '../personalization/personalization-progress.module';
@@ -26,8 +27,8 @@ import { ReferenceAssessmentController } from '../reference-assessment/reference
 
 @Module({
   imports: [AuthModule, WritingAssessmentModule, PersonalizationProgressModule],
-  controllers: [SessionsController, TestAttemptsController, PracticeAttemptsController, SpeakingGradingController, ReferenceAssessmentController],
-  providers: [FullTestSessions, AssessmentPaperFactory, ObjectiveGraderService, TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService, StudentDashboardService, AttemptExpiryWorker,
+  controllers: [LearnerCatalogController, SessionsController, TestAttemptsController, PracticeAttemptsController, SpeakingGradingController, ReferenceAssessmentController],
+  providers: [LearnerCatalog, FullTestSessions, AssessmentPaperFactory, ObjectiveGraderService, TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService, StudentDashboardService, AttemptExpiryWorker,
     SpeakingGradingRepository, SpeakingAiConfig, SpeakingAudioService, SpeakingAiProvider, SpeakingGradingWorker,
     SharedSpeakingTranscript, GroqReferenceProvider, ReferenceAssessmentService],
   exports: [TestAttemptsService, PracticeAttemptsService],

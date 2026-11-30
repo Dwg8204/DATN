@@ -20,7 +20,10 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
   const navigate = useNavigate();
   const { showError } = useToast();
   const secondsLeft = useAttemptTimer();
-  const { attemptId, attempt, submit, abandon, reconcileSubmission, submissionState, approveNavigation, isNavigationApproved, isPractice } = useTestAttempt();
+  const { attemptId, attempt, flush, submit, abandon, reconcileSubmission, submissionState, approveNavigation, isNavigationApproved, isPractice } = useTestAttempt();
+  const parent=attempt?.fullTestSessionId;
+  const overview=parent && '/full-test/session/'+parent;
+  const exitMessage=parent?t('fullTest.'+(isPractice?'leavePractice':'leaveExam')):undefined;
   const [recoveryPaused, setRecoveryPaused] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const recoveryStartedRef = useRef(false);
@@ -37,6 +40,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
   const submitBeforeExit = useCallback(async () => {
     leavingRef.current = true;
     try {
+      if(parent){if(!isPractice) await flush(); approveNavigation();return true;}
       const result = isPractice ? await abandon() : await submit({ expired: isExpired });
       if (result) approveNavigation();
       else leavingRef.current = false;
@@ -45,19 +49,19 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
       leavingRef.current = false;
       throw error;
     }
-  }, [abandon, approveNavigation, isExpired, isPractice, submit]);
+  }, [parent, flush, abandon, approveNavigation, isExpired, isPractice, submit]);
 
   const confirmHeaderExit = useCallback(async () => {
     const result = await submitBeforeExit();
-    return result ? '/' : false;
-  }, [submitBeforeExit]);
+    return result ? (overview ? overview+'?overview=1' : '/') : false;
+  }, [overview, submitBeforeExit]);
 
   useEffect(() => {
     if (!isPractice && attempt?.status === 'SUBMITTED' && attemptId && !leavingRef.current && !isNavigationApproved()) {
       approveNavigation();
-      navigate(`${resultPath}?attemptId=${attemptId}${isExpired ? '&timedOut=true' : ''}`, { replace: true });
+      navigate(overview || `${resultPath}?attemptId=${attemptId}${isExpired ? '&timedOut=true' : ''}`, { replace: true });
     }
-  }, [approveNavigation, attempt?.status, attemptId, isExpired, isNavigationApproved, isPractice, navigate, resultPath]);
+  }, [overview, approveNavigation, attempt?.status, attemptId, isExpired, isNavigationApproved, isPractice, navigate, resultPath]);
 
   useEffect(() => {
     if (isPractice || !needsRecovery || recoveryPaused || recoveryStartedRef.current) return undefined;
@@ -102,8 +106,8 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
       onSubmitBeforeLeave={submitBeforeExit}
       approveNavigation={approveNavigation}
       isNavigationApproved={isNavigationApproved}
-      message={isPractice ? t('practice.exitMessage') : undefined}
-      confirmLabel={isPractice ? t('practice.leave') : ui("Submit and leave")}
+      message={exitMessage ?? (isPractice ? t('practice.exitMessage') : undefined)}
+      confirmLabel={parent ? t('fullTest.exit') : isPractice ? t('practice.leave') : ui("Submit and leave")}
       backLabel={isPractice ? t('practice.stay') : ui("Stay in test")}
     />
     {needsRecovery && <div className={styles.recovery} role="status">
@@ -113,6 +117,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
     </div>}
     <TestLayout headerProps={{
       timeRemaining: secondsLeft == null ? undefined : formatRemainingTime(secondsLeft),
+      ...(parent ? {testTakerId:t('nav.fullTest')+' · '+t('fullTestAdmin.'+attempt.component), exitMessage,exitLabel:t('fullTest.exit')} : {}),
       controlledTimer: true,
       showTimer: !isPractice,
       onConfirmExit: confirmHeaderExit,

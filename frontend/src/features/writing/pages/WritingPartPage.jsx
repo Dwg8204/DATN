@@ -71,7 +71,7 @@ export default function WritingPartPage() {
       const result = await submit();
       if (result) {
         approveNavigation();
-        navigate(`/writing/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`);
+        navigate(result.sessionId ? '/full-test/session/'+result.sessionId : `/writing/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`);
       }
     } catch { /* The provider reports the error and keeps the attempt open. */ }
   };

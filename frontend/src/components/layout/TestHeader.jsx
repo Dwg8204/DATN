@@ -16,12 +16,16 @@ function formatRemainingTime(totalSeconds) {
 }
 
 export default function TestHeader({ testTakerId = 'Test taker ID', timeRemaining, controlledTimer = false,
-  onConfirmExit, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
+  onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
   const ui = useUiTranslation();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const location = useLocation();
+  const params = exitMessage ? new URLSearchParams(location.search) : null;
+  const section = Number(params?.get('section') || 1);
+  const sequence = exitMessage && params.get('sequence')?.split(',');
+  const completed = new Set(params?.get('completed')?.split(','));
   const [showExitModal, setShowExitModal] = useState(false);
   const [exiting, setExiting] = useState(false);
   const isReadingTest = location.pathname.startsWith('/reading/test/');
@@ -89,7 +93,16 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
             />
           </button>
           <div className={styles.testTakerInfo}>
-            <span className={styles.testTakerLabel}>{ui(testTakerId)}</span>
+            <span className={styles.testTakerLabel}>{ui(testTakerId)}{exitMessage && ' · '+section+'/5'}</span>
+            {sequence && <ol className={styles.sectionSteps}>
+              {sequence.map((skill, index) => <li key={skill} aria-current={index + 1 === section ? 'step' : undefined}
+                title={t('fullTestAdmin.' + skill)} aria-label={t('fullTestAdmin.' + skill)}>
+                {completed.has(skill) ? '✓' : index + 1}
+              </li>)}
+            </ol>}
+            {exitMessage && showTimer && <span className={styles.srOnly} role="status">
+              {['05:00', '01:00', '00:00'].includes(displayedTime) ? t('test.timeRemaining') + ' ' + displayedTime : ''}
+            </span>}
           </div>
         </div>
 
@@ -122,14 +135,14 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
             </div>
             <p className={styles.modalText}>
               {t('test.exitQuestion')}<br /><br />
-              {exitMode === 'practice'
+              {exitMessage ?? (exitMode === 'practice'
                 ? t('practice.exitMessage')
-                : controlledTimer ? t('test.examExitMessage') : ui("Your progress will not be saved if you leave now.")}<br />
+                : controlledTimer ? t('test.examExitMessage') : ui("Your progress will not be saved if you leave now."))}<br />
               {t('test.stillExit')}
             </p>
             <div className={styles.modalActions}>
               <button className={styles.stayBtn} onClick={handleCloseModal} disabled={exiting}>{exitMode === 'practice' ? t('practice.stay') : t('test.stay')}</button>
-              <button className={styles.confirmExitBtn} onClick={handleConfirmExit} disabled={exiting || finalizingExpired}>{exiting ? t('test.leaving') : exitMode === 'practice' ? t('practice.leave') : t('test.submitAndExit')}</button>
+              <button className={styles.confirmExitBtn} onClick={handleConfirmExit} disabled={exiting || finalizingExpired}>{exiting ? t('test.leaving') : exitLabel ?? (exitMode === 'practice' ? t('practice.leave') : t('test.submitAndExit'))}</button>
             </div>
           </div>
         </div>

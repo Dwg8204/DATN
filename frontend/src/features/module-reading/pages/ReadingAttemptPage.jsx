@@ -110,7 +110,7 @@ export default function ReadingAttemptPage() {
     setShowSubmit(false);
     try {
       const result = await submit();
-      if (result) { approveNavigation(); navigate(`/reading/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
+      if (result) { approveNavigation(); navigate(result.sessionId ? '/full-test/session/'+result.sessionId : `/reading/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
     } catch { /* Provider displays the API error. */ }
   };
   const revealItems = number === 1 ? current.questions.map(item => ({ ...item, options: item.options }))

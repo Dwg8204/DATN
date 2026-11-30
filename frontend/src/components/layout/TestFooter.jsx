@@ -1,3 +1,4 @@
+import {useSectionSubmit} from '../../features/full-test/useSectionSubmit';
 import { useUiTranslation } from "../../i18n/useUiTranslation.jsx";
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './TestFooter.module.css';
@@ -23,6 +24,7 @@ export default function TestFooter({
   submitDisabled = false,
 }) {
   const ui = useUiTranslation();
+  const sectionSubmit=useSectionSubmit();
   const questionListRef = useRef(null);
   const questionNodeRefs = useRef(new Map());
   const [selectedKey, setSelectedKey] = useState(null);
@@ -122,7 +124,7 @@ export default function TestFooter({
           </button>
         </div>
         <button className={styles.submitBtn} onClick={onSubmitClick} disabled={submitDisabled}>
-          <span className={styles.submitBtnText}>{ui(submitLabel)}</span>
+          <span className={styles.submitBtnText}>{sectionSubmit && ui(submitLabel)===ui("Submit") ? sectionSubmit.title : ui(submitLabel)}</span>
         </button>
       </div>
     </div>

@@ -40,7 +40,7 @@ export default function Part4ListeningPage() {
     setShowSubmitModal(false);
     try {
       const result = await submit();
-      if (result) { approveNavigation(); navigate(`/listening/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
+      if (result) { approveNavigation(); navigate(result.sessionId ? '/full-test/session/'+result.sessionId : `/listening/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
     } catch { /* The provider displays the error. */ }
   };
 

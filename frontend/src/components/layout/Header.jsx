@@ -1,3 +1,4 @@
+import Modal from '../common/Modal';
 import useLogoutConfirmation from '../common/useLogoutConfirmation';
 import { useUiTranslation } from "../../i18n/useUiTranslation.jsx";
 import React, { useState, useEffect, useRef } from 'react';
@@ -83,6 +84,7 @@ const navItems = [
       { label: 'Grammar & Vocab Test', to: '/grammar-vocab/tests' },
     ],
   },
+  {key:'fullTest',label:'Full Test',to:'/full-test/overview',MobileIcon:BookOpen, dropdown:['overview','practice','tests'].map(section=>({label:section,to:'/full-test/'+section}))},
   {
     key: 'dictation',
     label: 'DICTATION',
@@ -117,6 +119,7 @@ export default function Header() {
   const dashboardPath = canAccessAdminPath(user?.role) ? '/admin/dashboard' : '/profile/dashboard';
   const { theme } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [skillsOpen,setSkillsOpen]=useState(false);
   const userMenuRef = useRef(null);
 
   useEffect(() => {
@@ -225,7 +228,8 @@ export default function Header() {
           <Home className={styles.mobileNavIcon} aria-hidden="true" />
           <span>{t('nav.home')}</span>
         </NavLink>
-        {navItems.map((item) => {
+        <button className={styles.mobileNavItem} onClick={()=>setSkillsOpen(true)}><Languages className={styles.mobileNavIcon}/>{t('fullTest.skills')}</button>
+        {navItems.filter(item=>['fullTest','dictation'].includes(item.key)).map((item) => {
           const MobileIcon = item.MobileIcon;
           return (
             <NavLink
@@ -239,6 +243,7 @@ export default function Header() {
           );
         })}
       </nav>
+    {skillsOpen&&<Modal title={t('fullTest.skills')} onClose={()=>setSkillsOpen(false)}><div className={styles.skillSheet}>{navItems.filter(item=>!['fullTest','dictation'].includes(item.key)).map(item=><Link key={item.key} to={item.to} onClick={()=>setSkillsOpen(false)}>{t('nav.'+item.key)}</Link>)}</div></Modal>}
     {logoutDialog}
     </header>
   );
