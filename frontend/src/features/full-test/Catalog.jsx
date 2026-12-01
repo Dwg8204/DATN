@@ -70,7 +70,6 @@ export default function Catalog({ purpose }) {
     preset = params.get("set");
   const [selection, setSelection] = useState(null),
     [search, setSearch] = useState(""),
-    [state, setState] = useState(""),
     [page, setPage] = useState(1),
     [pageSize, setSize] = useState(10);
   const list = useResource(custom ? null : "sets", {
@@ -78,7 +77,6 @@ export default function Catalog({ purpose }) {
     search,
     page,
     pageSize,
-    ...(state ? { state } : {}),
   });
   const navigate = useNavigate();
   const detail = useResource(preset ? "sets/" + preset : null, { purpose });
@@ -105,20 +103,7 @@ export default function Catalog({ purpose }) {
       ) : (
         <TestCatalogList title={label(purpose)} purpose={purpose} query={search}
           setQuery={value => {setSearch(value); setPage(1);}}
-          beforeList={user && <Resume purpose={purpose}/>} filter={<select className={listStyles.filterSelect}
-              aria-label={label("status")}
-              value={state}
-              onChange={(e) => {
-                setState(e.target.value);
-                setPage(1);
-              }}
-            >
-              {["", "notDone", "active", "done"].map((k) => (
-                <option key={k} value={k}>
-                  {label(k || "all")}
-                </option>
-              ))}
-            </select>}
+          beforeList={user && <Resume purpose={purpose}/>}
           firstCard={<section className={styles.randomCard}><Shuffle size={30}/><h2>{label("custom")}</h2><p>{label("customHelp")}</p><div className={styles.actions}>{["random","manual"].map(mode=><button key={mode} className={listStyles.reviewBtn} onClick={()=>setParams({source:"custom",custom:mode})}>{label(mode)}</button>)}</div></section>}
           tests={(list.data?.items ?? []).map(row => ({...row, part:label("meta",{minutes:totalMinutes(row.components)}), pictureUrl:row.cover?.pictureUrl || heroImage,
             desc:<span className={styles.dots}>{row.order.map(key=><i key={key} title={skill(key)} style={{background:SKILLS[key].color}}>{row.completed?.includes(key)?"✓":""}</i>)} {row.cefr}</span>,

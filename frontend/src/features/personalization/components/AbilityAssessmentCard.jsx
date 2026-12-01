@@ -1,3 +1,6 @@
+import { SKILLS } from '../../../constants/skills';
+import SkillScoreBar from '../../../components/common/SkillScoreBar';
+import SkillIcon from '../../../components/common/SkillIcon';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -49,42 +52,33 @@ export default function AbilityAssessmentCard({ profile, loadError = false }) {
       setBusy(false);
     }
   };
-  if (profile?.placement.complete) return null;
-  if (!profile && !error && !loadError) return null;
+
+  const skills = ['SPEAKING', 'LISTENING', 'GRAMMAR_VOCAB', 'READING', 'WRITING'].map(skill => profile?.bySkill?.find(row => row.skill === skill) ?? { skill, status: 'NONE' });
   return (
     <section className={`${styles.card} ${ui.dashboardCard}`}>
-      <h2>{t('personalization.placement.title')}</h2>
-      <p>{t('personalization.placementReplan.help')}</p>
+      <h2>{t('dashboard.abilityTitle')}</h2>
+      {profile?.placement && !profile.placement.complete && <p>{t('personalization.placementReplan.help')}</p>}
       {(error || loadError) && (
         <p role="alert">{t('personalization.loadFailed')}</p>
       )}
-      <ul className={styles.history}>
-        {profile?.bySkill.map((s) => {
-          const test = profile.placement.tests.find((x) => x.skill === s.skill),
-            required = profile.placement.required.includes(s.skill),
-            complete = s.assessmentComplete ?? s.status !== 'NONE';
-          return (
-            <li key={s.skill}>
-              <strong>{t('personalization.ability.skills.' + s.skill)}</strong>{' '}
-              ·{' '}
-              {t(
-                required
-                  ? 'personalization.placement.required'
-                  : 'personalization.placement.optional',
-              )}{' '}
-              · {s.band ?? t(complete ? 'personalization.placement.assessedWithoutBand' : 'personalization.ability.status.NONE')}
-              {!complete &&
-                (test ? (
-                  <button disabled={busy} onClick={() => open(test)}>
-                    {t('personalization.placement.start', {
-                      skill: t('personalization.ability.skills.' + s.skill),
-                    })}
-                  </button>
-                ) : (
-                  <span> · {t('personalization.placement.unavailable')}</span>
-                ))}
-            </li>
-          );
+      <ul className={ui.assessmentRows}>
+        {skills.map(s => {
+          const test = profile?.placement?.tests?.find(row => row.skill === s.skill);
+          const complete = s.assessmentComplete ?? Boolean(s.band);
+          const score = s.scoreOutOf50;
+          const name = t('personalization.ability.skills.' + s.skill);
+          const result = s.skill === 'GRAMMAR_VOCAB' && !s.band && score != null
+            ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(score) + '/50'
+            : s.band;
+          return <li key={s.skill} style={{'--skill-color': SKILLS[s.skill].color}}>
+            <SkillIcon component={s.skill} /><strong>{name}</strong>
+            <SkillScoreBar score={complete ? score : null} />
+            {complete && result ? <b>{result}</b> :
+              <button disabled={busy || !test} onClick={() => open(test)}
+                title={!test ? t('personalization.placement.unavailable') : name}>
+                {t('dashboard.assess')}
+              </button>}
+          </li>;
         })}
       </ul>
     </section>

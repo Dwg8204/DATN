@@ -1,10 +1,14 @@
+import SkillScoreBar from '../../../components/common/SkillScoreBar';
 import { SKILLS } from '../../../constants/skills';
 import {commentPollDelay} from '../../personalization/services/commentPolling';
 import { personalizationApi } from '../../personalization/services/personalizationApi';
 import AbilityAssessmentCard from '../../personalization/components/AbilityAssessmentCard';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import React, { useState, useEffect, useRef } from 'react';
-import ProfileSidebar from '../components/ProfileSidebar';
+import { Link } from 'react-router-dom';
+import SkillIcon from '../../../components/common/SkillIcon';
+import { ArrowUpRight } from 'lucide-react';
+import { practiceAttemptsApi } from '../../test-attempts/services/practiceAttemptsApi';
 import { testAttemptsApi } from '../../test-attempts/services/testAttemptsApi';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TotalTestsIcon, AvgScoreIcon, AvgBandIcon, StreakIcon, BestSkillIcon, WeakSkillIcon } from '../components/DashboardIcons';
@@ -24,9 +28,13 @@ const DASHBOARD_QUERY_SCHEMA = {
 
 const SKILL_COLORS = Object.fromEntries(Object.values(SKILLS).filter(skill=>skill.minutes).map(skill=>[skill.key,skill.color]));
 
+function activityDate(item) {
+  return item.submittedAt ?? item.endedAt ?? item.startedAt;
+}
+
 export default function DashboardPage() {
   const ui = useUiTranslation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const overviewRequest = useRef(null);
   const [reloadOverview, setReloadOverview] = useState(0);
   const [overview, setOverview] = useState(null);
@@ -84,6 +92,20 @@ export default function DashboardPage() {
     return () => controller.abort();
   }, [skillFilter, partFilter, dateFilter, t]);
 
+  const [recent, setRecent] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = { page: 1, pageSize: 3, sort: 'desc', signal: controller.signal };
+    Promise.all([testAttemptsApi.history(query), practiceAttemptsApi.history(query)])
+      .then(results => {
+        if (controller.signal.aborted) return;
+        const latest = results.flatMap(result => result.data ?? [])
+          .sort((a, b) => Date.parse(activityDate(b)) - Date.parse(activityDate(a)));
+        setRecent(latest.slice(0, 3));
+      })
+      .catch(() => { if (!controller.signal.aborted) setRecent(undefined); });
+    return () => controller.abort();
+  }, []);
   const totalTests = dashboard?.totalTests ?? 0;
   const streak = dashboard?.streak ?? 0;
   const avgBand = dashboard?.averageBand ?? 'N/A';
@@ -98,7 +120,6 @@ export default function DashboardPage() {
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        <ProfileSidebar activeTab="dashboard" />
 
         <div className={styles.content}>
           <div className={styles.headerBanner}>
@@ -115,11 +136,15 @@ export default function DashboardPage() {
           </div>
 
           {personalizationError && <p role="status">{t('personalization.refreshFailed')} <button type="button" onClick={() => setReloadOverview(value => value + 1)}>{t('personalization.retryLoad')}</button></p>}
-          <AbilityAssessmentCard profile={overview?.profile} loadError={personalizationError && !overview} />
-          <GoalProgressCard data={overview ? {goal:overview.goal,snapshot:overview.progress} : null} error={personalizationError && !overview} />
-          <PersonalCommentCard result={overview?.comment} />
-          <StudyPlanCard data={overview ? {plan:overview.plan,today:overview.today} : null} loadError={personalizationError && !overview} />
-          <WeeklyReportsCard reports={overview?.recentReports} />
+          <h2 className={styles.sectionTitle}>{t('dashboard.learningPath')}</h2>
+          <div className={styles.learningGrid}>
+            <StudyPlanCard data={overview ? {plan:overview.plan,today:overview.today} : null} loadError={personalizationError && !overview} />
+            <GoalProgressCard data={overview ? {goal:overview.goal,snapshot:overview.progress} : null} error={personalizationError && !overview} />
+            <AbilityAssessmentCard profile={overview?.profile} loadError={personalizationError && !overview} />
+            <PersonalCommentCard result={overview?.comment} />
+            <WeeklyReportsCard reports={overview?.recentReports} />
+          </div>
+          <h2 className={styles.sectionTitle}>{t('dashboard.statistics')}</h2>
           <div className={styles.kpiGrid}>
             <div className={styles.kpiCard} style={{ background: '#f0f9ff', color: '#0284c7', border: '1px solid #e0f2fe', boxShadow: '0 4px 12px rgba(2, 132, 199, 0.15)' }}>
               <div className={styles.kpiIcon} style={{ background: 'rgba(2, 132, 199, 0.15)' }}>
@@ -306,8 +331,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {dashboard?.fullTests && <section className={styles.chartContainerFull}><h3>{t('nav.fullTest')}</h3>
-            <div className={styles.kpiGrid}>{[['started',dashboard.fullTests.started],['SUBMITTED',dashboard.fullTests.completed],['latest',dashboard.fullTests.latest??'…']].map(([key,value])=><div className={styles.kpiCard} key={key}><div><span>{t('fullHistory.'+key)}</span><strong className={styles.kpiValue}>{value}</strong></div></div>)}</div></section>}
+
           <div className={styles.chartsSection} style={skillFilter==='fullTest'?{gridTemplateColumns:'minmax(0,1fr)'}:undefined}>
             <div className={styles.chartContainerFull}>
               <h3>{t(skillFilter==='fullTest'?'fullHistory.trend':'dashboard.scoreOverTime')}</h3>
@@ -345,6 +369,33 @@ export default function DashboardPage() {
             </div>}
           </div>
 
+          <h2 className={styles.sectionTitle}>{t('dashboard.activityDetails')}</h2>
+          <div className={styles.detailGrid}>
+          <section className={styles.recent}>
+            <h2>{t('dashboard.skillScores')}</h2>
+            <p>{t('dashboard.latestScale')}</p>
+            {['SPEAKING', 'LISTENING', 'GRAMMAR_VOCAB', 'READING', 'WRITING'].map(component => {
+              const score = dashboard?.skillScores?.[component];
+              return <div key={component} className={styles.scoreRow} style={{'--skill-color': SKILLS[component].color}}>
+                <SkillIcon component={component} size={22} /><strong>{t('fullTestAdmin.' + component)}</strong>
+                <SkillScoreBar score={score} />
+                <b>{score == null ? 'N/A' : new Intl.NumberFormat(i18n.language, {maximumFractionDigits: 1}).format(score) + '/50'}</b>
+              </div>;
+            })}
+          </section>
+          <section className={styles.recent}>
+            <h2><Link to="/profile/history">{t('dashboard.recentActivity')} <ArrowUpRight size={20} aria-hidden="true" /></Link></h2>
+            {recent?.map(item => <div className={styles.activityRow} key={item.attemptId}>
+              <span className={styles.activityIcon} style={{'--skill-color': SKILLS[item.component]?.color ?? 'var(--brand)'}}><SkillIcon component={item.component ?? 'FULL_TEST'} size={22}/></span>
+              <div><strong>{item.title || t('profile.history')}</strong>
+                <small>{activityDate(item) && new Date(activityDate(item)).toLocaleDateString(i18n.language)}</small></div>
+              <b>{item.component === 'FULL_TEST' ? item.estimatedCefr ?? 'N/A' :
+                item.score != null && item.maxScore > 0 ? item.score + '/' + item.maxScore : item.estimatedCefr ?? 'N/A'}</b>
+            </div>)}
+            {recent?.length === 0 && <p>{t('dashboard.noData')}</p>}
+            {recent === undefined && <p role="status">{t('dashboard.loadError')}</p>}
+          </section>
+          </div>
         </div>
       </div>
     </div>

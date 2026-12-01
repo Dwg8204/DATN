@@ -24,15 +24,23 @@ function fixture() {
 const actor = (id: string) => ({ id } as AuthUser);
 
 describe('student dashboard Redis cache', () => {
-  it('avoids the two expensive queries on a cache hit and uses TTL 45', async () => {
+  it('avoids repeated database queries on a cache hit and uses TTL 45', async () => {
     const { service, repository, manager, client } = fixture();
     const query = new StudentDashboardQueryDto();
     const first = await service.get(actor('a'), query);
     expect(await service.get(actor('a'), query)).toEqual(first);
     expect(repository.dashboardCacheState).toHaveBeenCalledTimes(2);
     expect(repository.dashboardAttempts).toHaveBeenCalledTimes(1);
-    expect(manager.query).toHaveBeenCalledTimes(2);
+    expect(manager.query).toHaveBeenCalledTimes(3);
     expect(client.set).toHaveBeenCalledWith(expect.stringContaining('student-dashboard:v2'), expect.any(String), 'EX', 45);
+  });
+
+  it('uses the latest submitted Fulltest even if a skill is ungraded', async () => {
+    const { service, manager } = fixture();
+    jest.spyOn(manager, 'query').mockImplementation(async (...args: unknown[]) =>
+      String(args[0]).includes("result->'components'") ? [{components: [{component: 'READING', scaleScore: 0}]}] as never[] : []);
+    const result = await service.get(actor('a'), new StudentDashboardQueryDto());
+    expect(result.skillScores).toEqual({ READING: 0, LISTENING: null, GRAMMAR_VOCAB: null, WRITING: null, SPEAKING: null });
   });
 
   it('separates accounts and all supported filters', async () => {

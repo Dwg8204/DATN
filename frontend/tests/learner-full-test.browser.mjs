@@ -188,6 +188,7 @@ try {
         }
         const dialog = page.getByRole("dialog");
         await shot("confirm-"+purpose);
+        await button(strings.continue, dialog).click();
         await button(strings.speaker, dialog).click();
         await dialog.getByLabel(strings.heard, { exact: true }).check();
         await button(strings.mic, dialog).click();

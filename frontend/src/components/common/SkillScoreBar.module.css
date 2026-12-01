@@ -1,0 +1,2 @@
+.track { background:var(--bg-page); height:8px; border-radius:8px; overflow:hidden; }
+.track i { display:block; height:100%; border-radius:inherit; background:var(--skill-color); }

@@ -14,6 +14,7 @@ type PublishedTest = {
 };
 
 export type DashboardAttemptRow = {
+  fullTestId?: string | null;
   component: SkillComponent;
   submittedAt: Date;
   score: number | null;
@@ -206,14 +207,14 @@ export class TestAttemptsRepository {
 
   async dashboardAttempts(studentId: string): Promise<DashboardAttemptRow[]> {
     return this.dataSource.query<DashboardAttemptRow[]>(
-      `SELECT component,submitted_at AS "submittedAt",score::float8 AS score,
+      `SELECT full_test_attempt_id AS "fullTestId",component,submitted_at AS "submittedAt",score::float8 AS score,
               max_score::float8 AS "maxScore",estimated_cefr AS "estimatedCefr",
               CASE WHEN result IS NULL THEN NULL ELSE jsonb_build_object(
                 'method',result->>'method','parts',result->'parts','counts',result->'counts') END AS result
        FROM test_attempts
        WHERE ${childResultVisible()} AND student_id=$1 AND component<>'FULL_TEST' AND purpose='EXAM' AND scope='FULL_SKILL'
          AND status='SUBMITTED' AND submitted_at IS NOT NULL
-       ORDER BY submitted_at ASC`, [studentId]);
+       ORDER BY submitted_at ASC,id ASC`, [studentId]);
   }
 
   async states(studentId: string, testIds: string[], purpose: AttemptPurpose = 'EXAM') {
