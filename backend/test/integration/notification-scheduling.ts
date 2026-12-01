@@ -83,6 +83,36 @@ async function main() {
       content: dto.content, attachment });
     assert.equal(sockets.length, 1, 'scheduled email does not emit an in-app socket event');
 
+    const immediateEmail = await service.createAndDispatch(userA, {
+      ...dto, scheduledAt: undefined, channel: NotificationChannel.EMAIL, attachment,
+    });
+    assert.equal(mails.length, 2, 'immediate email is still sent through mail service');
+    assert.equal(immediateEmail.status, 'SENT');
+    assert.equal(immediateEmail.recipient_count, 1, 'email delivery stays available in admin history');
+    assert.equal(sockets.length, 1, 'immediate email does not emit an in-app socket event');
+    for (const unreadOnly of [false, true]) {
+      const inbox = await repo.findUserInbox(userA, { page: 1, pageSize: 1, unreadOnly });
+      assert.equal(inbox.total, 1, 'inbox pagination excludes both immediate and scheduled email');
+      assert.deepEqual(inbox.data.map(row => row.notification_id), [push.id]);
+    }
+    assert.equal(await repo.countUnread(userA), 1, 'emails do not increase the in-app unread count');
+    assert.equal((await repo.findUserInbox(userB, { page: 1, pageSize: 10 })).total, 0);
+    for (const notification of [email, immediateEmail]) {
+      const [recipient] = await runner.query('SELECT id FROM notification_recipients WHERE notification_id=$1', [notification.id]);
+      await repo.markAsRead(userA, recipient.id);
+      await repo.dismissNotification(userA, notification.id);
+    }
+    await repo.markAllAsRead(userA);
+    assert.equal(await repo.countUnread(userA), 0);
+    assert.equal((await repo.findUserInbox(userA, { page: 1, pageSize: 10, unreadOnly: true })).total, 0);
+    const emailRecipients: Array<{ read_at: Date | null; dismissed_at: Date | null; delivery_status: string }> = await runner.query(`SELECT read_at,dismissed_at,delivery_status
+      FROM notification_recipients WHERE notification_id=ANY($1::uuid[])`, [[email.id, immediateEmail.id]]);
+    assert.equal(emailRecipients.length, 2);
+    assert.ok(emailRecipients.every(row => row.read_at === null && row.dismissed_at === null && row.delivery_status === 'DELIVERED'),
+      'in-app read and dismiss operations do not modify email delivery history');
+    await repo.dismissNotification(userA, push.id);
+    assert.equal((await repo.findUserInbox(userA, { page: 1, pageSize: 10 })).total, 0);
+
     const manual = await service.createAndDispatch(userA, dto);
     const claimedNow = await repo.claimScheduledNotificationNow(manual.id);
     assert.equal(claimedNow?.id, manual.id, 'manual claim also returns a row, not a tuple');
