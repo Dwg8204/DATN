@@ -14,6 +14,7 @@ export const DASHBOARD_SKILLS = [
   { value: 'LISTENING', label: 'Listening' },
   { value: 'WRITING', label: 'Writing' },
   { value: 'GRAMMAR_VOCAB', label: 'Grammar & Vocab' },
+  {value:'FULL_TEST', label:'Full Test'},
   { value: 'SPEAKING', label: 'Speaking' },
 ];
 
@@ -22,6 +23,7 @@ export const SKILL_COLORS = {
   LISTENING: '#ff8e8e',
   WRITING: '#42bfc9',
   GRAMMAR_VOCAB: '#e51d2a',
+  FULL_TEST:'#5c779e',
   SPEAKING: '#f2a84a',
 };
 

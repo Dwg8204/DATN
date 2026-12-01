@@ -120,17 +120,29 @@ async function main() {
       history:await repo.history(student,undefined,1,20), states:await repo.states(student,[testId]),
     });
     const withParents=await metrics();
-    assert.equal(withParents.history.total,1);
+    assert.equal(withParents.history.total,2);
+    const history=(skill:'READING'|'FULL_TEST'|undefined,purpose:'EXAM'|'PRACTICE',includeChildren='true')=>repo.history(student,skill,1,20,undefined,undefined,'desc',purpose,{includeChildren});
+    assert.equal((await history(undefined,'PRACTICE')).total,1);
+    assert.equal((await history('FULL_TEST','EXAM')).rows.map(r=>r.children as unknown[][])[0].length,5);
+    assert.equal((await history('FULL_TEST','PRACTICE')).rows.map(r=>r.children as unknown[][])[0].length,2);
+    assert.equal((await history('READING','EXAM')).total,2);
+    assert.equal((await history('READING','PRACTICE')).total,1);
+    assert.equal((await history('READING','EXAM','false')).total,1);
     assert.equal(withParents.states[0].attemptId,solo);
     assert.equal((await repo.dashboardAttempts(student)).length,6);
     await query('SAVEPOINT without_parents');
     await query('UPDATE test_attempts SET full_test_attempt_id=NULL WHERE full_test_attempt_id IN ($1,$2)',[parent,practice]);
     await query('DELETE FROM test_attempts WHERE id IN ($1,$2)',[parent,practice]);
     const withoutParents=await metrics();
-    for(const key of ['activity','learners','stats','snapshot'] as const) assert.deepEqual(withParents[key],withoutParents[key]);
+    assert.deepEqual(withParents.learners,withoutParents.learners);
+    assert.deepEqual(withParents.activity.filter(r=>r.component!=='FULL_TEST'),withoutParents.activity);
+    assert.equal(withParents.stats.fullTests.completed,1);
+    assert.deepEqual(withParents.stats.groups,withoutParents.stats.groups);
+    assert.deepEqual(withParents.snapshot.band,withoutParents.snapshot.band);
+    assert.equal(withParents.dashboard.fullTests.completed,1);
     // Dashboard generated-at fields can differ between calls.
-    assert.deepEqual(JSON.parse(JSON.stringify(withParents.dashboard,(k,v)=>k==='generatedAt'?undefined:v)),
-      JSON.parse(JSON.stringify(withoutParents.dashboard,(k,v)=>k==='generatedAt'?undefined:v)));
+    assert.deepEqual(JSON.parse(JSON.stringify(withParents.dashboard,(k,v)=>['generatedAt','fullTests'].includes(k)?undefined:v)),
+      JSON.parse(JSON.stringify(withoutParents.dashboard,(k,v)=>['generatedAt','fullTests'].includes(k)?undefined:v)));
     await query('ROLLBACK TO SAVEPOINT without_parents');
     console.log('Full Test fixture passed: preset, custom, 5 exam and 2 practice children, parent constraints, queues and legacy read services.');
   } finally { await runner.rollbackTransaction(); await runner.release(); await db.destroy(); }

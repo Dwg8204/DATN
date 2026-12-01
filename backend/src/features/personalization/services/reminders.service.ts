@@ -48,7 +48,7 @@ export class RemindersService {
         item.done_count < item.target_count,
     );
     if ((preferences?.reminder_enabled ?? true) && items.length > 0) {
-      const content = reminderContent(goal, completed, items, now);
+      const content = (items.some(i=>i.component==='FULL_TEST') ? 'Hôm nay có bài tổng hợp 5 hợp phần, khoảng 162 phút. ' : '') + reminderContent(goal, completed, items, now);
       const channels = preferences?.email_reminder_enabled
         ? ['IN_APP', 'EMAIL']
         : ['IN_APP'];

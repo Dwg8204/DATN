@@ -1,4 +1,5 @@
 import CommentSection from '../../components/shared/CommentSection/CommentSection';
+import CommentSection from '../../components/shared/CommentSection/CommentSection';
 import RoleGuard from "../auth/components/RoleGuard";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -75,6 +76,7 @@ export function Overview() {
           {label("source")}
         </a>
       </p>
+      <CommentSection skill="full-test"/>
       <CommentSection skill="full-test"/>
     </section>
   );

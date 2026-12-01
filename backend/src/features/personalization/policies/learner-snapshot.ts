@@ -9,7 +9,7 @@ import {
 } from '../types/snapshot.type';
 import { addDays, dayNumber, localDay } from './calendar';
 
-export const SNAPSHOT_VERSION = 6;
+export const SNAPSHOT_VERSION = 7;
 export const SNAPSHOT_SKILLS = ABILITY_SKILLS;
 
 export function goalProgress(
@@ -178,6 +178,7 @@ export function buildLearnerSnapshot(
   const mistakes = rows.mistakes.slice(0, 30);
   return {
     snapshotVersion: SNAPSHOT_VERSION,
+    fullTests: { completed: 0, latest: null as string | null },
     asOf: asOf.toISOString(),
     timezone,
     window,

@@ -31,7 +31,7 @@ describe('student dashboard Redis cache', () => {
     expect(await service.get(actor('a'), query)).toEqual(first);
     expect(repository.dashboardCacheState).toHaveBeenCalledTimes(2);
     expect(repository.dashboardAttempts).toHaveBeenCalledTimes(1);
-    expect(manager.query).toHaveBeenCalledTimes(1);
+    expect(manager.query).toHaveBeenCalledTimes(2);
     expect(client.set).toHaveBeenCalledWith(expect.stringContaining('student-dashboard:v1'), expect.any(String), 'EX', 45);
   });
 

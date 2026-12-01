@@ -1,4 +1,20 @@
 {
+  "fullHistory": {
+    "inside": "Trong Full Test",
+    "include": "Gồm bài trong Full Test",
+    "source": "Nguồn đề",
+    "state": "Trạng thái",
+    "SUBMITTED": "Đã nộp",
+    "IN_PROGRESS": "Đang làm",
+    "ABANDONED": "Đã dừng",
+    "WAITING_AI": "Chờ chấm",
+    "finishedStarted": "Hoàn tất / bắt đầu",
+    "latest": "CEFR gần nhất",
+    "trend": "Xu hướng CEFR tổng",
+    "published": "Bộ đang xuất bản",
+    "rate": "Tỷ lệ hoàn thành",
+    "distribution": "Phân bố CEFR"
+  },
   "fullTestResult": {
     "estimate": "CEFR ước tính của AptiMate",
     "COMPLETE": "Đã có kết quả",

@@ -58,7 +58,7 @@ export class PlanProgressRepository {
           WHERE sq.snapshot_id=a.snapshot_id AND (a.part_number IS NULL OR q.part_number=a.part_number))`
             : 'ARRAY[]::uuid[]'
         } topic_ids
-      FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.component<>'FULL_TEST' AND student_id=$1 AND a.status='SUBMITTED'
+      FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE student_id=$1 AND a.status='SUBMITTED'
       AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4) AND submitted_at < (($3::date+1)::timestamp AT TIME ZONE $4) AND submitted_at <= $5 ORDER BY submitted_at,a.id`,
       parameters,
     );

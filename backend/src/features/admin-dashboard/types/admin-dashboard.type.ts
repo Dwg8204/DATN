@@ -9,7 +9,7 @@ export const DASHBOARD_PERIODS = [
 
 export type DashboardPeriod = (typeof DASHBOARD_PERIODS)[number];
 export type DashboardBucket = 'month' | 'day' | 'hour';
-export type DashboardComponent = 'GRAMMAR_VOCAB' | 'READING' | 'LISTENING' | 'WRITING' | 'SPEAKING';
+export type DashboardComponent = 'GRAMMAR_VOCAB' | 'READING' | 'LISTENING' | 'WRITING' | 'SPEAKING' | 'FULL_TEST';
 
 export interface DashboardRange {
   key: DashboardPeriod;
@@ -34,6 +34,7 @@ export interface DashboardSeriesPoint extends Omit<DashboardTrendPoint, 'value'>
   LISTENING: number;
   WRITING: number;
   SPEAKING: number;
+  FULL_TEST:number;
 }
 
 export interface DashboardMetric {
@@ -51,6 +52,7 @@ export interface ScaleReviewRow {
   opinion: string;
 }
 export interface AdminDashboardResponse {
+  fullTests:{started:number; completed:number; abandoned:number; waiting:number; published:number; distribution:Record<string,number>|null};
   scaleReviews: ScaleReviewRow[];
   period: {
     key: DashboardPeriod;

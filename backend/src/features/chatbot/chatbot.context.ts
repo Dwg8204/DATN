@@ -83,7 +83,7 @@ export class ChatbotContext {
         this.snapshots.build(actor, null, { kind: 'COMMENT' }),
         this.snapshots.current(actor),
       ]);
-      return { ...comment.statistics, goal: current.snapshot?.goal ?? null,
+      return { ...comment.statistics,fullTests:comment.fullTests, goal: current.snapshot?.goal ?? null,
         band: comment.band, habit: current.snapshot?.habit ?? comment.habit,
         limitation: comment.limitation };
     }
@@ -92,10 +92,11 @@ export class ChatbotContext {
       WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
       [actor.id],
     );
-    return learningStats(
+    const [fullTests]=await this.db.query(`SELECT count(*)::int completed,(array_agg(estimated_cefr ORDER BY submitted_at DESC,id DESC) FILTER(WHERE estimated_cefr IS NOT NULL))[1] AS latest FROM test_attempts WHERE student_id=$1 AND component='FULL_TEST' AND status='SUBMITTED' AND purpose='EXAM'`,[actor.id]);
+    return {fullTests,...learningStats(
       rows,
       'Chỉ mô tả tối đa 20 bài đã nộp gần nhất; không gộp điểm khác kỹ năng/chế độ/phạm vi hoặc suy CEFR tổng thể.',
-    );
+    )};
   }
 }
 function redactMedia(value: any): any {

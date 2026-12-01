@@ -10,8 +10,8 @@ import useUrlQueryState, { queryParam } from '../../../hooks/useUrlQueryState';
 
 const DASHBOARD_QUERY_SCHEMA = {
   period: queryParam.enum(['this-year', '12-months', '6-months', '30-days', 'week', '24-hours'], '12-months'),
-  testSkill: { ...queryParam.enum(['ALL', 'READING', 'LISTENING', 'WRITING', 'GRAMMAR_VOCAB', 'SPEAKING'], 'ALL'), param: 'testsSkill' },
-  activitySkill: { ...queryParam.enum(['ALL', 'READING', 'LISTENING', 'WRITING', 'GRAMMAR_VOCAB', 'SPEAKING'], 'ALL'), param: 'activitySkill' },
+  testSkill: { ...queryParam.enum(['ALL', 'READING', 'LISTENING', 'WRITING', 'GRAMMAR_VOCAB', 'SPEAKING','FULL_TEST'], 'ALL'), param: 'testsSkill' },
+  activitySkill: { ...queryParam.enum(['ALL', 'READING', 'LISTENING', 'WRITING', 'GRAMMAR_VOCAB', 'SPEAKING','FULL_TEST'], 'ALL'), param: 'activitySkill' },
 };
 
 function DashboardSkeleton() {
@@ -27,7 +27,8 @@ function DashboardSkeleton() {
 }
 
 export default function AdminDashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const periodDate = timestamp => new Date(timestamp).toLocaleDateString(i18n.language, { timeZone: 'Asia/Ho_Chi_Minh' });
   const ui = useUiTranslation();
   const [urlState, setUrlState] = useUrlQueryState(DASHBOARD_QUERY_SCHEMA);
   const { period, testSkill, activitySkill } = urlState;
@@ -59,13 +60,17 @@ export default function AdminDashboardPage() {
             <DashboardMetricCard id="learners" title={ui("Active Learners")} metric={data.metrics.activeLearners} />
             <DashboardMetricCard id="users" title={ui("New Users")} metric={data.metrics.newUsers} />
           </section>
+          {data.fullTests && <article className={styles.chartPanel}><h2>{t('nav.fullTest')}</h2><p>{periodDate(data.period.start)} → {periodDate(Date.parse(data.period.end) - 1)} · {t('fullTest.EXAM')}</p>
+              <p>{t('fullHistory.published')}: {data.fullTests.published}</p><p>{t('fullHistory.finishedStarted')}: {data.fullTests.completed}/{data.fullTests.started} · {t('fullHistory.rate')}: {data.fullTests.started?Math.round(100*data.fullTests.completed/data.fullTests.started):0}%</p>
+              <p>{t('fullHistory.ABANDONED')}: {data.fullTests.abandoned} · {t('fullHistory.WAITING_AI')}: {data.fullTests.waiting}</p>
+              <p>{t('fullHistory.distribution')}: {Object.entries(data.fullTests.distribution ?? {}).map(([band,n])=>band+' ('+n+')').join(', ') || '0'}</p></article>}
           {data.scaleReviews?.length > 0 && <details>
             <summary>{t('writingAi.scaleReviews')}</summary>
             <ul>{data.scaleReviews.map(row => <li key={row.id}>
               {t('writingAi.scaleReviewItem', { skill: row.component, id: row.id, estimate: row.estimate, opinion: row.opinion })}
             </li>)}</ul>
           </details>}
-          <DashboardActivityChart title={ui("Tests Created")} data={data.series.testsCreated} skill={testSkill} onSkillChange={setTestSkill} />
+          <DashboardActivityChart includeSets title={ui("Tests Created")} data={data.series.testsCreated} skill={testSkill} onSkillChange={setTestSkill} />
           <DashboardActivityChart title={ui("Test Activity")} data={data.series.testActivity} skill={activitySkill} onSkillChange={setActivitySkill} />
         </>
       ) : null}

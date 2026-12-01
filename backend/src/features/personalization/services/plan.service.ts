@@ -116,11 +116,11 @@ export class PlanService {
         const preferred = candidates.filter(
           (c) => c.activityType !== "TEST" || !frozenTests.has(c.testId),
         );
-        const pool = preferred.some((c) => c.activityType === "TEST")
+        const chosenPool = preferred.some((c) => c.activityType === "TEST")
           ? preferred
           : candidates;
         const items = buildRulePlan(
-          pool,
+          frozen.some(i=> i.component==="FULL_TEST") ? chosenPool.filter(c=>c.activityType!=="TEST" || c.component!=="FULL_TEST") : chosenPool,
           today,
           plan.ends_on,
           snapshot.goal?.requiredPace ?? 1,
@@ -253,14 +253,14 @@ export class PlanService {
     const preferred = candidates.filter(
       (c) => c.activityType !== "TEST" || !frozenTests.has(c.testId),
     );
-    const pool = preferred.some((c) => c.activityType === "TEST")
+    const chosenPool = preferred.some((c) => c.activityType === "TEST")
       ? preferred
       : candidates;
     // Build only as many days as can change, then map them to actual dates so a frozen
     // day does not consume the best candidate and drop it from the remaining week.
     const items = openDays.length
       ? buildRulePlan(
-          pool,
+          original.some(i=>frozenDays.has(i.scheduled_on) && i.component==="FULL_TEST") ? chosenPool.filter(c=>c.activityType!=="TEST" || c.component!=="FULL_TEST") : chosenPool,
           today,
           addDays(today, openDays.length - 1),
           snapshot.goal?.requiredPace ?? 1,

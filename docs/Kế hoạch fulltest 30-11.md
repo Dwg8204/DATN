@@ -638,6 +638,12 @@ Khi học viên nộp đủ năm hợp phần, trang kết quả dùng chung khu
 
 Worker dùng hàng đợi trên dòng cha. Khi học viên mở kết quả trước lượt quét, API cập nhật ngay trong giao dịch. Mỗi phiên đủ kết quả nhận một thông báo trong hệ thống. Trạng thái và điểm được đối chiếu lại sau khi chấm lại. Kịch bản PostgreSQL kiểm tra quyền sở hữu phiên, khóa kết quả trước khi nộp đủ, thay đổi trạng thái AI, chấm lại, chống gửi trùng thông báo và bắt đầu Speaking khi Writing còn đang chấm. Playwright kiểm tra hai kích thước 390 và 1280 px với API giả lập. Các bài kiểm thử dùng dữ liệu chấm mẫu, không gọi nhà cung cấp AI.
 
+### Giai đoạn 6 · 01/12/2026
+
+Lịch sử thi và luyện tập mặc định hiển thị mỗi phiên Full Test một lần. Mở rộng phiên để xem các hợp phần hoặc lọc theo kỹ năng để xem lượt con. Bộ lọc Full Test hỗ trợ nguồn đề và trạng thái phiên. Dashboard học viên hiển thị số phiên đã bắt đầu, số hoàn thành và diễn biến CEFR. Dashboard quản trị có thống kê vòng đời của phiên. Thống kê kỹ năng và tiến độ mục tiêu tính từ lượt con đã nộp, không cộng thêm dòng cha.
+
+Kiểm thử PostgreSQL trên database riêng đã đối chiếu một lượt Reading độc lập, một phiên thi có năm hợp phần và một phiên luyện tập có hai hợp phần.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

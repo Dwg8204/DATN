@@ -1,4 +1,20 @@
 {
+  "fullHistory": {
+    "inside": "Within a Full Test",
+    "include": "Include Full Test sections",
+    "source": "Source",
+    "state": "Status",
+    "SUBMITTED": "Submitted",
+    "IN_PROGRESS": "In progress",
+    "ABANDONED": "Abandoned",
+    "WAITING_AI": "Awaiting grading",
+    "finishedStarted": "Completed / started",
+    "latest": "Latest CEFR",
+    "trend": "Overall CEFR trend",
+    "published": "Published sets",
+    "rate": "Completion rate",
+    "distribution": "CEFR distribution"
+  },
   "fullTestResult": {
     "estimate": "AptiMate estimated CEFR",
     "COMPLETE": "Results ready",

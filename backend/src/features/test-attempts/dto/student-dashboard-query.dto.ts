@@ -2,7 +2,7 @@ import { IsIn, IsOptional } from 'class-validator';
 
 export class StudentDashboardQueryDto {
   @IsOptional()
-  @IsIn(['all', 'listening', 'reading', 'writing', 'speaking', 'grammar'])
+  @IsIn(['all', 'listening', 'reading', 'writing', 'speaking', 'grammar','fullTest'])
   skill = 'all';
 
   @IsOptional()

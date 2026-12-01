@@ -201,11 +201,11 @@ export class PracticeAttemptsService {
   }
 
   async history(query: AttemptHistoryQueryDto, actor: AuthUser) {
-    if (query.component && !COMPONENTS.includes(query.component as SkillComponent)) {
+    if (query.component && query.component !== 'FULL_TEST' && !COMPONENTS.includes(query.component as SkillComponent)) {
       throw new ApplicationError('ATTEMPT_INVALID_COMPONENT', 'Choose a valid skill.', 400);
     }
     const found = await this.repository.history(actor.id, query.component as SkillComponent | undefined,
-      query.page, query.pageSize, query.mode, query.search, query.sort, 'PRACTICE');
+      query.page, query.pageSize, query.mode, query.search, query.sort, 'PRACTICE', query);
     return paginate(found.rows, found.total, query);
   }
 

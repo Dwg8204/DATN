@@ -16,7 +16,7 @@ import useUrlQueryState, { queryParam } from '../../../hooks/useUrlQueryState';
 import { useTranslation } from 'react-i18next';
 
 const DASHBOARD_QUERY_SCHEMA = {
-  skillFilter: { ...queryParam.enum(['all', 'listening', 'reading', 'writing', 'speaking', 'grammar'], 'all'), param: 'skill' },
+  skillFilter: { ...queryParam.enum(['all', 'listening', 'reading', 'writing', 'speaking', 'grammar','fullTest'], 'all'), param: 'skill' },
   partFilter: { ...queryParam.enum(['all', 'full', 'part1', 'part2', 'part3', 'part4'], 'all'), param: 'part' },
   dateFilter: { ...queryParam.enum(['all', '7', '30', '90'], 'all'), param: 'range' },
 };
@@ -247,10 +247,11 @@ export default function DashboardPage() {
                 >
                   {t('nav.grammar')} ({skillCounts.grammar})
                 </button>
+                <button className={`${styles.filterBtn} ${skillFilter === 'fullTest' ? styles.active : ''}`} aria-pressed={skillFilter==='fullTest'} onClick={()=>setSkillFilter('fullTest')}>{t('nav.fullTest')} ({dashboard?.fullTests?.started ?? 0})</button>
               </div>
             </div>
 
-            {skillFilter !== 'all' && (
+            {skillFilter !== 'all' && skillFilter !== 'fullTest' && (
               <div className={styles.filterRow}>
                 <span className={styles.filterLabel}>{t('dashboard.part')}:</span>
                 <div className={styles.filterBtnGroup}>
@@ -310,26 +311,28 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          {dashboard?.fullTests && <section className={styles.chartContainerFull}><h3>{t('nav.fullTest')}</h3>
+            <p>{t('fullHistory.finishedStarted')} · {dashboard.fullTests.completed}/{dashboard.fullTests.started}</p><p>{t('fullHistory.latest')} · {dashboard.fullTests.latest ?? '…'}</p></section>}
           <div className={styles.chartsSection}>
             <div className={styles.chartContainerFull}>
-              <h3>{t('dashboard.scoreOverTime')}</h3>
+              <h3>{t(skillFilter==='fullTest'?'fullHistory.trend':'dashboard.scoreOverTime')}</h3>
               <div className={styles.chartWrapper}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={scoreOverTimeData}>
+                  <LineChart data={skillFilter==='fullTest' ? dashboard?.fullTests?.trend : scoreOverTimeData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="date" />
-                    <YAxis domain={[0, 100]} />
-                    <Tooltip />
+                    {skillFilter==='fullTest'?<YAxis domain={[1,5]} ticks={[1,2,3,4,5]} tickFormatter={n=>['','A1','A2','B1','B2','C'][n]}/>:<YAxis domain={[0,100]}/>}
+                    <Tooltip formatter={skillFilter === 'fullTest' ? value => [['', 'A1', 'A2', 'B1', 'B2', 'C'][value], t('nav.fullTest')] : undefined} />
                     <Legend formatter={value => t(`nav.${value}`, { defaultValue: value })} />
                     {(skillFilter === 'all' ? Object.keys(SKILL_COLORS) : [skillFilter]).map(skill => (
-                      <Line key={skill} type="monotone" dataKey={skill} stroke={SKILL_COLORS[skill]} strokeWidth={2} activeDot={{ r: 8 }} connectNulls />
+                      <Line key={skill} type="monotone" dataKey={skill} stroke={SKILL_COLORS[skill] ?? "var(--brand)"} strokeWidth={2} activeDot={{ r: 8 }} connectNulls />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className={styles.chartContainerFull}>
+            {skillFilter !== 'fullTest' && <div className={styles.chartContainerFull}>
               <h3>{t('dashboard.skillDistribution')}</h3>
               <div className={styles.chartWrapper}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -344,7 +347,7 @@ export default function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </div>}
           </div>
 
         </div>

@@ -25,7 +25,7 @@ export type PlanCandidate = {
       candidateId: string;
       activityType: "TEST";
       testId: string;
-      component: SkillComponent;
+      component: SkillComponent | 'FULL_TEST';
       partNumber?: number;
       purpose: string;
       title: string;
@@ -53,8 +53,9 @@ export function buildRulePlan(
 ): CreatePlanItemInput[] {
   const tests = candidates.filter(
     (item): item is Extract<PlanCandidate, { activityType: "TEST" }> =>
-      item.activityType === "TEST" && item.purpose !== "PLACEMENT",
+      item.activityType === "TEST" && item.purpose !== "PLACEMENT" && item.component !== "FULL_TEST",
   );
+  const full = candidates.find((c):c is Extract<PlanCandidate,{activityType:"TEST"}> => c.activityType==="TEST" && c.component==="FULL_TEST");
   const placements = candidates.filter(
     (c): c is Extract<PlanCandidate, { activityType: "TEST" }> =>
       c.activityType === "TEST" && c.purpose === "PLACEMENT",
@@ -80,8 +81,11 @@ export function buildRulePlan(
   const skills = [...new Set(tests.map((item) => item.component))];
   const items: CreatePlanItemInput[] = [];
   const used = new Set<string>();
+  const weekDays = dayNumber(endsOn) - dayNumber(startsOn) + 1;
+  const weeklyBudget = Math.floor(requiredPace * weekDays);
+  const reserveFullTest = Boolean(full && placements.length < weekDays && Math.min(weeklyBudget, remainingTests) >= placements.length + 5);
   let skillCursor = 0,
-    left = remainingTests,
+    left = reserveFullTest ? Math.min(remainingTests, weeklyBudget) : remainingTests,
     reviewCursor = 0;
   for (let day = 0; day <= dayNumber(endsOn) - dayNumber(startsOn); day++) {
     const scheduledOn = addDays(startsOn, day),
@@ -92,6 +96,11 @@ export function buildRulePlan(
         ? 1
         : Math.min(3, Math.max(0, Math.ceil(requiredPace)), left);
     const placement = placements[day];
+    const fullDay = full && reserveFullTest && day === placements.length && left >= 5;
+    if (fullDay) {
+      daily.push({activityType:"TEST",component:"FULL_TEST",testId:full.testId,targetCount:1,scheduledOn,sortOrder:0,reason:"FULL_TEST"});
+      left-=5;
+    }
     if (placement) {
       daily.push({
         activityType: "TEST",
@@ -104,7 +113,7 @@ export function buildRulePlan(
       });
       left = Math.max(0, left - 1);
     }
-    for (let slot = daily.length; slot < pace; slot++) {
+    for (let slot = daily.length;  !fullDay && slot < pace; slot++) {
       if (tests.every((t) => used.has(t.testId))) used.clear();
       let test: Extract<PlanCandidate, { activityType: "TEST" }> | undefined;
       for (let offset = 0; offset < skills.length; offset++) {
@@ -142,7 +151,7 @@ export function buildRulePlan(
       });
       if (remainingTests > 0) left--;
     }
-    if (daily.length < 3) {
+    if (!fullDay && daily.length < 3) {
       const review = mistakes[reviewCursor];
       if (review) {
         reviewCursor++;

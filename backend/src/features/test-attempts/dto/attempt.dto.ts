@@ -48,9 +48,12 @@ export class SubmitAttemptDto {
 }
 
 export class AttemptHistoryQueryDto extends PaginationQueryDto {
+  @IsOptional() @IsIn(['true','false']) includeChildren?: string;
+  @IsOptional() @IsIn(['PRESET','RANDOM','MANUAL']) source?: string;
+  @IsOptional() @IsIn(['SUBMITTED','IN_PROGRESS','ABANDONED','WAITING_AI']) state?: string;
   @IsOptional()
   @Type(() => String)
-  @IsIn(['GRAMMAR_VOCAB', 'READING', 'LISTENING', 'WRITING', 'SPEAKING'])
+  @IsIn(['GRAMMAR_VOCAB', 'READING', 'LISTENING', 'WRITING', 'SPEAKING', 'FULL_TEST'])
   component?: string;
 
   @IsOptional()

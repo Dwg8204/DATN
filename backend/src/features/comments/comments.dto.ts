@@ -1,7 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 
-export const COMMENT_SKILLS = ['grammar-vocab', 'writing', 'reading', 'listening', 'speaking'] as const;
+export const COMMENT_SKILLS = ['grammar-vocab', 'writing', 'reading', 'listening', 'speaking','full-test'] as const;
 
 export class CommentScopeDto {
   @IsIn(COMMENT_SKILLS)

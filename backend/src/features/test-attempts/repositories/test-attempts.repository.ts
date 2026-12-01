@@ -139,12 +139,22 @@ export class TestAttemptsRepository {
     return completed;
   }
 
-  async history(studentId: string, component: SkillComponent | undefined, page: number, pageSize: number,
-    mode?: string, search?: string, sort = 'desc', purpose: AttemptPurpose = 'EXAM') {
+  async history(studentId: string, component: SkillComponent | 'FULL_TEST' | undefined, page: number, pageSize: number,
+    mode?: string, search?: string, sort = 'desc', purpose: AttemptPurpose = 'EXAM',
+    options: {includeChildren?:string; source?:string; state?:string} = {}) {
     const values: unknown[] = [studentId, purpose];
-    const filters = ["a.component<>'FULL_TEST'", "a.full_test_attempt_id IS NULL", "a.status='SUBMITTED'", 'a.purpose=$2'];
+    const filters = ["(a.component='FULL_TEST' OR a.status='SUBMITTED')", 'a.purpose=$2'];
     if (purpose === 'EXAM') filters.push("a.scope='FULL_SKILL'");
     if (component) { values.push(component); filters.push(`a.component=$${values.length}`); }
+    if (!component || options.includeChildren === 'false') filters.push('a.full_test_attempt_id IS NULL');
+    if (options.source) { values.push(options.source); filters.push(`p.progress->>'source'=$${values.length}`); }
+    if (options.state === 'WAITING_AI') filters.push("a.status='SUBMITTED' AND a.grading_status IN ('QUEUED','PROCESSING')");
+    else if (options.state) {values.push(options.state);filters.push(`a.status=$${values.length}`);}
+    const title = "coalesce(s.snapshot #>> '{details,title}', p.progress->>'title')";
+    const joins = `FROM test_attempts a LEFT JOIN test_snapshots s ON s.id=a.snapshot_id
+      LEFT JOIN attempt_progress p ON p.attempt_id=a.id AND a.component='FULL_TEST'
+      LEFT JOIN test_attempts parent ON parent.id=a.full_test_attempt_id`;
+    const locked = "a.purpose='EXAM' AND parent.status IS DISTINCT FROM 'SUBMITTED' AND parent.id IS NOT NULL";
     if (mode === 'full') filters.push("a.scope='FULL_SKILL'");
     else if (/^part[1-4]$/.test(mode ?? '')) {
       values.push(Number(mode!.slice(4)));
@@ -152,28 +162,33 @@ export class TestAttemptsRepository {
     }
     if (search?.trim()) {
       values.push(`%${search.trim().replace(/[%_\\]/g, value => `\\${value}`)}%`);
-      filters.push(`(s.snapshot #>> '{details,title}') ILIKE $${values.length} ESCAPE '\\'`);
+      filters.push(`${title} ILIKE $${values.length} ESCAPE '\\'`);
     }
     const filter = filters.length ? `AND ${filters.join(' AND ')}` : '';
     const direction = sort === 'asc' ? 'ASC' : 'DESC';
     const rows = await this.dataSource.query<Array<Record<string, unknown>>>(
       `SELECT a.id AS "attemptId",s.test_id AS "testId",s.version,
-              s.snapshot #>> '{details,title}' AS title,a.component,a.purpose,a.scope,a.part_number AS "partNumber",
-              CASE WHEN a.component='READING' THEN jsonb_build_object('method',a.result->>'method',
+              ${title} AS title,a.component,a.purpose,a.scope,a.part_number AS "partNumber",
+              CASE WHEN NOT (${locked}) AND a.component='READING' THEN jsonb_build_object('method',a.result->>'method',
                 'parts',a.result->'parts','counts',a.result->'counts') END AS "readingGrade",
-               a.status,a.grading_status AS "gradingStatus",a.score::float8 AS score,a.max_score::float8 AS "maxScore",
-              CASE WHEN a.component='SPEAKING' AND a.scope='PART' THEN NULL
+               a.full_test_attempt_id AS "parentId",parent.status AS "parentStatus",p.progress->>'source' AS source,
+              CASE WHEN a.component='FULL_TEST' THEN (SELECT jsonb_agg(jsonb_build_object('component',c.component,'status',c.status,
+                'score',CASE WHEN a.purpose='PRACTICE' OR a.status='SUBMITTED' THEN c.score END,
+                'cefr',CASE WHEN a.purpose='PRACTICE' OR a.status='SUBMITTED' THEN c.estimated_cefr END) ORDER BY c.started_at,c.id)
+                FROM test_attempts c WHERE c.full_test_attempt_id=a.id) END AS children,
+              a.status,a.grading_status AS "gradingStatus",CASE WHEN NOT (${locked}) THEN a.score::float8 END AS score,CASE WHEN NOT (${locked}) THEN a.max_score::float8 END AS "maxScore",
+              CASE WHEN (${locked}) THEN NULL WHEN a.component='SPEAKING' AND a.scope='PART' THEN NULL
                 ELSE a.estimated_cefr END AS "estimatedCefr",a.result->>'method' AS "assessmentMethod",a.started_at AS "startedAt",
               a.submitted_at AS "submittedAt",a.completed_at AS "completedAt"
-       FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
+       ${joins}
        WHERE a.student_id=$1 ${filter} ORDER BY a.started_at ${direction},a.id ${direction}
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, pageSize, (page - 1) * pageSize]);
     const count = await this.dataSource.query<Array<{ total: string }>>(
-      `SELECT count(*)::text AS total FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
+      `SELECT count(*)::text AS total ${joins}
        WHERE a.student_id=$1 ${filter}`, values);
     const historyRows = rows.map(({ readingGrade, ...row }) => {
-      if (row.component !== 'READING') return row;
+      if (row.component !== 'READING' || !readingGrade) return row;
       const estimate = readingCefrEstimate({ component: 'READING', scope: String(row.scope), status: String(row.status),
         score: row.score as number | null, max_score: row.maxScore as number | null,
         result: readingGrade as Parameters<typeof readingCefrEstimate>[0]['result'] });
@@ -189,7 +204,7 @@ export class TestAttemptsRepository {
         SELECT string_agg(ROW(a.id,a.component,a.purpose,a.scope,a.part_number,a.status,
           a.grading_status,a.submitted_at,a.updated_at,a.assessment_revision,
           a.score,a.max_score,a.estimated_cefr)::text, '|' ORDER BY a.id)
-        FROM test_attempts a WHERE a.student_id=u.id AND a.component<>'FULL_TEST' AND a.status='SUBMITTED'
+        FROM test_attempts a WHERE a.student_id=u.id AND (a.component='FULL_TEST' OR a.status='SUBMITTED')
       ), '')) AS revision FROM users u WHERE u.id=$1`, [studentId]);
     return state ?? { timezone: 'UTC', revision: 'no-user' };
   }

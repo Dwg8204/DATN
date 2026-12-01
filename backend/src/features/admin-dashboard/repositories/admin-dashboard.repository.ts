@@ -62,11 +62,21 @@ export class AdminDashboardRepository {
     );
   }
 
+  async fullTests(range:DashboardRange) {
+    const [summary]=await this.dataSource.query(`WITH sessions AS (
+      SELECT status,estimated_cefr,grading_status FROM test_attempts WHERE component='FULL_TEST' AND purpose='EXAM' AND started_at>=$1 AND started_at<$2)
+      SELECT count(*)::int started,count(*) FILTER(WHERE status='SUBMITTED')::int completed,
+        count(*) FILTER(WHERE status='ABANDONED')::int abandoned,count(*) FILTER(WHERE status='SUBMITTED' AND grading_status IN ('QUEUED','PROCESSING'))::int waiting,
+        (SELECT count(*)::int FROM tests WHERE component='FULL_TEST' AND purpose='EXAM' AND status='PUBLISHED') published,
+        (SELECT jsonb_object_agg(estimated_cefr,n) FROM (SELECT estimated_cefr,count(*) n FROM sessions WHERE status='SUBMITTED' AND estimated_cefr IS NOT NULL GROUP BY estimated_cefr) bands) distribution FROM sessions`,[range.start,range.end]);
+    return summary;
+  }
+
   testsCreated(range: DashboardRange): Promise<DashboardComponentBucketRow[]> {
     return this.dataSource.query<DashboardComponentBucketRow[]>(
       `SELECT ${this.bucketExpression('created_at', range.bucket)} AS bucket,
               component, count(*)::text AS value
-       FROM tests WHERE component<>'FULL_TEST' AND purpose='EXAM' AND created_at >= $1 AND created_at < $2
+       FROM tests WHERE purpose='EXAM' AND created_at >= $1 AND created_at < $2
        GROUP BY bucket, component ORDER BY bucket, component`,
       [range.start, range.end],
     );
@@ -76,7 +86,7 @@ export class AdminDashboardRepository {
     return this.dataSource.query<DashboardComponentBucketRow[]>(
       `SELECT ${this.bucketExpression('started_at', range.bucket)} AS bucket,
               component, count(*)::text AS value
-       FROM test_attempts WHERE component<>'FULL_TEST' AND purpose='EXAM' AND started_at >= $1 AND started_at < $2
+       FROM test_attempts WHERE purpose='EXAM' AND started_at >= $1 AND started_at < $2
        GROUP BY bucket, component ORDER BY bucket, component`,
       [range.start, range.end],
     );
