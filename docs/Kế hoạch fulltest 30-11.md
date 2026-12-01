@@ -889,3 +889,9 @@ Bài toàn kỹ năng lưu điểm ước tính /50, bài một Part lưu điể
 Giai đoạn sửa C cập nhật điều hướng, danh sách thi và luyện tập, trình chọn đề, kiểm tra thiết bị, phiên làm bài và kết quả. Lịch sử phân biệt lượt Full Test và lượt kỹ năng. Dashboard học viên và quản trị dùng bộ lọc và màu kỹ năng chung. Trang kết quả nhận các ngưỡng CEFR từ chính sách chấm của backend.
 
 Kiểm thử giao diện bằng Chromium với dữ liệu API mô phỏng ở chiều rộng 1280, 768 và 390 px, mỗi kích thước có cả tiếng Việt và tiếng Anh. Hai bộ kiểm thử nằm trong `frontend/tests/learner-full-test.browser.mjs` và `frontend/tests/full-test-stage-c.browser.mjs`.
+
+## Giai đoạn sửa D · 01-12-2026
+
+Đã tách module Full Test, repository bộ đề và phiên, DTO, guard và chính sách CEFR. Các bài thi và luyện tập độc lập dùng lại luồng làm bài hiện có. Full Test dùng chung ngưỡng Aptis General với các kỹ năng, dùng chung hàm ghi thông báo trong giao dịch và giữ riêng điểm Speaking Part và Writing trong lịch sử. Phiên luyện tập tổng hợp đã đóng từ chối cả yêu cầu mở lại lượt con cũ.
+
+CI sử dụng PostgreSQL pgvector và database có hậu tố `_test`. Các kiểm tra bao gồm migration, bộ đề của quản trị viên, khóa phiên, quyền sở hữu, đồng bộ thời hạn, chấm tổng, lịch sử và mười luồng làm bài độc lập (năm kỹ năng nhân hai chế độ). Giai đoạn này không có migration mới.
