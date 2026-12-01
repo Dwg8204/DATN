@@ -1,7 +1,7 @@
-import { hasRunningExam } from './running-exam';
+import { hasRunningExam } from '../repositories/running-exam';
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { ApplicationError } from '../../common/errors/application.error';
+import { ApplicationError } from '../../../common/errors/application.error';
 
 @Injectable()
 export class ExamAssistanceGuard implements CanActivate {

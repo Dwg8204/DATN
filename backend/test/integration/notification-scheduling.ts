@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import 'dotenv/config';
-import assert = require('node:assert/strict');
+import { strict as assert } from 'node:assert';
 import { randomUUID } from 'node:crypto';
 import { DataSource, EntityManager } from 'typeorm';
 import { createDataSourceOptions } from '../../src/database/data-source-options';

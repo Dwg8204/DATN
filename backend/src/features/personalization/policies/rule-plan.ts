@@ -193,3 +193,7 @@ export function buildRulePlan(
   }
   return items;
 }
+
+export function availableOnUnfrozenDays(candidates:PlanCandidate[],frozen:ReadonlyArray<{component?:string|null}>){
+ return frozen.some(item=>item.component==='FULL_TEST')? candidates.filter(candidate=>candidate.activityType!=='TEST'||candidate.component!=='FULL_TEST'):candidates;
+}

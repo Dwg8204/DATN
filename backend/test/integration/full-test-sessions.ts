@@ -1,9 +1,9 @@
-import { hasRunningExam } from '../../src/features/full-tests/running-exam';
-import { SessionResults } from '../../src/features/full-tests/session-results.service';
+import { hasRunningExam } from '../../src/features/full-tests/repositories/running-exam';
+import { FullTestResultsService } from '../../src/features/full-tests/services/full-test-results.service';
 import { RedisCacheService } from '../../src/common/cache/redis-cache.service';
 import { ConfigService } from '@nestjs/config';
 import { SpeakingGradingRepository } from '../../src/features/test-attempts/repositories/speaking-grading.repository';
-import { aggregateQueued } from '../../src/features/full-tests/aggregate-results';
+import { aggregateQueued } from '../../src/features/full-tests/workers/aggregate-results';
 import 'reflect-metadata';
 import { strict as assert } from 'node:assert';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +12,7 @@ import { createDataSourceOptions } from '../../src/database/data-source-options'
 import { seedSampleTests } from '../../src/database/seeds/seed-sample-tests';
 import { AdminFullTestsService } from '../../src/features/full-tests/admin-full-tests.service';
 import { DEFAULT_ORDER } from '../../src/features/full-tests/full-test.policy';
-import { FullTestSessions } from '../../src/features/full-tests/sessions.service';
+import { FullTestSessionsService } from '../../src/features/full-tests/services/full-test-sessions.service';
 import { TestAttemptsRepository } from '../../src/features/test-attempts/repositories/test-attempts.repository';
 import { TestAttemptsService } from '../../src/features/test-attempts/services/test-attempts.service';
 import { PracticeAttemptsService } from '../../src/features/test-attempts/services/practice-attempts.service';
@@ -49,7 +49,12 @@ async function main() {
       grader = new ObjectiveGraderService();
     const exams = new TestAttemptsService(repo, papers, grader),
       practice = new PracticeAttemptsService(repo, papers, grader);
-    const sessions = new FullTestSessions(repo, exams),
+    let learningUpdates=0;
+    const personalization={afterLearning:async(owner:string)=>{
+      const [sealed]=await db.query("SELECT count(*)::int AS count FROM test_attempts WHERE student_id=$1 AND full_test_attempt_id IS NOT NULL AND status='SUBMITTED'",[owner]);
+      assert.ok(sealed.count>0); learningUpdates++;
+    }};
+    const sessions = new FullTestSessionsService(repo, exams,personalization as import('../../src/features/personalization/services/personalization-progress.service').PersonalizationProgressService),
       catalog = new AdminFullTestsService(db);
     const selections = async (purpose: 'EXAM' | 'PRACTICE') =>
       Object.fromEntries((await catalog.candidates(purpose)).map((c) => [c.component, c.testId]));
@@ -68,6 +73,7 @@ async function main() {
     assert.equal(first.children.length, 0);
     assert.ok(first.progress.transition);
     assert.equal(await hasRunningExam(db.manager,id), true);
+    assert.equal(learningUpdates,0);
     const resumedExam = await sessions.create({...dto, sessionId: randomUUID()}, actor);
     assert.equal('resumed' in resumedExam && resumedExam.resumed, true);
     await assert.rejects(sessions.read(adminId, sid));
@@ -92,7 +98,7 @@ async function main() {
     assert.ok(receipts.every((r) => r.result === null));
     await assert.rejects(exams.details(a.attemptId, 1, actor));
     await assert.rejects(exams.result(a.attemptId, actor));
-    const summary = new SessionResults(db,new RedisCacheService(new ConfigService()));
+    const summary = new FullTestResultsService(db,new RedisCacheService(new ConfigService()));
     await assert.rejects(summary.read(sid,id), {code:'FULL_TEST_RESULT_LOCKED'});
     await assert.rejects(summary.read(sid,adminId), {code:'FULL_TEST_NOT_FOUND'});
     const transition = await sessions.read(id, sid);
@@ -180,7 +186,7 @@ async function main() {
       components: ordered,
       order: ordered.map((c) => c.component),
     });
-    await catalog.transition(draft.id, adminId, draft.version, 'publish');
+    await catalog.changeStatus(draft.id, adminId, draft.version, 'publish');
     const preset = {
       sessionId: randomUUID(),
       source: 'PRESET' as const,
@@ -216,6 +222,7 @@ async function main() {
       actor,
     );
     const reading = await sessions.start(id, p.sessionId, 'READING', 0);
+    await assert.rejects(practice.abandon(reading.attemptId,actor));
     const practiceMetadata = (await practice.get(reading.attemptId, actor)).fullTest;
     assert.ok(practiceMetadata);
     assert.equal(practiceMetadata.purpose, 'PRACTICE');
@@ -235,6 +242,8 @@ async function main() {
     );
     assert.equal(await sessions.active(id, 'PRACTICE'), null);
     const expired = await sessions.read(id, p.sessionId);
+    for(const skill of ['SPEAKING','LISTENING'] as const) await assert.rejects(sessions.start(id,p.sessionId,skill,expired.revision),{code:'FULL_TEST_CONFLICT'});
+    assert.ok(learningUpdates>0);
     assert.equal(expired.children.find((c) => c.component === 'READING')?.status, 'SUBMITTED');
     assert.equal(expired.children.find((c) => c.component === 'SPEAKING')?.status, 'ABANDONED');
     for (const component of Object.keys(dto.testIds)) {

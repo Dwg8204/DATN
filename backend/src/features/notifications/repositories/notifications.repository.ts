@@ -50,6 +50,15 @@ export type ScheduledNotificationRecipientRow = {
 
 @Injectable()
 export class NotificationsRepository {
+  static createForUser(manager:EntityManager, notice:{title:string;content:string;type:string;channel:string;actionPath:string;scheduledAt?:Date;dedupeKey:string;userId:string}){
+   return manager.query(`WITH notice AS (
+     INSERT INTO notifications(title,content,type,channel,audience_type,action_path,status,scheduled_at,dedupe_key)
+     VALUES($1,$2,$3,$4,'SELECTED_USERS',$5,'SCHEDULED',coalesce($6,now()),$7)
+     ON CONFLICT(dedupe_key) DO NOTHING RETURNING id)
+     INSERT INTO notification_recipients(notification_id,user_id,delivery_status)
+     SELECT id,$8,'PENDING' FROM notice ON CONFLICT(notification_id,user_id) DO NOTHING`,
+     [notice.title,notice.content,notice.type,notice.channel,notice.actionPath,notice.scheduledAt??null,notice.dedupeKey,notice.userId]);
+  }
   constructor(private readonly dataSource: DataSource) {}
 
   // --- ADMIN METHODS ---

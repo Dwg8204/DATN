@@ -1,8 +1,8 @@
 import { DataSource } from 'typeorm';
 import { RedisCacheService } from '../../../common/cache/redis-cache.service';
-import { aggregateQueued } from '../../full-tests/aggregate-results';
+import { aggregateQueued } from '../../full-tests/workers/aggregate-results';
 import { readCoreReference } from '../../full-tests/core-reference';
-import { FullTestSessions } from '../../full-tests/sessions.service';
+import { FullTestSessionsService } from '../../full-tests/services/full-test-sessions.service';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { TestAttemptsService } from '../services/test-attempts.service';
 
@@ -13,7 +13,7 @@ export class AttemptExpiryWorker implements OnModuleInit, OnModuleDestroy {
   private running = false;
   private currentRun?: Promise<void>;
 
-  constructor(private readonly attempts: TestAttemptsService, private readonly sessions: FullTestSessions, private readonly db: DataSource, private readonly cache: RedisCacheService) {}
+  constructor(private readonly attempts: TestAttemptsService, private readonly sessions: FullTestSessionsService, private readonly db: DataSource, private readonly cache: RedisCacheService) {}
 
   onModuleInit(): void {
     if (process.env.ATTEMPT_EXPIRY_WORKER_ENABLED === 'false') return;

@@ -55,7 +55,7 @@ async function main() {
     }
     const solo=randomUUID();
     await attempt(solo,'READING','EXAM',snap,null);
-    assert.equal((await repo.history(student,undefined,1,20)).total,1);
+    assert.equal((await repo.history({studentId:student,page:1,pageSize:20,sort:'desc',purpose:'EXAM'})).total,1);
     // Preserve a preexisting standalone row while reverting both migrations. End
     // the savepoint by rollback: ADD VALUE needs its own commit before M2 can run.
     const original = await query('SELECT id,snapshot_id,student_id,score,result FROM test_attempts WHERE id=$1',[solo]);
@@ -117,11 +117,11 @@ async function main() {
       activity:await admin.testActivity(range), learners:await admin.totals(range),
       stats:await chat.stats(actor), dashboard:await dashboard.get(actor,new StudentDashboardQueryDto()),
       snapshot:await snapshot.build(actor,null,{kind:'COMMENT'},now,runner.manager,await readAbilityProfile(runner.manager,student,now)),
-      history:await repo.history(student,undefined,1,20), states:await repo.states(student,[testId]),
+      history:await repo.history({studentId:student,page:1,pageSize:20,sort:'desc',purpose:'EXAM'}), states:await repo.states(student,[testId]),
     });
     const withParents=await metrics();
     assert.equal(withParents.history.total,2);
-    const history=(skill:'READING'|'FULL_TEST'|undefined,purpose:'EXAM'|'PRACTICE',includeChildren='true')=>repo.history(student,skill,1,20,undefined,undefined,'desc',purpose,{includeChildren});
+    const history=(skill:'READING'|'FULL_TEST'|undefined,purpose:'EXAM'|'PRACTICE',includeChildren='true')=>repo.history({studentId:student,page:1,pageSize:20,sort:'desc',component:skill,purpose,includeChildren:includeChildren==='true'});
     assert.equal((await history(undefined,'PRACTICE')).total,1);
     assert.equal((await history('FULL_TEST','EXAM')).rows.map(r=>r.children as unknown[][])[0].length,5);
     assert.equal((await history('FULL_TEST','PRACTICE')).rows.map(r=>r.children as unknown[][])[0].length,2);

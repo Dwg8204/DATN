@@ -1,3 +1,4 @@
+import {fullTestSummary} from '../../full-tests/repositories/full-test-sessions.repository';
 import { childResultVisible } from '../../full-tests/result-visibility';
 import { ErrorPatternsService } from './error-patterns.service';
 import { AbilityProfile } from "../../ai-shared/ability-profile";
@@ -152,7 +153,7 @@ export class SnapshotService {
     );
     const patterns = this.errorPatterns?.enabled && ['WEEKLY','MIDTERM','FINAL'].includes(window.kind)
       ? { errorPatterns: await this.errorPatterns.forPeriod(manager, actor.id, bounds.start, end) } : {};
-    const [fullTests]=await manager.query(`SELECT count(*)::int completed,(array_agg(estimated_cefr ORDER BY submitted_at DESC,id DESC) FILTER(WHERE estimated_cefr IS NOT NULL))[1] AS latest FROM test_attempts WHERE student_id=$1 AND component='FULL_TEST' AND status='SUBMITTED' AND purpose='EXAM' AND submitted_at BETWEEN $2 AND $3`,[actor.id,bounds.start,end]);
+    const fullTests=await fullTestSummary(manager,actor.id,{start:bounds.start,end});
     const enriched = { ...snapshot, ...patterns, fullTests };
     return { ...enriched, inputHash: snapshotHash(enriched) };
   }

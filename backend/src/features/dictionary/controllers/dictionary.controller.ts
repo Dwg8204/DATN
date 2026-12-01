@@ -1,4 +1,4 @@
-import { ExamAssistanceGuard } from '../../full-tests/exam-assistance.guard';
+import { ExamAssistanceGuard } from '../../full-tests/guards/exam-assistance.guard';
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';

@@ -3,7 +3,7 @@ export const PRODUCTIVE_SCALE_VERSION = 'aptis-productive-scale-v1';
 type Skill = 'WRITING' | 'SPEAKING';
 type Part = 1 | 2 | 3 | 4;
 const bands = ['A1', 'A2', 'B1', 'B2', 'C'] as const;
-const cuts = { WRITING: [6, 18, 26, 40, 48], SPEAKING: [4, 16, 26, 41, 48] };
+import { APTIS_GENERAL_CUT_SCORES as cuts } from './aptis-general-cut-scores';
 const descriptors = [
   ['A0', 'A1.1', 'A1.2', 'ABOVE_A1'],
   ['A0', 'A1.1', 'A1.2', 'A2.1', 'A2.2', 'B1_PLUS'],

@@ -46,8 +46,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         code: normalized.code,
         message: normalized.message,
         ...(normalized.fieldErrors?.length ? { fieldErrors: normalized.fieldErrors } : {}),
-        ...(exception instanceof ApplicationError && ['FULL_TEST_SELECTION_STALE','FULL_TEST_COMPONENT_UNAVAILABLE'].includes(exception.code)
-          ? {details: {components:(exception.details as {components?:string[]})?.components ?? []}} : {}),
+        ...(exception instanceof ApplicationError && exception.publicDetails !== undefined ? { details: exception.publicDetails } : {}),
         ...(normalized.currentRevision !== undefined ? { currentRevision: normalized.currentRevision } : {}),
       },
       requestId,

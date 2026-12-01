@@ -143,17 +143,13 @@ async function main() {
     await runner.query(
       "UPDATE test_attempts SET purpose='PRACTICE' WHERE scope='PART'",
     );
-    const history = await repository.history(
-      student,
-      'SPEAKING',
-      1,
-      20,
-      undefined,
-      undefined,
-      'desc',
-      'PRACTICE',
-    );
+    const history = await repository.history({studentId:student,component:'SPEAKING',page:1,pageSize:20,sort:'desc',purpose:'PRACTICE'});
     assert.equal(history.rows.length, 7);
+    assert.ok(history.rows.every(row=>row.score===37.5 && row.maxScore===50));
+    const writingHistory=await repository.history({studentId:student,component:'WRITING',page:1,pageSize:20,sort:'desc',purpose:'PRACTICE'});
+    assert.equal(writingHistory.rows.length,1);
+    assert.equal(writingHistory.rows[0].score,37.5);
+    assert.equal((await repository.dashboardAttempts(student))[0].score,37.5);
     assert.ok(history.rows.every((row) => row.estimatedCefr === null));
 
     const migration = new RemoveSpeakingPartCefr1760000016000();

@@ -1,3 +1,4 @@
+import {fullTestSummary} from '../full-tests/repositories/full-test-sessions.repository';
 import { childResultVisible } from '../full-tests/result-visibility';
 import { Injectable, Optional } from '@nestjs/common';
 import { SnapshotService } from '../personalization/services/snapshot.service';
@@ -93,7 +94,7 @@ export class ChatbotContext {
       WHERE ${childResultVisible()} AND component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
       [actor.id],
     );
-    const [fullTests]=await this.db.query(`SELECT count(*)::int completed,(array_agg(estimated_cefr ORDER BY submitted_at DESC,id DESC) FILTER(WHERE estimated_cefr IS NOT NULL))[1] AS latest FROM test_attempts WHERE student_id=$1 AND component='FULL_TEST' AND status='SUBMITTED' AND purpose='EXAM'`,[actor.id]);
+    const fullTests=await fullTestSummary(this.db,actor.id);
     return {fullTests,...learningStats(
       rows,
       'Chỉ mô tả tối đa 20 bài đã nộp gần nhất; không gộp điểm khác kỹ năng/chế độ/phạm vi hoặc suy CEFR tổng thể.',

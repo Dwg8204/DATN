@@ -1,0 +1,7 @@
+export const FULL_TEST_COMPONENT_COUNT = 5;
+export const TRANSITION_SECONDS = 60;
+export const PRACTICE_EXPIRY_DAYS = 7;
+export const CORE_REFERENCE_MIN_SAMPLE = 30;
+export const CORE_REFERENCE_TTL_SECONDS = 86400;
+export const AGGREGATE_BATCH = 50;
+export const EXPIRE_BATCH = 25;

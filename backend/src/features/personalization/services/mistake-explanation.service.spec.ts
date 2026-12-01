@@ -41,7 +41,7 @@ function fixture(overrides: any = {}) {
       content: 'Use on with weekdays.',
     },
   ];
-  const query = jest.fn(async (sql: string, args: any[] = []) => {
+  const query = jest.fn(async (sql: string, _args: any[] = []) => {
     if (sql.includes('SELECT id,purpose'))
       return overrides.missing ? [] : [attempt];
     if (sql.includes('SELECT * FROM mistake_explanations'))

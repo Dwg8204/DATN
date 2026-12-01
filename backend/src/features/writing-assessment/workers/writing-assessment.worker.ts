@@ -97,14 +97,14 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
           part.questions.map((question) => [question.questionKey, question] as const),
         ),
       );
-      const { score, maxScore, partScores } = applyWritingScale(writing);
+      const { score, maxScore, partScores, writing: scaledWriting } = applyWritingScale(writing);
       const result: AssessmentResult = {
         ...previous,
         method: 'AI',
         score,
         maxScore,
         scorePolicy: partScores ? PRODUCTIVE_SCALE_VERSION : 'legacy',
-        writing,
+        writing: scaledWriting,
         parts: partScores ?? previous.parts.map((part) => ({
           ...part,
           score: null,

@@ -1,3 +1,4 @@
+import {FullTestSessionsRepository} from '../../full-tests/repositories/full-test-sessions.repository';
 import { RedisCacheService } from '../../../common/cache/redis-cache.service';
 import { AbilityProfile, buildAbilityProfile } from '../../ai-shared/ability-profile';
 import { readAbilityProfile } from '../../ai-shared/ability-profile.repository';
@@ -114,11 +115,7 @@ export class StudentDashboardService {
     const timezone = state.timezone ?? 'UTC';
     const load = async () => {
       const profile = await readAbilityProfile(this.repository.dataSource.manager, actor.id, now);
-      const sessions = await this.repository.dataSource.manager.query<{date:string;status:string;cefr:string|null}[]>(
-        `SELECT to_char(started_at AT TIME ZONE $2,'YYYY-MM-DD') AS date,status,estimated_cefr AS cefr
-         FROM test_attempts WHERE student_id=$1 AND component='FULL_TEST' AND purpose='EXAM'
-         AND ($3::int IS NULL OR (started_at AT TIME ZONE $2)::date >= ($4::timestamptz AT TIME ZONE $2)::date-$3::int+1)
-         ORDER BY started_at,id`,[actor.id,timezone,!query.range || query.range==='all'?null:Number(query.range),now]);
+      const sessions = await FullTestSessionsRepository.dashboardSessions(this.repository.dataSource.manager,actor.id,timezone,!query.range || query.range==='all'?null:Number(query.range),now);
       const levels=['A1','A2','B1','B2','C'];
       const trend=sessions.filter(s=>s.status==='SUBMITTED' && s.cefr && levels.includes(s.cefr))
         .map(s=>({date:s.date,fullTest:levels.indexOf(s.cefr!)+1}));

@@ -37,7 +37,7 @@ describe('Groq per-Part resumable Writing', () => {
       async saved => { cache = saved; }, async () => {}, true);
     const result = await run();
     expect(applyWritingScale(result)).toMatchObject({ score: 42, maxScore: 50 });
-    expect(result.cefr.level).toBe('B2');
+    expect(applyWritingScale(result).writing.cefr.level).toBe('B2');
     expect((await run()).taskRatings).toEqual(result.taskRatings);
     expect(h.provider.generateStructured).toHaveBeenCalledTimes(5);
   });

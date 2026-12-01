@@ -1,3 +1,4 @@
+import {NotificationsRepository} from '../../notifications/repositories/notifications.repository';
 import { DURATION_MINUTES } from '../../test-attempts/policies/exam-time.policy';
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
@@ -54,22 +55,7 @@ export class RemindersService {
         ? ['IN_APP', 'EMAIL']
         : ['IN_APP'];
       for (const channel of channels) {
-        await manager.query(
-          `WITH notification AS (
-            INSERT INTO notifications(title,content,type,channel,audience_type,action_path,status,scheduled_at,dedupe_key)
-            VALUES($1,$2,'LEARNING_REMINDER',$3,'SELECTED_USERS','/profile/dashboard','SCHEDULED',$4,$5)
-            ON CONFLICT(dedupe_key) DO NOTHING RETURNING id)
-          INSERT INTO notification_recipients(notification_id,user_id,delivery_status)
-          SELECT id,$6,'PENDING' FROM notification ON CONFLICT(notification_id,user_id) DO NOTHING`,
-          [
-            'Đến giờ học cùng AptiMate',
-            content,
-            channel,
-            now,
-            `reminder:${goal.user_id}:${today}:${channel}`,
-            goal.user_id,
-          ],
-        );
+        await NotificationsRepository.createForUser(manager,{title:'Đến giờ học cùng AptiMate',content,type:'LEARNING_REMINDER',channel,actionPath:'/profile/dashboard',scheduledAt:now,dedupeKey:`reminder:${goal.user_id}:${today}:${channel}`,userId:goal.user_id});
       }
     }
     // Also mark skipped days: re-enabling or changing goals must not repeat a daily decision.

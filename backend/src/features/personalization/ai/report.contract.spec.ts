@@ -257,3 +257,11 @@ it("preserves each placement on its own first day, without reserving regular rep
     "PLACEMENT",
   );
 });
+
+it('reports FULL_TEST_PACE when five units exceed the remaining goal',()=>{
+ const job=fixtureJob();job.plan.remainingTests=4;
+ job.candidates=[{candidateId:'full',activityType:'TEST',testId:'set',component:'FULL_TEST',purpose:'EXAM',title:'Full Test'}];
+ const content:WeeklyContent={plan:{items:[{dayIndex:1,candidateId:'full',targetCount:1,reason:'Luyện tập'}]}};
+ try {validateWeeklyContent(content,'PLAN_START',job)}catch(error){expect(JSON.stringify(error)).toContain('FULL_TEST_PACE');return}
+ throw new Error('Expected the Full Test pace limit');
+});

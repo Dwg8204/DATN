@@ -1,6 +1,7 @@
+import { presentHistoryRows } from './history-rows';
 import { attemptMetadata } from '../../full-tests/attempt-metadata';
 import { createSkillAttempt } from '../repositories/create-skill-attempt';
-import { advanceSession, lockSession, requireOpen } from '../../full-tests/session-state';
+import { advanceSession, lockSession, requireOpen } from '../../full-tests/repositories/full-test-sessions.repository';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { presentSpeakingResult } from '../assessments/speaking-result-policy';
 import { SpeakingAiConfig } from './speaking-ai-config.service';
@@ -205,9 +206,8 @@ export class PracticeAttemptsService {
     if (query.component && query.component !== 'FULL_TEST' && !COMPONENTS.includes(query.component as SkillComponent)) {
       throw new ApplicationError('ATTEMPT_INVALID_COMPONENT', 'Choose a valid skill.', 400);
     }
-    const found = await this.repository.history(actor.id, query.component as SkillComponent | undefined,
-      query.page, query.pageSize, query.mode, query.search, query.sort, 'PRACTICE', query);
-    return { ...paginate(found.rows, found.total, query), skillTotal: found.skillTotal };
+    const found = await this.repository.history({...query, studentId:actor.id, purpose:'PRACTICE'});
+    return { ...paginate(presentHistoryRows(found.rows), found.total, query), skillTotal: found.skillTotal };
   }
 
   async states(rawTestIds: string, actor: AuthUser) {

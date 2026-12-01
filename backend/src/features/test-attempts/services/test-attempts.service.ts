@@ -1,6 +1,7 @@
+import { presentHistoryRows } from './history-rows';
 import { attemptMetadata } from '../../full-tests/attempt-metadata';
 import { createSkillAttempt } from '../repositories/create-skill-attempt';
-import { advanceSession, lockSession, requireOpen, requireExamResults } from '../../full-tests/session-state';
+import { advanceSession, lockSession, requireOpen, requireExamResults } from '../../full-tests/repositories/full-test-sessions.repository';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { isSpeakingPart, presentSpeakingResult } from '../assessments/speaking-result-policy';
 import { SpeakingAiConfig } from './speaking-ai-config.service';
@@ -150,7 +151,7 @@ export class TestAttemptsService {
 
   async result(attemptId: string, actor: AuthUser) {
     const attempt = await this.ownedSummary(attemptId, actor);
-    await requireExamResults(this.repository.dataSource?.manager,attempt.full_test_attempt_id);
+    if (attempt.full_test_attempt_id) await requireExamResults(this.repository.dataSource.manager,attempt.full_test_attempt_id);
     if (attempt.status !== 'SUBMITTED') throw new ApplicationError('ATTEMPT_NOT_SUBMITTED', 'Submit this test before viewing its result.', 409);
     const progress = await this.repository.progress(attemptId);
     const paper = attempt.component === 'READING'
@@ -161,7 +162,7 @@ export class TestAttemptsService {
 
   async details(attemptId: string, partNumber: number, actor: AuthUser) {
     const attempt = await this.owned(attemptId, actor);
-    await requireExamResults(this.repository.dataSource?.manager,attempt.full_test_attempt_id);
+    if (attempt.full_test_attempt_id) await requireExamResults(this.repository.dataSource.manager,attempt.full_test_attempt_id);
     if (attempt.status !== 'SUBMITTED' || !attempt.result) {
       throw new ApplicationError('ATTEMPT_NOT_SUBMITTED', 'Submit this test before viewing its answers.', 409);
     }
@@ -198,9 +199,8 @@ export class TestAttemptsService {
     if (query.component && query.component !== 'FULL_TEST' && !COMPONENTS.includes(query.component as SkillComponent)) {
       throw new ApplicationError('ATTEMPT_INVALID_COMPONENT', 'Choose a valid skill.', 400);
     }
-    const found = await this.repository.history(actor.id, query.component as SkillComponent | undefined,
-      query.page, query.pageSize, query.mode, query.search, query.sort, 'EXAM', query);
-    return { ...paginate(found.rows, found.total, query), skillTotal: found.skillTotal };
+    const found = await this.repository.history({...query, studentId:actor.id, purpose:'EXAM'});
+    return { ...paginate(presentHistoryRows(found.rows), found.total, query), skillTotal: found.skillTotal };
   }
 
   async states(actor: AuthUser, rawTestIds: string) {

@@ -1,3 +1,4 @@
+import { WRITING_SCALE_PROMPT_VERSION } from './writing-prompt-version';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { FeedbackLocale } from './contracts/writing-assessment-output';
@@ -47,7 +48,7 @@ export class WritingAiConfig {
       maxAttempts: Number(this.config.get('WRITING_AI_MAX_ATTEMPTS', 3)),
       feedbackLocale: 'vi',
       rubricVersion: 'aptis-writing-scales-v1',
-      promptVersion: 'writing-prompt-v5-aptis-scales',
+      promptVersion: WRITING_SCALE_PROMPT_VERSION,
       inputVersion: 2,
       schemaVersion: 1,
       assessmentMode: 'PARTS_V1',

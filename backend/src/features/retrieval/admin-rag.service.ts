@@ -33,7 +33,7 @@ export class AdminRagService {
         ) {
           try {
             if (q.stored_text === buildQuestionText(q)) embedded++;
-          } catch {}
+          } catch { /* Incomplete snapshots cannot count as embedded. */ }
         }
       }
       return {

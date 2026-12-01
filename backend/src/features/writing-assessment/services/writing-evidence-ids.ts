@@ -27,7 +27,7 @@ export function writingEvidenceCatalog(input: WritingInput): EvidencePassage[] {
         else for (let start = 0; start < sentence.length; start += 1000) add(sentence.slice(start, start + 1000));
       }
     }
-    const words = [...question.response.matchAll(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)];
+    const words = [...question.response.matchAll(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)];
     // Extra word/phrase IDs help corrections without an unbounded quadratic catalog.
     let extra = 0;
     for (let i = 0; i < words.length && extra < 512; i++) {

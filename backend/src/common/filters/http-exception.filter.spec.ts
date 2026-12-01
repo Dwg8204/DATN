@@ -40,6 +40,11 @@ describe('HttpExceptionFilter', () => {
     expect(unrelated.error).not.toHaveProperty('currentRevision');
   });
 
+  it('returns explicitly public business details independently of the error code', () => {
+    const {body}=handle(ApplicationError.withDetails('DOMAIN_CONFLICT','Retry.',409,{field:'title'}));
+    expect(body.error.details).toEqual({field:'title'});
+  });
+
   it('explains a missing or expired authenticated session', () => {
     const { body } = handle(new UnauthorizedException());
     expect(body.error.message).toContain('Please sign in');

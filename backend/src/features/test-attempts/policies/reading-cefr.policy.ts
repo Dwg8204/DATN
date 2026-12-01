@@ -7,11 +7,8 @@ type ReadingCefrInput = {
 };
 
 // Table 13, normalized to percentages of the raw maximum. A nonblank score below A1 maps to A1.
-const bands = [
-  { level: 'A1', minimumPercentage: 0 }, { level: 'A2', minimumPercentage: 32 },
-  { level: 'B1', minimumPercentage: 52 }, { level: 'B2', minimumPercentage: 76 },
-  { level: 'C', minimumPercentage: 92 },
-] as const;
+import { APTIS_GENERAL_BANDS, APTIS_GENERAL_CUT_SCORES } from './aptis-general-cut-scores';
+const bands = APTIS_GENERAL_BANDS.map((level,index)=>({level, minimumPercentage:index===0 ? 0 : APTIS_GENERAL_CUT_SCORES.READING[index]*2}));
 
 /** Response-only estimate, also available for old saved attempts. No regrading. */
 export function readingCefrEstimate(attempt: ReadingCefrInput) {

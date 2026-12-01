@@ -43,7 +43,7 @@ async function main() {
       components: [],
     };
     const created = await service.save(id, draft);
-    await assert.rejects(service.transition(created.id, id, created.version, 'publish'));
+    await assert.rejects(service.changeStatus(created.id, id, created.version, 'publish'),{code:'FULL_TEST_SET_INCOMPLETE'});
     await assert.rejects(
       service.save(
         id,
@@ -52,8 +52,8 @@ async function main() {
       ),
     );
     const updated = await service.save(id, { ...draft, components, version: created.version }, created.id);
-    await assert.rejects(service.transition(created.id, id, created.version, 'publish'));
-    const published = await service.transition(created.id, id, updated.version, 'publish');
+    await assert.rejects(service.changeStatus(created.id, id, created.version, 'publish'),{code:'FULL_TEST_SET_VERSION_CONFLICT'});
+    const published = await service.changeStatus(created.id, id, updated.version, 'publish');
     assert.equal(published.version, updated.version + 1);
     assert.deepEqual(
       (await service.usedBy(components[0].testId)).map((r: { id: string }) => r.id),
@@ -74,9 +74,9 @@ async function main() {
     const currentTitle = async () => (await manager.query(`SELECT s.snapshot#>>'{details,title}' title FROM tests t
       JOIN test_snapshots s ON s.id=t.published_snapshot_id WHERE t.id=$1`, [created.id]))[0].title;
     assert.equal(await currentTitle(), draft.title);
-    const republished = await service.transition(created.id,id,edited.version,'publish');
+    const republished = await service.changeStatus(created.id,id,edited.version,'publish');
     assert.equal(await currentTitle(),draftTitle);
-    await service.transition(created.id, id, republished.version, 'archive');
+    await service.changeStatus(created.id, id, republished.version, 'archive');
     assert.equal((await service.usedBy(components[0].testId)).length, 0);
     assert.equal(
       (await manager.query('SELECT count(*)::int n FROM audit_logs WHERE entity_id=$1', [created.id]))[0].n,

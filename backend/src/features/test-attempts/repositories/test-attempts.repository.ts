@@ -1,5 +1,6 @@
+import {fullTestHistory} from '../../full-tests/repositories/full-test-history';
 import { childResultVisible } from '../../full-tests/result-visibility';
-import { readingCefrEstimate } from '../policies/reading-cefr.policy';
+import { AttemptHistoryQueryDto } from '../dto/attempt.dto';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { firstMutationRow } from '../../../common/database/mutation-result';
@@ -140,14 +141,12 @@ export class TestAttemptsRepository {
     return completed;
   }
 
-  async history(studentId: string, component: SkillComponent | 'FULL_TEST' | undefined, page: number, pageSize: number,
-    mode?: string, search?: string, sort = 'desc', purpose: AttemptPurpose = 'EXAM',
-    options: {includeChildren?:string; source?:string; state?:string} = {}) {
+  async history({studentId, purpose, component, page, pageSize, mode, search, sort, ...options}: AttemptHistoryQueryDto & {studentId:string;purpose:AttemptPurpose}) {
     const values: unknown[] = [studentId, purpose];
     const filters = ["(a.component='FULL_TEST' OR a.status='SUBMITTED')", 'a.purpose=$2'];
     if (purpose === 'EXAM') filters.push("a.scope='FULL_SKILL'");
     if (component) { values.push(component); filters.push(`a.component=$${values.length}`); }
-    if (!component || options.includeChildren === 'false') filters.push('a.full_test_attempt_id IS NULL');
+    if (!component || options.includeChildren === false) filters.push('a.full_test_attempt_id IS NULL');
     if (options.source) { values.push(options.source); filters.push(`p.progress->>'source'=$${values.length}`); }
     if (options.state === 'WAITING_AI') filters.push("a.status='SUBMITTED' AND a.grading_status IN ('QUEUED','PROCESSING')");
     else if (options.state) {values.push(options.state);filters.push(`a.status=$${values.length}`);}
@@ -173,10 +172,7 @@ export class TestAttemptsRepository {
               CASE WHEN NOT (${locked}) AND a.component='READING' THEN jsonb_build_object('method',a.result->>'method',
                 'parts',a.result->'parts','counts',a.result->'counts') END AS "readingGrade",
                a.full_test_attempt_id AS "parentId",parent.status AS "parentStatus",p.progress->>'source' AS source,
-              CASE WHEN a.component='FULL_TEST' THEN (SELECT jsonb_agg(jsonb_build_object('component',c.component,'status',c.status,
-                'score',CASE WHEN a.purpose='PRACTICE' OR a.status IN ('SUBMITTED','ABANDONED') THEN c.score END,
-                'cefr',CASE WHEN a.purpose='PRACTICE' OR a.status IN ('SUBMITTED','ABANDONED') THEN c.estimated_cefr END) ORDER BY c.started_at,c.id)
-                FROM test_attempts c WHERE c.full_test_attempt_id=a.id) END AS children,
+              ${fullTestHistory()},
               a.status,a.grading_status AS "gradingStatus",CASE WHEN NOT (${locked}) THEN a.score::float8 END AS score,CASE WHEN NOT (${locked}) THEN a.max_score::float8 END AS "maxScore",
               CASE WHEN (${locked}) THEN NULL WHEN a.component='SPEAKING' AND a.scope='PART' THEN NULL
                 ELSE a.estimated_cefr END AS "estimatedCefr",a.result->>'method' AS "assessmentMethod",a.started_at AS "startedAt",
@@ -192,14 +188,8 @@ export class TestAttemptsRepository {
     const count = await this.dataSource.query<Array<{ total: string; skillTotal?: number }>>(
       `SELECT count(*)::text AS total ${skillTotal} ${joins}
        WHERE a.student_id=$1 ${filter}`, values);
-    const historyRows = rows.map(({ readingGrade, ...row }) => {
-      if (row.component !== 'READING' || !readingGrade) return row;
-      const estimate = readingCefrEstimate({ component: 'READING', scope: String(row.scope), status: String(row.status),
-        score: row.score as number | null, max_score: row.maxScore as number | null,
-        result: readingGrade as Parameters<typeof readingCefrEstimate>[0]['result'] });
-      return { ...row, estimatedCefr: estimate?.level ?? null };
-    });
-    return { rows: historyRows, total: Number(count[0]?.total ?? 0), skillTotal: count[0]?.skillTotal };
+
+    return { rows, total: Number(count[0]?.total ?? 0), skillTotal: count[0]?.skillTotal };
   }
 
   /** Read only revision metadata, not the large assessment payloads. Covers worker updates too. */

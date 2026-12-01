@@ -12,7 +12,7 @@ import {
   StudyPlanRow,
 } from "../types/personalization.type";
 import { addDays, dayNumber, localDay } from "../policies/calendar";
-import { buildRulePlan } from "../policies/rule-plan";
+import { buildRulePlan,availableOnUnfrozenDays } from "../policies/rule-plan";
 import { GoalsService } from "./goals.service";
 import { SnapshotService } from "./snapshot.service";
 import { PlanCandidatesService } from "./plan-candidates.service";
@@ -120,7 +120,7 @@ export class PlanService {
           ? preferred
           : candidates;
         const items = buildRulePlan(
-          frozen.some(i=> i.component==="FULL_TEST") ? chosenPool.filter(c=>c.activityType!=="TEST" || c.component!=="FULL_TEST") : chosenPool,
+          availableOnUnfrozenDays(chosenPool,frozen),
           today,
           plan.ends_on,
           snapshot.goal?.requiredPace ?? 1,
@@ -260,7 +260,7 @@ export class PlanService {
     // day does not consume the best candidate and drop it from the remaining week.
     const items = openDays.length
       ? buildRulePlan(
-          original.some(i=>frozenDays.has(i.scheduled_on) && i.component==="FULL_TEST") ? chosenPool.filter(c=>c.activityType!=="TEST" || c.component!=="FULL_TEST") : chosenPool,
+          availableOnUnfrozenDays(chosenPool,original.filter(item=>frozenDays.has(item.scheduled_on))),
           today,
           addDays(today, openDays.length - 1),
           snapshot.goal?.requiredPace ?? 1,

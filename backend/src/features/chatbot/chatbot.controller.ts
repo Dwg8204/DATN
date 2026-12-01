@@ -1,4 +1,4 @@
-import { ExamAssistanceGuard } from '../full-tests/exam-assistance.guard';
+import { ExamAssistanceGuard } from '../full-tests/guards/exam-assistance.guard';
 import { Body,Controller,Delete,Get,Param,ParseUUIDPipe,Patch,Post,Query,UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
