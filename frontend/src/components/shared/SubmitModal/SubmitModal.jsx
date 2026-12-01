@@ -1,4 +1,3 @@
-import {useSectionSubmit} from '../../../features/full-test/useSectionSubmit';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import React from 'react';
 import ConfirmModal from '../../common/ConfirmModal';
@@ -9,20 +8,20 @@ export default function SubmitModal({
   onBack,
   onNext,
   busy = false,
+  title,
   message,
   backLabel = 'Back',
   confirmLabel = 'Next',
 }) {
   const ui = useUiTranslation();
-  const section = useSectionSubmit();
   if (!isOpen) return null;
-  if (section && message == null) {
+  if (title) {
     return (
       <ConfirmModal
-        title={section.title}
-        message={section.message}
+        title={title}
+        message={message}
         cancelText={ui(backLabel)}
-        confirmText={busy ? ui("Submitting…") : section.title}
+        confirmText={busy ? ui("Submitting…") : ui(confirmLabel)}
         busy={busy}
         onCancel={onBack}
         onConfirm={onNext}

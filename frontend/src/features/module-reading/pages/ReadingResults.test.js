@@ -53,6 +53,7 @@ function harness(kind, { practice = false, part = 2, page = 1, question = '', ou
   } };
   const h = { url: { part, page, question }, navigated: [], apiCalls: [], effects: [], scrolled: [] };
   const mocks = {
+    '../../full-test/attempt/sessionBackPath.js': {sessionBackPath: () => null},
     '../../../components/common/ResultBackButton.jsx': component(props => jsx('a', { href: props.to, children: 'Back' })),
     react: { useMemo: factory => factory(), useEffect: effect => h.effects.push(effect) }, 'react/jsx-runtime': { jsx, jsxs: jsx },
     'react-router-dom': { useNavigate: () => href => h.navigated.push(href),

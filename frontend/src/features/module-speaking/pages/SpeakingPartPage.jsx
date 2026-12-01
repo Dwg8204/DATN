@@ -1,3 +1,4 @@
+import { useAttemptPresentation } from '../../../context/AttemptPresentation';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -26,6 +27,7 @@ const TITLES = {
 const QUESTION_QUERY_SCHEMA = { question: queryParam.positiveInt(1) };
 
 export default function SpeakingPartPage({ partNumber }) {
+  const { afterSubmitPath, submitLabel, submitMessage } = useAttemptPresentation();
   const ui = useUiTranslation();
   const navigate = useNavigate();
   const { showError } = useToast();
@@ -156,7 +158,7 @@ export default function SpeakingPartPage({ partNumber }) {
       const result = await submit();
       if (result) {
         approveNavigation();
-        navigate(result.sessionId ? '/full-test/session/'+result.sessionId : `/speaking/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`);
+        navigate(afterSubmitPath ?? `/speaking/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`);
       }
     } catch { /* Shared provider displays a consistent API error. */ }
   };
@@ -197,8 +199,8 @@ export default function SpeakingPartPage({ partNumber }) {
       onQuestionClick={key => setCurrentIndex(Math.max(0, questions.findIndex(question => question.key === key)))}
       onPrevClick={() => setCurrentIndex(index => Math.max(0, index - 1))}
       onNextClick={() => setCurrentIndex(index => Math.min(questions.length - 1, index + 1))}
-      onSubmitClick={primaryAction} submitLabel={isFull && partNumber < 4 ? ui("Next Part") : ui("Submit")}
+      onSubmitClick={primaryAction} submitLabel={isFull && partNumber < 4 ? ui("Next Part") : (submitLabel ?? ui("Submit"))}
       hasPrev={currentIndex > 0} hasNext={currentIndex < questions.length - 1} />
-    <SubmitModal isOpen={showSubmit} onBack={() => setShowSubmit(false)} onNext={confirmSubmit} />
+    <SubmitModal title={submitLabel} confirmLabel={submitLabel} message={submitMessage} isOpen={showSubmit} onBack={() => setShowSubmit(false)} onNext={confirmSubmit} />
   </div>;
 }

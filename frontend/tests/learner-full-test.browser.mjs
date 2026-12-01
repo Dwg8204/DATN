@@ -113,7 +113,7 @@ try {
       if (p === "test-attempts/aid" || p === "practice-attempts/aid") {
         data = {
           attemptId: "aid",
-          fullTestSessionId: "sid",
+          fullTest: {sessionId:"sid", order, position:1, completed:[], isFinal:false, purpose},
           status: "IN_PROGRESS",
           component: order[0],
           purpose,
@@ -154,12 +154,12 @@ try {
           { waitUntil: "domcontentloaded" },
         );
         const custom = page.getByRole("button", {
-          name: new RegExp(strings.custom),
+          name: new RegExp(strings.createRandom),
         });
         await custom.waitFor();
         await button(strings.view).waitFor();
         assert.ok(
-          (await custom.boundingBox()).y <
+          (await custom.boundingBox()).y <=
             (await button(strings.view).boundingBox()).y,
         );
         if (source === "PRESET") {
@@ -201,7 +201,14 @@ try {
           .waitFor();
         assert.equal(payload.source, source);
         assert.equal(payload.purpose, purpose);
-        assert.equal(new URL(page.url()).searchParams.get("attemptId"), "aid");
+        const entryUrl = new URL(page.url());
+        assert.equal(entryUrl.searchParams.get("attemptId"), "aid");
+        assert.ok(!entryUrl.searchParams.has("section"));
+        entryUrl.searchParams.set("section","5");
+        entryUrl.searchParams.set("finalSection","true");
+        await page.goto(entryUrl.href);
+        await page.locator('li[aria-current="step"]').first().waitFor();
+        assert.match(await page.locator('li[aria-current="step"]').first().innerText(),/^1\s/);
         assert.equal(
           await page.evaluate(
             () => document.documentElement.scrollWidth > innerWidth,

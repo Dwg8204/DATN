@@ -17,21 +17,7 @@ export const listUrl = (p) =>
   "/full-test/" + (p === "EXAM" ? "tests" : "practice");
 export const sessionUrl = (id) => "/full-test/session/" + id;
 export function attemptUrl(session, skill, id) {
-  const pin = session.progress.components[skill];
-  const q = new URLSearchParams({
-    attemptId: id,
-    testId: pin.testId,
-    isFull: "true",
-    fullTest: session.sessionId,
-    sequence: session.progress.order.join(","),
-    completed: session.children.filter(c => c.status === "SUBMITTED").map(c => c.component).join(","),
-    section: String(session.progress.order.indexOf(skill) + 1),
-  });
-  if (
-    session.children.filter((child) => child.status === "SUBMITTED").length ===
-    4
-  )
-    q.set("finalSection", "true");
+  const q = new URLSearchParams({ attemptId: id });
   if (session.purpose === "PRACTICE") q.set("practice", "true");
   const saved = session.children.find((c) => c.id === id)?.currentQuestionKey;
   const part = /^p([1-4]):/.exec(saved)?.[1] ?? 1;

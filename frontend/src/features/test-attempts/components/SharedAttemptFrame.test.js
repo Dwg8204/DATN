@@ -61,6 +61,7 @@ test('expired attempt pauses after bounded failures and resumes on reconnection'
   const toast = { showError: error => errors.push(error) };
   const jsx = (type, props) => ({ type, props });
   const mocks = {
+    '../../full-test/attempt/FullTestAttemptProvider': {useFullTestPresentation: () => null},
     react: hooks,
     'react-router-dom': { useNavigate: () => destination => destinations.push(destination) },
     '../../../components/layout/TestLayout.jsx': { default: () => null },

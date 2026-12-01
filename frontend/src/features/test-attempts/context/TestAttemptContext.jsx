@@ -247,16 +247,21 @@ function TestAttemptSession({ attemptId, expectedComponent, children }) {
     scheduleSave();
   }, [adoptRemote, markSubmitted, scheduleSave]);
 
+  // A repeated submit returns the original receipt while the section result is locked.
+  const readSubmission = useCallback(() => attemptRef.current?.fullTest
+    ? testAttemptsApi.submit(attemptId, {expectedRevision:revisionRef.current})
+    : testAttemptsApi.result(attemptId), [attemptId]);
+
   const reconcileSubmission = useCallback(() => {
     if (reconciliationRef.current) return reconciliationRef.current;
     const generation = generationRef.current;
     const check = (async () => {
       const remote = await testAttemptsApi.get(attemptId);
       if (!isCurrent(generation)) return null;
-      if (submissionRef.current === 'submitted') return attempt?.fullTestSessionId ? {sessionId:attempt.fullTestSessionId} : testAttemptsApi.result(attemptId);
+      if (submissionRef.current === 'submitted') return readSubmission();
       if (remote.status === 'SUBMITTED') {
         markSubmitted(remote);
-        return attempt?.fullTestSessionId ? {sessionId:attempt.fullTestSessionId} : testAttemptsApi.result(attemptId);
+        return remote.fullTest ? testAttemptsApi.submit(attemptId, {expectedRevision:remote.revision}) : testAttemptsApi.result(attemptId);
       }
       if (remote.canAnswer && !timeExpiredRef.current) {
         if (hasEntries(changedAnswers(remote.answers ?? {}, answersRef.current)) ||
@@ -276,12 +281,12 @@ function TestAttemptSession({ attemptId, expectedComponent, children }) {
       if (reconciliationRef.current === check) reconciliationRef.current = null;
     });
     return check;
-  }, [adoptRemote, attempt?.fullTestSessionId, attemptId, isCurrent, markSubmitted, notifySaveFailure, updateSubmission]);
+  }, [adoptRemote, attemptId, isCurrent, markSubmitted, notifySaveFailure, readSubmission, updateSubmission]);
 
   const submit = useCallback(async ({ expired = false } = {}) => {
     if (!attemptId || submissionRef.current === 'submitting' || (conflictRemoteRef.current && !expired)) return null;
     const generation = generationRef.current;
-    if (submissionRef.current === 'submitted') return attempt?.fullTestSessionId ? {sessionId:attempt.fullTestSessionId} : testAttemptsApi.result(attemptId);
+    if (submissionRef.current === 'submitted') return readSubmission();
     if (submissionRef.current === 'verifying' || (expired && conflictRemoteRef.current)) {
       const result = await reconcileSubmission();
       if (!isCurrent(generation) || result || (submissionRef.current === 'verifying' && !expired)) return result;
@@ -304,7 +309,7 @@ function TestAttemptSession({ attemptId, expectedComponent, children }) {
         navigationDirtyRef.current = false;
       }
       if (!isCurrent(generation)) return null;
-      if (submissionRef.current === 'submitted') return attempt?.fullTestSessionId ? {sessionId:attempt.fullTestSessionId} : testAttemptsApi.result(attemptId);
+      if (submissionRef.current === 'submitted') return readSubmission();
       requestSent = true;
       const result = await testAttemptsApi.submit(attemptId, { expectedRevision: revisionRef.current });
       if (!isCurrent(generation)) return null;
@@ -326,7 +331,7 @@ function TestAttemptSession({ attemptId, expectedComponent, children }) {
     } finally {
       if (isCurrent(generation) && submissionRef.current === 'submitting') updateSubmission('idle');
     }
-  }, [attempt?.fullTestSessionId, attemptId, clearTimers, flush, isCurrent, markSubmitted, reconcileSubmission, showError, updateSubmission]);
+  }, [attemptId, clearTimers, flush, isCurrent, markSubmitted, readSubmission, reconcileSubmission, showError, updateSubmission]);
 
   const value = useMemo(() => ({
     attemptId, attempt, paper: attempt?.paper, answers, loading, loadError, saveStatus,

@@ -1,3 +1,4 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useMemo } from 'react';
@@ -202,9 +203,9 @@ export default function ListeningResultPage() {
           <button
             className={`${styles.tryAgainBtn} ${styles.detailBtn || ''}`}
             style={{ backgroundColor: '#da1e21', borderColor: '#da1e21' }}
-            onClick={() => navigate(`/listening/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${searchParams.has('fullTest') ? '&fullTest=' + encodeURIComponent(searchParams.get('fullTest')) : ''}`)}
+            onClick={() => navigate(`/listening/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`)}
           >{ui("View detail result")}</button>
-          <ResultBackButton to={isPractice ? '/listening/practice' : '/listening/tests'} />
+          <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/listening/practice' : '/listening/tests')} />
         </div>
       </div>
     </div>

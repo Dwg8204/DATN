@@ -1,3 +1,4 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import { useTranslation } from 'react-i18next';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
@@ -73,8 +74,8 @@ export default function SpeakingAttemptResultPage() {
       </section>
     </div>
     <div className={styles.actionRow}>
-      <ResultBackButton to={isPractice ? '/speaking/practice' : '/speaking/tests'} />
-      <button className={styles.tryAgainBtn} onClick={() => navigate(`/speaking/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}${params.has('fullTest') ? '&fullTest=' + encodeURIComponent(params.get('fullTest')) : ''}`)}>{ui("View detail result")}</button>
+      <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/speaking/practice' : '/speaking/tests')} />
+      <button className={styles.tryAgainBtn} onClick={() => navigate(`/speaking/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}`)}>{ui("View detail result")}</button>
     </div>
   </div></div>;
 }

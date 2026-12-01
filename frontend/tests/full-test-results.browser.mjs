@@ -47,7 +47,7 @@ try {
     await page.getByRole('heading', { name: 'Stage Five' }).waitFor();
     await page.getByText('B2', { exact: true }).waitFor();
     assert.equal(await page.locator('article').count(), 5);
-    assert.ok((await page.locator('article a').first().getAttribute('href')).includes('fullTest=' + id));
+    assert.ok((await page.locator('article a').first().getAttribute('href')).includes('attemptId='));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: join(tmpdir(), 'aptis-stage5-' + width + '.png') });
     await page.close();

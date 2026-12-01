@@ -108,8 +108,6 @@ export default function FullTestResults() {
             sections[key][0] +
             '/result?attemptId=' +
             row.attemptId +
-            '&fullTest=' +
-            id +
             (purpose === 'PRACTICE' ? '&practice=true' : '');
           return (
             <article key={key}>

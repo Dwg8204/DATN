@@ -1,3 +1,4 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -71,12 +72,12 @@ export default function WritingResultPage() {
         <div className={styles.actions}>
           <button
             onClick={() =>
-              navigate(`/writing/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}${params.has('fullTest') ? '&fullTest=' + encodeURIComponent(params.get('fullTest')) : ''}`)
+              navigate(`/writing/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}`)
             }
           >
             {t('writingAi.detail')}
           </button>
-          <ResultBackButton to={isPractice ? '/writing/practice' : '/writing/tests'} />
+          <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/writing/practice' : '/writing/tests')} />
         </div>
       </main>
     </div>

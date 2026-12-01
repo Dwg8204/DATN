@@ -1,3 +1,4 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import SkillResultLayout from '../../test-attempts/components/SkillResultLayout';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
@@ -35,7 +36,7 @@ export default function ReadingAttemptResultPage() {
   if (!view) return <AttemptPageState error={ui("This Reading result is not available.")}  backHref={isPractice ? '/reading/practice' : '/reading/tests'} />;
   const duration = data.startedAt && data.submittedAt ? formatDuration(data.startedAt, data.submittedAt) : '--:--:--';
   const [feedbackTitle, feedbackText] = readingFeedback(view.percentage);
-  const detailHref = `/reading/detail-result?attemptId=${encodeURIComponent(attemptId)}${isPractice ? '&practice=true' : ''}${params.has('fullTest') ? '&fullTest=' + encodeURIComponent(params.get('fullTest')) : ''}`;
+  const detailHref = `/reading/detail-result?attemptId=${encodeURIComponent(attemptId)}${isPractice ? '&practice=true' : ''}`;
   const assistance = data.result.assistance?.revealedKeys?.length ?? 0;
   const isFullResult = data.scope === 'FULL_SKILL'
     || (!data.scope && [1, 2, 3, 4].every(number => view.parts.some(part => part.partNumber === number)));
@@ -78,6 +79,6 @@ export default function ReadingAttemptResultPage() {
         <div className={styles.statName}>{ ui("Part") + ' ' }{part.partNumber}</div><strong>{part.score}/{part.maxScore}</strong></div>)}
     </div></section>
     <div className={styles.actionRow}><button className={styles.tryAgainBtn} onClick={() => navigate(detailHref)}>{ui("View detail result")}</button>
-      <ResultBackButton to={isPractice ? '/reading/practice' : '/reading/tests'} /></div>
+      <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/reading/practice' : '/reading/tests')} /></div>
   </SkillResultLayout>;
 }

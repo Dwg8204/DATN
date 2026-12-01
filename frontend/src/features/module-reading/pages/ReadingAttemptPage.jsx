@@ -1,3 +1,4 @@
+import { useAttemptPresentation } from '../../../context/AttemptPresentation';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -50,6 +51,7 @@ function findPaperPart(paper, number) {
 }
 
 export default function ReadingAttemptPage() {
+  const { afterSubmitPath, submitLabel, submitMessage } = useAttemptPresentation();
   const ui = useUiTranslation();
   const { part = 'part1' } = useParams();
   const number = Number(part.replace('part', ''));
@@ -110,7 +112,7 @@ export default function ReadingAttemptPage() {
     setShowSubmit(false);
     try {
       const result = await submit();
-      if (result) { approveNavigation(); navigate(result.sessionId ? '/full-test/session/'+result.sessionId : `/reading/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
+      if (result) { approveNavigation(); navigate(afterSubmitPath ?? `/reading/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
     } catch { /* Provider displays the API error. */ }
   };
   const revealItems = number === 1 ? current.questions.map(item => ({ ...item, options: item.options }))
@@ -147,7 +149,7 @@ export default function ReadingAttemptPage() {
     answeredIds={answeredIds} currentPageQuestionIds={questionIds}
     onPrevClick={() => number > 1 && navigate(`/reading/test/part${number - 1}?${searchParams.toString()}`)}
     onNextClick={() => number < 4 && navigate(`/reading/test/part${number + 1}?${searchParams.toString()}`)}
-    onSubmitClick={primary} submitLabel={isFull && number < 4 ? ui("Next Part") : ui("Submit")} hasPrev={isFull && number > 1} hasNext={isFull && number < 4} />
-  <SubmitModal isOpen={showSubmit} onBack={() => setShowSubmit(false)} onNext={finish} />
+    onSubmitClick={primary} submitLabel={isFull && number < 4 ? ui("Next Part") : (submitLabel ?? ui("Submit"))} hasPrev={isFull && number > 1} hasNext={isFull && number < 4} />
+  <SubmitModal title={submitLabel} confirmLabel={submitLabel} message={submitMessage} isOpen={showSubmit} onBack={() => setShowSubmit(false)} onNext={finish} />
   </div>;
 }

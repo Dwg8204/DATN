@@ -16,16 +16,12 @@ function formatRemainingTime(totalSeconds) {
 }
 
 export default function TestHeader({ testTakerId = 'Test taker ID', timeRemaining, controlledTimer = false,
-  onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
+  progressSlot, onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
   const ui = useUiTranslation();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const location = useLocation();
-  const params = exitMessage ? new URLSearchParams(location.search) : null;
-  const section = Number(params?.get('section') || 1);
-  const sequence = exitMessage && params.get('sequence')?.split(',');
-  const completed = new Set(params?.get('completed')?.split(','));
   const [showExitModal, setShowExitModal] = useState(false);
   const [exiting, setExiting] = useState(false);
   const isReadingTest = location.pathname.startsWith('/reading/test/');
@@ -82,7 +78,7 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
   };
 
   return (
-    <header className={styles.testHeader}>
+    <><header className={styles.testHeader}>
       <div className={styles.inner}>
         <div className={styles.leftSide}>
           <button className={styles.logoBtn} onClick={handleExitClick} title={t('test.exit')} disabled={finalizingExpired}>
@@ -93,13 +89,7 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
             />
           </button>
           <div className={styles.testTakerInfo}>
-            <span className={styles.testTakerLabel}>{ui(testTakerId)}{exitMessage && ' · '+section+'/5'}</span>
-            {sequence && <ol className={styles.sectionSteps}>
-              {sequence.map((skill, index) => <li key={skill} aria-current={index + 1 === section ? 'step' : undefined}
-                title={t('fullTestAdmin.' + skill)} aria-label={t('fullTestAdmin.' + skill)}>
-                {completed.has(skill) ? '✓' : index + 1}
-              </li>)}
-            </ol>}
+            <span className={styles.testTakerLabel}>{ui(testTakerId)}</span>
             {exitMessage && showTimer && <span className={styles.srOnly} role="status">
               {['05:00', '01:00', '00:00'].includes(displayedTime) ? t('test.timeRemaining') + ' ' + displayedTime : ''}
             </span>}
@@ -147,6 +137,6 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
           </div>
         </div>
       )}
-    </header>
+    </header>{progressSlot}</>
   );
 }

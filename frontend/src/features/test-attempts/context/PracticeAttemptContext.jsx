@@ -79,14 +79,14 @@ function PracticeAttemptSession({ attemptId, expectedComponent, children }) {
         revealedKeys: Object.keys(revealedAnswers),
       });
       if (mountedRef.current) setAttempt(current => ({ ...current, ...result, canAnswer: false }));
-      return attempt?.fullTestSessionId ? {...result,sessionId:attempt.fullTestSessionId} : result;
+      return result;
     } catch (error) {
       showError(normalizeApiError(error, ui("Unable to complete this practice.")).message);
       throw error;
     } finally {
       if (mountedRef.current) setSubmitting(false);
     }
-  }, [answers, attempt?.fullTestSessionId, attemptId, revealedAnswers, showError, submitting]);
+  }, [answers, attemptId, revealedAnswers, showError, submitting]);
 
   const abandon = useCallback(async () => {
     if (!attemptId || attempt?.status !== 'IN_PROGRESS') return { status: attempt?.status };

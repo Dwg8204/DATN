@@ -1,3 +1,4 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useMemo } from 'react';
@@ -79,8 +80,8 @@ export default function GrammarVocabResultPage() {
         {view.groups.map(group => <div className={styles.statisticItem} key={group.label}><ScoreRing percentage={group.percentage} size="small"><span>{group.correct}/{group.total}</span></ScoreRing><div>{ui(group.label)}</div></div>)}
       </div></section>
       <div className={styles.actions}>
-        <button className={styles.primaryButton} onClick={() => navigate(`/grammar-vocab/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${searchParams.has('fullTest') ? '&fullTest=' + encodeURIComponent(searchParams.get('fullTest')) : ''}`)}>{ui("View detail result")}</button>
-        <ResultBackButton to={isPractice ? '/grammar-vocab/practice' : '/grammar-vocab/tests'} />
+        <button className={styles.primaryButton} onClick={() => navigate(`/grammar-vocab/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`)}>{ui("View detail result")}</button>
+        <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/grammar-vocab/practice' : '/grammar-vocab/tests')} />
       </div>
     </div></div>
   );
