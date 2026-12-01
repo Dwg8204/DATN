@@ -93,6 +93,7 @@ test(
             'SPEAKING',
           ].map((skill) => ({
             skill,
+            scoreOutOf50: skill === 'GRAMMAR_VOCAB' ? 0 : null,
             assessmentComplete: complete || skill === 'GRAMMAR_VOCAB',
             status: complete ? 'ESTIMATE' : 'NONE',
             band: complete ? 'B1' : null,
@@ -148,12 +149,12 @@ test(
         waitUntil: 'domcontentloaded',
       });
       const card = page.getByRole('heading', {
-        name: 'Initial ability assessment',
+        name: 'Ability assessment',
       });
       await card.waitFor();
       assert.equal(await card.locator('..').getByRole('listitem').count(), 5);
-      await page.getByText('Assessment completed · Band unavailable').waitFor();
-      assert.equal(await page.getByRole('button', {name:'Assess Grammar & Vocabulary', exact:true}).count(),0);
+      await card.locator('..').getByText('0/50', {exact:true}).waitFor();
+      assert.equal(await card.locator('..').getByRole('listitem').filter({hasText:'Grammar'}).getByRole('button').count(),0);
       await page.goto(origin + '/profile', { waitUntil: 'domcontentloaded' });
       await page.getByLabel('Target band').waitFor();
       await page.waitForFunction(
@@ -170,7 +171,7 @@ test(
       await page.goto(origin + '/profile/dashboard', {
         waitUntil: 'domcontentloaded',
       });
-      await page.getByRole('button', { name: 'Assess Reading' }).click();
+      await card.locator('..').getByRole('listitem').filter({hasText:'Reading'}).getByRole('button', { name: 'Assess', exact:true }).click();
       await page.waitForURL(
         '**/reading/introduction?testId=reading-placement&mode=full',
       );
@@ -181,9 +182,10 @@ test(
         waitUntil: 'domcontentloaded',
       });
       await page
-        .getByRole('heading', { name: 'Initial ability assessment' })
-        .waitFor({ state: 'hidden' });
-      assert.equal(await card.count(), 0);
+        .getByRole('heading', { name: 'Ability assessment' })
+        .waitFor();
+      await card.locator('..').getByText('B1', {exact:true}).first().waitFor();
+      assert.equal(await card.locator('..').getByRole('button').count(), 0);
       assert.deepEqual(errors, []);
     } finally {
       await context.close();

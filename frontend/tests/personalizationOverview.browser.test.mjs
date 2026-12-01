@@ -99,6 +99,8 @@ test(
           recentReports: [],
           needsSync: needed,
         };
+      if (path.endsWith('/history'))
+        json = { data: [{ attemptId: path, title: 'Recent attempt', submittedAt: '2026-10-22T08:00:00Z' }] };
       if (path.includes('dashboard'))
         json = {
           totalTests: 0,
@@ -127,6 +129,18 @@ test(
         waitUntil: 'domcontentloaded',
       });
       await page.getByText('Your progress is ready.').waitFor();
+      assert.equal(await page.getByRole('link', { name: 'Recent activity' }).getAttribute('href'), '/profile/history');
+      await page.getByText('Recent attempt', { exact: true }).first().waitFor();
+      const assessment = page.getByRole('heading', { name: 'Ability assessment', exact: true });
+      const feedback = page.getByRole('heading', { name: 'Personal feedback', exact: true });
+      await assessment.waitFor();
+      const scores = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Scores by skill' }) });
+      assert.equal(await scores.getByText('N/A', { exact: true }).count(), 5);
+      assert.ok((await feedback.boundingBox()).y > (await assessment.boundingBox()).y);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const left = await assessment.boundingBox(), right = await feedback.boundingBox();
+      assert.ok(right.x > left.x && Math.abs(left.y - right.y) < 3);
+      await page.setViewportSize({ width: 390, height: 900 });
       assert.deepEqual(calls, ['/me/personalization/overview']);
       needed = true;
       let releaseSync;

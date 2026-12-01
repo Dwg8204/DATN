@@ -61,6 +61,13 @@ function streak(rows: DashboardAttemptRow[], now: Date, timezone: string): numbe
 }
 
 export function buildStudentDashboard(rows: DashboardAttemptRow[], query: StudentDashboardQueryDto, now = new Date(), timezone = 'Asia/Ho_Chi_Minh', abilityProfile?: AbilityProfile) {
+  // Rows are ordered by submission time, oldest first.
+  const skillScores: Record<string, number | null> = Object.fromEntries(Object.keys(SKILLS).map(key => [key, null]));
+  for (const row of rows) {
+    if (row.fullTestId) continue;
+    const percentage = validPercentage(row, 'full');
+    skillScores[row.component] = percentage === null ? null : percentage / 2;
+  }
   const skillCounts: Record<string, number> = { all: rows.length, listening: 0, reading: 0, writing: 0, speaking: 0, grammar: 0 };
   const partCounts: Record<string, number> = { full: 0, part1: 0, part2: 0, part3: 0, part4: 0 };
   for (const row of rows) {
@@ -97,7 +104,7 @@ export function buildStudentDashboard(rows: DashboardAttemptRow[], query: Studen
       ...Object.fromEntries(Object.entries(values).map(([skill, scores]) => [skill, roundedAverage(scores)])) }));
 
   return {
-    abilityProfile: profile, totalTests: rows.length, averageScore: roundedAverage(realScores), averageBand: avgBand,
+    skillScores, abilityProfile: profile, totalTests: rows.length, averageScore: roundedAverage(realScores), averageBand: avgBand,
     streak: streak(rows, now, timezone), bestSkill, weakSkill,
     skillCounts, partCounts, scoreOverTime, skillDistribution: distribution,
     excludedSimulatedScores: rows.filter(row => row.result?.method === 'SIMULATED').length,
@@ -119,7 +126,17 @@ export class StudentDashboardService {
       const levels=['A1','A2','B1','B2','C'];
       const trend=sessions.filter(s=>s.status==='SUBMITTED' && s.cefr && levels.includes(s.cefr))
         .map(s=>({date:s.date,fullTest:levels.indexOf(s.cefr!)+1}));
-      return {...buildStudentDashboard(await this.repository.dashboardAttempts(actor.id), query, now, timezone, profile),fullTests:{started:sessions.length,completed:sessions.filter(s=>s.status==='SUBMITTED').length,latest:trend.length?levels[trend[trend.length-1].fullTest-1]:null,trend}};
+      const summary = buildStudentDashboard(await this.repository.dashboardAttempts(actor.id), query, now, timezone, profile);
+      const [latest] = await this.repository.dataSource.manager.query<{components: {component: string; scaleScore: number | null}[] | null}[]>(
+        `SELECT result->'components' AS components FROM test_attempts
+         WHERE student_id=$1 AND component='FULL_TEST' AND purpose='EXAM' AND status='SUBMITTED'
+         ORDER BY submitted_at DESC NULLS LAST, id DESC LIMIT 1`, [actor.id]);
+      if (latest) {
+        for (const key of Object.keys(SKILLS)) {
+          summary.skillScores[key] = latest.components?.find(row => row.component === key)?.scaleScore ?? null;
+        }
+      }
+      return {...summary,fullTests:{started:sessions.length,completed:sessions.filter(s=>s.status==='SUBMITTED').length,latest:trend.length?levels[trend[trend.length-1].fullTest-1]:null,trend}};
     };
     // A post-submit/grade revision gets a new key even before TTL expiry. Old in-flight
     // reads cannot populate the new revision. Day/timezone also affect streak and charts.

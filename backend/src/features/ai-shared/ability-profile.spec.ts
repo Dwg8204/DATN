@@ -152,6 +152,7 @@ it("recognizes scored full grammar placement without inventing a CEFR band", () 
   });
   expect(profile([grammar]).bySkill[0]).toMatchObject({
     assessmentComplete: true,
+    scoreOutOf50: 0,
     band: null,
     status: "NONE",
   });

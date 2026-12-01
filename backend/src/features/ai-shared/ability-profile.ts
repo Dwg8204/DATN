@@ -55,24 +55,14 @@ export function buildAbilityProfile(
       }))
       .filter((r) => CEFR_LEVELS[r.band ?? ""])
       .slice(0, 3);
+    const scored = real.find(r => r.component === skill && r.scope === "FULL_SKILL" &&
+      (skill !== "GRAMMAR_VOCAB" || r.result?.method === "OBJECTIVE") &&
+      r.score != null && r.max_score != null && Number(r.max_score) > 0 &&
+      Number.isFinite(Number(r.max_score)) && Number(r.score) >= 0 && Number(r.score) <= Number(r.max_score));
     return {
       skill,
-      assessmentComplete:
-        full.length > 0 ||
-        (skill === "GRAMMAR_VOCAB" &&
-          real.some(
-            (r) =>
-              r.component === skill &&
-              r.scope === "FULL_SKILL" &&
-              r.result?.method === "OBJECTIVE" &&
-              r.score != null &&
-              r.max_score != null &&
-              Number.isFinite(Number(r.score)) &&
-              Number.isFinite(Number(r.max_score)) &&
-              Number(r.max_score) > 0 &&
-              Number(r.score) >= 0 &&
-              Number(r.score) <= Number(r.max_score),
-          )),
+      ...(scored && { scoreOutOf50: 50 * Number(scored.score) / Number(scored.max_score) }),
+      assessmentComplete: full.length > 0 || (skill === "GRAMMAR_VOCAB" && Boolean(scored)),
       band: full.length
         ? CEFR_LABELS[
             Math.round(average(full.map((r) => CEFR_LEVELS[r.band!]))!)

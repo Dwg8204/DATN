@@ -2,11 +2,14 @@ import SkillIcon from '../../components/common/SkillIcon';
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import Modal from "../../components/common/Modal";
+import { Headphones, Mic } from 'lucide-react';
+import TestHeader from '../../components/layout/TestHeader';
+import { IntroductionActions } from '../../pages/IntroductionPage';
+import styles from './Confirmation.module.css';
 import PageLoader from "../../components/common/PageLoader";
 import { normalizeApiError } from "../../services/apiError";
 import { totalMinutes, attemptUrl, post, sessionUrl, useLabels, useResource } from "./model";
-import styles from "./FullTest.module.css";
+
 
 export default function Confirmation({ purpose, selection, close }) {
   const { label, skill } = useLabels(),
@@ -25,11 +28,20 @@ export default function Confirmation({ purpose, selection, close }) {
     [checking, setChecking] = useState(false),
     [error, setError] = useState(""),
     [invalid, setInvalid] = useState([]);
+  const dialog = useRef(null);
+  const heading = useRef(null);
+  const [devices, setDevices] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const config = useResource("settings");
   useEffect(() => {
     alive.current = true;
+    const previous = document.activeElement;
+    const element = dialog.current;
+    element.showModal();
     return () => {
       alive.current = false;
+      element.close();
+      previous?.focus();
       stream.current?.getTracks().forEach((t) => t.stop());
       audio.current?.close().catch(() => {});
     };
@@ -44,6 +56,8 @@ export default function Confirmation({ purpose, selection, close }) {
       gain.gain.value = 0.08;
       oscillator.connect(gain);
       gain.connect(ctx.destination);
+      setPlaying(true);
+      oscillator.onended = () => { if (alive.current) setPlaying(false); };
       oscillator.start();
       oscillator.stop(ctx.currentTime + 0.4);
       setSoundPlayed(true);
@@ -57,7 +71,10 @@ export default function Confirmation({ purpose, selection, close }) {
     try {
       const input = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = input;
-      if (!alive.current) return;
+      if (!alive.current) {
+        input.getTracks().forEach(track => track.stop());
+        return;
+      }
       const ctx = audio.current ?? new AudioContext();
       audio.current = ctx;
       await ctx.resume();
@@ -128,82 +145,62 @@ export default function Confirmation({ purpose, selection, close }) {
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (devices) {
+      dialog.current.scrollTop = 0;
+      heading.current?.focus();
+    }
+  }, [devices]);
+
+  const ready = config.data && heard && (purpose !== 'EXAM' || mic)
+    && (!config.data.speaking || consent) && invalid.length === 0;
+
   return (
-    <Modal
-      footer={<><button onClick={close} disabled={busy}>{label("cancel")}</button>        <button
-          className={styles.primary}
-          disabled={
-            busy ||
-            !config.data ||
-            !heard ||
-            (purpose === "EXAM" && !mic) ||
-            (config.data.speaking && !consent) ||
-            invalid.length > 0
-          }
-          onClick={start}
-        >
-          {label("start")}
-        </button></>}
-      title={label("confirm")}
-      onClose={() => {
-        if (!busy) close();
-      }}
-    >
-      <div className={styles.dialog}>
-        <p>
-          {label(selection.source)} · {label("meta",{minutes:totalMinutes(selection.components)})}
-        </p>
-        <div className={styles.chips}>
-          {selection.components.map((c) => (
-            <details key={c.component} data-invalid={invalid.includes(c.component)}>
-              <summary><SkillIcon component={c.component}/><strong>
-                  {skill(c.component)} · {c.durationMinutes} {label("min")}
-                </strong></summary>
-                <small>{c.title}</small>
-                {invalid.includes(c.component) && (
-                  <span role="alert">{label("stale")}</span>
-                )}
-            </details>
-          ))}
-        </div>
-        <p>{label(purpose === "EXAM" ? "examRules" : "practiceRules")}</p>
-        <div className={styles.actions}>
-          <button onClick={listen}>{label("speaker")}</button>
-          {soundPlayed && (
-            <label>
-              <input
-                type="checkbox"
-                checked={heard}
-                onChange={(e) => setHeard(e.target.checked)}
-              />
-              {label("heard")}
-            </label>
-          )}
-          <button disabled={checking} onClick={checkMic}>
-            {label(mic ? "micOk" : "mic")}
-          </button>
-        </div>
-        {(checking || mic) && (
-          <meter aria-label={label("mic")} min="0" max="128" value={level} />
-        )}
-        {(!heard || (purpose==="EXAM" && !mic) || (config.data?.speaking && !consent)) && <small>{[!heard&&label("heard"),purpose==="EXAM"&&!mic&&label("mic"),config.data?.speaking&&!consent&&label("consent")].filter(Boolean).join(" · ")}</small>}
-        {config.data && (!config.data.speaking || !config.data.writing) && (
-          <p>{label("aiOff")}</p>
-        )}
-        {config.data?.speaking && (
-          <label>
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            {label("consent")}
-          </label>
-        )}
+    <dialog ref={dialog} aria-label={label(devices ? 'devices' : 'confirm')} className={styles.screen}
+      onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+      <TestHeader testTakerId="" showTimer={false} onExit={busy ? () => {} : close} />
+      <main className={styles.main}>
+        {!devices ? <div className={styles.overview}>
+          <section className={styles.card}>
+            <h1>{label('sectionOrder')}</h1>
+            <ol className={styles.order}>{selection.components.map((part, index) =>
+              <li key={part.component}>
+                <span className={styles.number}>{String(index + 1).padStart(2, '0')}</span>
+                <SkillIcon component={part.component} size={24} />
+                <details><summary>{skill(part.component)}</summary><small>{part.title}</small></details>
+                <strong>{part.durationMinutes} {label('min')}</strong>
+              </li>)}</ol>
+          </section>
+          <aside className={styles.summary}>
+            <p>{label(selection.source)}</p>
+            <strong className={styles.duration}>{totalMinutes(selection.components)} {label('min')}</strong>
+            <h2>{label('rules')}</h2><p>{label(purpose === 'EXAM' ? 'examRules' : 'practiceRules')}</p>
+          </aside>
+        </div> : <>
+          <h1 ref={heading} tabIndex={-1}>{label('devices')}</h1>
+          <div className={styles.devices}>
+            <section className={styles.card}><Headphones aria-hidden="true" /><h2>{label('outputDevice')}</h2>
+              <div className={styles.wave} data-playing={playing} aria-hidden="true">
+                {Array.from({length: 30}, (_, i) => <i key={i} style={{'--height': (10 + 75 * Math.abs(Math.sin(i * 1.2))) + '%', animationDelay: (-0.08 * i) + 's'}} />)}
+              </div>
+              <button onClick={listen} disabled={playing || busy}>{label('speaker')}</button>
+              {soundPlayed && <label><input type="checkbox" checked={heard} onChange={e => setHeard(e.target.checked)} />{label('heard')}</label>}
+            </section>
+            <section className={styles.card}><Mic aria-hidden="true" /><h2>{label('inputDevice')}</h2>
+              <meter className={styles.meter} aria-label={label('mic')} min="0" max="128" value={checking ? level : 0} />
+              <button onClick={checkMic} disabled={checking || busy}>{label(mic ? 'micOk' : 'mic')}</button>
+            </section>
+          </div>
+          {config.data?.speaking && <label className={styles.consent}><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />{label('consent')}</label>}
+          {config.data && (!config.data.speaking || !config.data.writing) && <p>{label('aiOff')}</p>}
+        </>}
+        {invalid.length > 0 && <p role="alert">{invalid.map(skill).join(', ')} · {label('stale')}</p>}
         {(error || config.error) && <p role="alert">{error || config.error}</p>}
         {busy && <PageLoader />}
-
-      </div>
-    </Modal>
+        <IntroductionActions onAction={devices ? start : () => setDevices(true)} disabled={busy || (devices && !ready)}>
+          {label(devices ? 'start' : 'continue')}
+        </IntroductionActions>
+      </main>
+    </dialog>
   );
 }

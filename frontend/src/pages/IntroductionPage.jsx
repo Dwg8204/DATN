@@ -78,6 +78,15 @@ const readingModeConfigs = {
   }
 };
 
+export function IntroductionActions({ note, onAction, disabled, children }) {
+  return <footer className={styles.actionBlock}>
+    {note && <span className={styles.warning}>{note}</span>}
+    <button className={styles.startBtn} onClick={onAction} disabled={disabled}>
+      <span className={styles.startBtnText}>{children}</span>
+    </button>
+  </footer>;
+}
+
 export default function IntroductionPage({
   title,
   time,
@@ -198,12 +207,9 @@ export default function IntroductionPage({
         </div>
 
         {/* Action */}
-        <div className={styles.actionBlock}>
-          <span className={styles.warning}>{warningText}</span>
-          <button className={styles.startBtn} onClick={handleStartTest} disabled={isStarting}>
-            <span className={styles.startBtnText}>{isStarting ? ui("Starting...") : startButtonText}</span>
-          </button>
-        </div>
+        <IntroductionActions note={warningText} onAction={handleStartTest} disabled={isStarting}>
+          {isStarting ? ui("Starting...") : startButtonText}
+        </IntroductionActions>
       </div>
     </div>
   );

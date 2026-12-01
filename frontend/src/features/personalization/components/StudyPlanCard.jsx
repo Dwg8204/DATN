@@ -1,6 +1,5 @@
 import controls from '../../../components/common/LearningControls.module.css';
-import LearningSummary from '../../../components/common/LearningSummary.jsx';
-import { CalendarDays, CircleCheck, Circle } from 'lucide-react';
+import { ArrowRight, Check, Play } from 'lucide-react';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -82,15 +81,15 @@ export default function StudyPlanCard({ data, loadError = false }) {
     : item.available;
   const renderItem = (item) => (
     <li key={item.id} className={styles.task} data-complete={Boolean(item.completedAt)}>
-      {item.completedAt ? <CircleCheck className={ui.taskMark} size={20} aria-hidden="true" /> : <Circle className={ui.taskMark} size={20} aria-hidden="true" /> }
-      <span>
+      {item.completedAt ? <Check className={ui.taskMark} size={20} aria-hidden="true" /> : <Play className={ui.taskMark} size={20} aria-hidden="true" /> }
+      <button className={ui.taskTitle} disabled={busy || !canOpen(item)} onClick={() => open(item)}>
         {item.activityType === 'TOPIC_REVIEW' && `${item.topicName ?? ''} · `}
         {['TEST', 'TOPIC_REVIEW'].includes(item.activityType)
           ? `${item.title} · ${(item.component==='FULL_TEST'?[t('nav.fullTest'),item.durationMinutes && `${item.durationMinutes} ${t('fullTest.min')}`].filter(Boolean).join(' · '):t(`personalization.skills.${item.component}`))}${item.partNumber ? ` · Part ${item.partNumber}` : ''}`
           : t(`personalization.activities.${item.activityType}`, {
               count: item.questionCount ?? item.targetCount,
             })}
-      </span>
+      </button>
       {item.retrieval?.tier === 1 && item.retrieval.matchCount > 0 && (
         <span className={styles.muted} data-testid="retrieval-match">
           {t('personalization.retrieval.matches', { count: item.retrieval.matchCount })}
@@ -115,15 +114,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
       <span className={ui.taskCount}>
         {item.completedAt && <strong>{t('goal.completed')} · </strong>}{item.doneCount}/{item.targetCount}
       </span>
-      <button disabled={busy || !canOpen(item)} onClick={() => open(item)}>
-        {t(
-          !canOpen(item)
-            ? 'personalization.unavailable'
-            : item.completedAt
-              ? 'personalization.review'
-              : 'personalization.open',
-        )}
-      </button>
+
     </li>
   );
   const today =
@@ -147,8 +138,8 @@ export default function StudyPlanCard({ data, loadError = false }) {
       {data && !data.plan && <p>{t('personalization.noGoal')}</p>}
       {data?.plan && (
         <>
-          <div className={ui.todayLine}><time dateTime={data.today}>{data.today}</time>
-            {today.length > 0 && <span>{t('goal.completed')} · {completedToday}/{today.length}</span>}
+          <div className={ui.todayLine}><span>{t('dashboard.planWeek', {week: data.plan.weekIndex})}</span>
+            {today.length > 0 && <span>· {t('goal.completed')} {completedToday}/{today.length}</span>}
           </div>
           {today.length > 0 && <progress className={controls.meter} aria-label={t('personalization.today')} value={completedToday} max={today.length} />}
           {today.length ? (
@@ -157,9 +148,10 @@ export default function StudyPlanCard({ data, loadError = false }) {
             <p>{t('personalization.noTasks')}</p>
           )}
           <details>
-            <LearningSummary icon={CalendarDays}>
-              {t('personalization.weekPlan', { week: data.plan.weekIndex })}
-            </LearningSummary>
+            <summary>
+              {t('dashboard.viewWeek')}
+              <ArrowRight size={16} aria-hidden="true" />
+            </summary>
             {days.map((day) => (
               <section key={day}>
                 <h3>{day}</h3>

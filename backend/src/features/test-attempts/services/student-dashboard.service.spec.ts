@@ -33,6 +33,13 @@ describe('student dashboard summary', () => {
     expect(result.scoreOverTime[0]).not.toHaveProperty('speaking');
   });
 
+  it('uses the latest standalone exam for each skill and distinguishes zero from missing', () => {
+    const latest = row('LISTENING', '2026-10-02', 0, 40, 'OBJECTIVE');
+    const child = { ...latest, score: 40, fullTestId: 'abandoned-session' };
+    const result = buildStudentDashboard([...rows, latest, child], new StudentDashboardQueryDto(), now);
+    expect(result.skillScores).toEqual({ LISTENING: 0, READING: 30, SPEAKING: null, WRITING: null, GRAMMAR_VOCAB: null });
+  });
+
   it('applies chart filters without changing overall KPIs', () => {
     const query = Object.assign(new StudentDashboardQueryDto(), { skill: 'reading', part: 'part1', range: '7' });
     const result = buildStudentDashboard(rows, query, now);

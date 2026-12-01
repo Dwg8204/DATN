@@ -16,7 +16,7 @@ function formatRemainingTime(totalSeconds) {
 }
 
 export default function TestHeader({ testTakerId = 'Test taker ID', timeRemaining, controlledTimer = false,
-  progressSlot, onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
+  progressSlot, onExit, onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
   const ui = useUiTranslation();
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -53,6 +53,10 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
     : (timeRemaining || (remainingSeconds === null ? '' : formatRemainingTime(remainingSeconds)));
 
   const handleExitClick = () => {
+    if (onExit) {
+      onExit();
+      return;
+    }
     if (!confirmExit) {
       navigate('/');
       return;
