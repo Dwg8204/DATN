@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrowLeft, ArrowUp, ArrowDown, Edit3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Modal from '../../../components/common/Modal';
+import { ChevronDown } from 'lucide-react';
 import ImageField from '../shared-test-builder/ImageField';
 import { writingTestsApi } from '../writing/services/writingTestsApi';
 import styles from './FullTestManager.module.css';
 
-const paths = {
-  GRAMMAR_VOCAB: 'grammar',
-  READING: 'reading',
-  LISTENING: 'listening',
-  WRITING: 'writing',
-  SPEAKING: 'speaking',
-};
+import {paths, skillEditorUrl} from './fullTestEditorPaths';
+const normalizeTitle = (value) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').trim();
 const defaultOrder = Object.keys(paths);
 
 function editorModel(row, purpose) {
@@ -32,6 +30,13 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
   const label = (key) => t('fullTestAdmin.' + key);
   const [form, setForm] = useState(() => editorModel(row, purpose));
   const [preview, setPreview] = useState(readOnly);
+  const [pickerSkill, setPickerSkill] = useState(null);
+  const [query, setQuery] = useState('');
+  const current = form.components.find(c => c.component === pickerSkill);
+  const options = candidates.filter(c => c.component === pickerSkill);
+  if (current && !options.some(c => c.snapshotId === current.snapshotId)) options.unshift(current);
+  const term = normalizeTitle(query);
+  const matches = options.filter(c => normalizeTitle(c.title).includes(term));
   const change = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   function move(index, step) {
     const order = [...form.order];
@@ -43,6 +48,7 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
     change('components', choice ? [...others, choice] : others);
   }
   return (
+    <>
     <form
       className={styles.editor}
       onSubmit={(e) => {
@@ -50,6 +56,7 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
         if (!preview) save(form, e.nativeEvent.submitter?.value === 'publish');
       }}
     >
+      <button className={styles.back} type="button" disabled={busy} onClick={close}><ArrowLeft size={16}/>{label('back')}</button>
       <h2>{label(preview ? 'preview' : row ? 'edit' : 'create')}</h2>
       <fieldset disabled={busy || preview}>
         <label>
@@ -77,17 +84,25 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
           uploadFile={writingTestsApi.uploadCover}
         />
       </fieldset>
-      <ol className={styles.parts}>
+      <div className={styles.scroll}>
+        <table>
+          <thead>
+            <tr>
+              <th>{label('skill')}</th>
+              <th>{label('skillTest')}</th>
+              {!preview && <th>{label('actions')}</th>}
+            </tr>
+          </thead>
+          <tbody>
         {form.order.map((skill, index) => {
           const selected = form.components.find((c) => c.component === skill);
           const choices = candidates.filter((c) => c.component === skill);
           const latest = selected && choices.find((c) => c.testId === selected.testId);
           const stale = selected && latest?.snapshotId !== selected.snapshotId;
           return (
-            <li key={skill}>
-              <strong>
-                {index + 1}. {label(skill)}
-              </strong>
+            <tr key={skill}>
+              <th scope="row">{index + 1}. {label(skill)}</th>
+              <td>
               {preview ? (
                 selected ? (
                   <Link
@@ -101,39 +116,12 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
                   <span>{label('missing')}</span>
                 )
               ) : (
-                <>
-                  <select
-                    aria-label={label(skill)}
-                    disabled={busy}
-                    value={selected?.snapshotId ?? ''}
-                    onChange={(e) =>
-                      choose(
-                        skill,
-                        choices.find((c) => c.snapshotId === e.target.value),
-                      )
-                    }
-                  >
-                    <option value="">{label('choose')}</option>
-                    {(stale ? [selected, ...choices] : choices).map((c) => (
-                      <option key={c.snapshotId} value={c.snapshotId}>
-                        {c.title} · v{c.version}
-                      </option>
-                    ))}
-                  </select>
-                  <div className={styles.actions}>
-                    {[-1, 1].map((step) => (
-                      <button
-                        key={step}
-                        type="button"
-                        disabled={busy || !form.order[index + step]}
-                        aria-label={label(step < 0 ? 'up' : 'down') + ' ' + label(skill)}
-                        onClick={() => move(index, step)}
-                      >
-                        {step < 0 ? '↑' : '↓'}
-                      </button>
-                    ))}
-                  </div>
-                </>
+                <button type="button" className={styles.pickerTrigger} disabled={busy}
+                  aria-haspopup="dialog" aria-label={label(skill) + ' · ' + (selected?.title ?? label('choose'))}
+                  onClick={() => { setQuery(''); setPickerSkill(skill); }}>
+                  <span>{selected ? selected.title + ' · v' + selected.version : label('choose')}</span>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
               )}
               {stale && (
                 <small>
@@ -145,10 +133,30 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
                   )}
                 </small>
               )}
-            </li>
+            </td>
+              {!preview && <td>
+                  <div className={styles.rowActions}>
+                    {selected && <Link to={skillEditorUrl(skill, selected.testId, row?.id)}
+                      target="_blank" rel="noopener noreferrer" aria-label={label('edit') + ' · ' + label(skill)} title={label('edit')}><Edit3 size={16}/></Link>}
+                    {[-1, 1].map((step) => (
+                      <button
+                        key={step}
+                        type="button"
+                        disabled={busy || !form.order[index + step]}
+                        aria-label={label(step < 0 ? 'up' : 'down') + ' ' + label(skill)}
+                        onClick={() => move(index, step)}
+                      >
+                        {step < 0 ? <ArrowUp size={16}/> : <ArrowDown size={16}/>}
+                      </button>
+                    ))}
+                  </div>
+              </td>}
+            </tr>
           );
         })}
-      </ol>
+          </tbody>
+        </table>
+      </div>
       <div className={styles.actions}>
         {!preview && (
           <>
@@ -166,10 +174,26 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
             {label(preview ? 'edit' : 'preview')}
           </button>
         )}
-        <button type="button" disabled={busy} onClick={close}>
-          {label('back')}
-        </button>
+
       </div>
     </form>
+    {pickerSkill && <Modal title={label('choose') + ' · ' + label(pickerSkill)} onClose={() => setPickerSkill(null)}>
+      <div className={styles.picker}>
+        <input type="search" autoFocus placeholder={label('searchTitle')} aria-label={label('searchTitle')}
+          value={query} onChange={event => setQuery(event.target.value)} />
+        <div className={styles.results}>
+          {matches.map(option => (
+            <button type="button" key={option.snapshotId} aria-pressed={option.snapshotId === current?.snapshotId}
+              onClick={() => { choose(pickerSkill, option); setPickerSkill(null); }}>
+              {option.title} · v{option.version}
+            </button>
+          ))}
+          {!matches.length && <p role="status">{label('noMatches')}</p>}
+        </div>
+        {current && <button className={styles.clearChoice} type="button"
+          onClick={() => { choose(pickerSkill, null); setPickerSkill(null); }}>{label('clearChoice')}</button>}
+      </div>
+    </Modal>}
+    </>
   );
 }

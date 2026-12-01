@@ -114,7 +114,7 @@ export default function Builder({ purpose, manual, change, confirm }) {
   const picked = order.filter((s) => parts[s]);
   return (
     <>
-      <h2>{label("custom")}</h2>
+      <section className={styles.builder}><header className={styles.builderHead}><h2>{label("custom")}</h2>
       <div className={styles.actions}>
         {[false, true].map((m) => (
           <button
@@ -126,10 +126,10 @@ export default function Builder({ purpose, manual, change, confirm }) {
           </button>
         ))}
       </div>
-      <div className={styles.tools}>
+      </header><div className={styles.tools}>
         <span>{label("selected", { count: picked.length })}</span>
         {!manual && (
-          <button disabled={busy} onClick={() => roll()}>
+          <button className={styles.primary} disabled={busy} onClick={() => roll()}>
             {label(picked.length ? "reroll" : "generate")}
           </button>
         )}
@@ -183,6 +183,7 @@ export default function Builder({ purpose, manual, change, confirm }) {
       >
         {label("continue")}
       </button>
+      </section>
       {picker && (
         <Picker
           component={picker}

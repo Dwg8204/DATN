@@ -181,3 +181,19 @@
   height: 1.1rem;
   flex: none;
 }
+
+.randomCard { cursor: pointer; }
+.builder { margin-top: 1.5rem; padding: clamp(1rem,3vw,2rem); border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
+.builderHead { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.builderHead h2 { margin: 0; }
+.builderHead .actions { gap: .25rem; padding: .25rem; border-radius: 8px; background: var(--bg-hover); }
+.builderHead button { border-color: transparent; background: transparent; }
+.builderHead button[aria-pressed=true] { outline: none; color: var(--brand); background: var(--bg-surface); border-color: var(--brand-border); font-weight: 700; }
+.builderHead button:focus-visible { outline: 2px solid var(--brand); }
+.builder .tools { padding: .85rem 1rem; background: var(--brand-subtle); border-radius: 8px; margin-bottom: 0; }
+.builder .parts { gap: 0; margin-top: 0; }
+.builder .parts li { padding-block: 1.2rem; }
+.builder .parts label { display: inline-flex; gap: .4rem; align-items: center; }
+.builder input { accent-color: var(--brand); }
+.builder > .primary { display: flex; margin-inline-start: auto; }
+.builder .primary:hover:enabled { background: var(--brand-hover); }

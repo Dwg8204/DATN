@@ -1,3 +1,4 @@
+import AdminTestList from './AdminTestList';
 import FullTestManager from './FullTestManager';
 import api from '../../../services/api';
 import { useTranslation } from 'react-i18next';
@@ -5,14 +6,14 @@ import PageLoader from '../../../components/common/PageLoader.jsx';
 import {PlacementControl,PlacementCoverage} from '../shared-test-builder/PlacementControl';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useEffect, useMemo, useState } from 'react';
-import { Edit3, Eye, House, Search, Send, Trash2 } from 'lucide-react';
+import { Edit3, Eye, Send, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import Pagination from '../../../components/common/Pagination';
-import StatusBadge from '../components/StatusBadge';
+
+
 import { AdminConfirmDialog, AdminToast } from '../components/AdminFeedback';
 import AdminBreadcrumb from '../components/AdminBreadcrumb';
 import { ADMIN_TESTS } from '../data/adminMockData';
-import { filterTests, formatAdminDate, paginate } from '../utils/testManagerHelpers';
+import { filterTests, paginate } from '../utils/testManagerHelpers';
 import styles from './TestManagerPage.module.css';
 import './TestManagerResponsive.css';
 import useAdminGrammarTests from '../grammar/hooks/useAdminGrammarTests';
@@ -210,17 +211,14 @@ export default function TestManagerPage() {
   const to = Math.min(currentPage * pageSize, totalItems);
 
   const archiveSelected = ['Grammar & Vocab', 'Writing', 'Listening', 'Reading', 'Speaking'].includes(confirmTest?.component);
-  return <div className={styles.page}><AdminToast message={toast?.message} type={toast?.type} onClose={() => setToast(null)}/><AdminConfirmDialog open={Boolean(confirmTest)} title={ui("{{value0}} {{value1}} test?", {value0:(archiveSelected ? 'Archive' : 'Delete'),value1:(confirmTest?.component || '')})} message={confirmTest ? archiveSelected ? `“${confirmTest.name}” will be hidden from learners while its existing attempt history is retained.` + (confirmTest.affected?.length ? " " + t("fullTestAdmin.affected") + ": " + confirmTest.affected.join(", ") : "") : `“${confirmTest.name}” will be permanently removed from this browser. This action cannot be undone.` : ''} onCancel={() => setConfirmTest(null)} onConfirm={remove}/><AdminConfirmDialog open={Boolean(publishTest)} title={ui("Publish this test?")} message={publishTest ? `“${publishTest.name}” will become available to learners. All required parts must be complete.` : ''} confirmLabel={ui("Publish test")} onCancel={() => setPublishTest(null)} onConfirm={publishDraft}/>
+  const listNavigation = <>
     <AdminBreadcrumb />
     <PlacementCoverage />
     <nav className={styles.components}>{components.map((component) => <button className={filters.component === component ? styles.activeComponent : ''} onClick={() => setFilter('component', component)} key={component}>{component}</button>)}</nav>
-    {filters.component === 'Full Test' ? <FullTestManager key={filters.purpose} {...{filters,page,pageSize,setFilter,setPage,setPageSize}}/> : <section className={styles.card}>
-      <header>
-        <nav className={styles.parts}>{sections.map((section) => <button className={filters.section === section ? styles.activePart : ''} onClick={() => setFilter('section', section)} key={section}>{section}</button>)}</nav>
-        <div className={styles.tools}><span>{from}-{to}{' '}{ ui("of") + ' ' }{totalItems}</span><label><Search /><input placeholder={ui("Search")} value={filters.query} onChange={(event) => setFilter('query', event.target.value)} /></label><button className={styles.add} onClick={addTest}><House /><span>{ui("Add new")}</span></button></div>
-      </header>
-      <div className={styles.scroll}><table><thead><tr><th><input type="checkbox" /></th><th>{ui("Name")}</th><th>{ui("Status")}</th><th>{ui("Date Added")}</th><th>{ui("Attempt")}</th><th>{ui("Questions Type")}</th><th /></tr></thead><tbody>{visibleTests.map((test) => <tr key={test.id}><td><input type="checkbox" /></td><td>{test.name}<PlacementControl test={test} onSaved={()=>({ 'Grammar & Vocab':grammar,Writing:writing,Reading:reading,Listening:listening,Speaking:speaking }[test.component]?.reload())}/></td><td><StatusBadge status={test.status} /></td><td>{formatAdminDate(test.dateAdded)}</td><td>{test.attempts}</td><td><span className={styles.type}>{test.questionType}</span></td><td>{actions(test)}</td></tr>)}</tbody></table></div>
-      <div className="mobileTestList">{visibleTests.map((test) => <article className="mobileTestCard" key={test.id}><header><div><small>{test.section}</small><h3>{test.name}</h3><PlacementControl test={test} onSaved={()=>({ 'Grammar & Vocab':grammar,Writing:writing,Reading:reading,Listening:listening,Speaking:speaking }[test.component]?.reload())}/></div><StatusBadge status={test.status} /></header><dl><div><dt>{ui("Date Added")}</dt><dd>{formatAdminDate(test.dateAdded)}</dd></div><div><dt>{ui("Attempts")}</dt><dd>{test.attempts}</dd></div><div><dt>{ui("Type")}</dt><dd>{test.questionType}</dd></div></dl>{actions(test)}</article>)}</div>
+  </>;
+  return <div className={styles.page}><AdminToast message={toast?.message} type={toast?.type} onClose={() => setToast(null)}/><AdminConfirmDialog open={Boolean(confirmTest)} title={ui("{{value0}} {{value1}} test?", {value0:(archiveSelected ? 'Archive' : 'Delete'),value1:(confirmTest?.component || '')})} message={confirmTest ? archiveSelected ? `“${confirmTest.name}” will be hidden from learners while its existing attempt history is retained.` + (confirmTest.affected?.length ? " " + t("fullTestAdmin.affected") + ": " + confirmTest.affected.join(", ") : "") : `“${confirmTest.name}” will be permanently removed from this browser. This action cannot be undone.` : ''} onCancel={() => setConfirmTest(null)} onConfirm={remove}/><AdminConfirmDialog open={Boolean(publishTest)} title={ui("Publish this test?")} message={publishTest ? `“${publishTest.name}” will become available to learners. All required parts must be complete.` : ''} confirmLabel={ui("Publish test")} onCancel={() => setPublishTest(null)} onConfirm={publishDraft}/>
+    {filters.component === 'Full Test' ? <FullTestManager listNavigation={listNavigation} key={filters.purpose} {...{filters,page,pageSize,setFilter,setPage,setPageSize}}/> : <>{listNavigation}<AdminTestList {...{filters,setFilter,sections,from,to,totalItems,addTest,visibleTests,actions,page,pageSize,setPage,setPageSize}}
+      extra={test => <PlacementControl test={test} onSaved={()=>({ 'Grammar & Vocab':grammar,Writing:writing,Reading:reading,Listening:listening,Speaking:speaking }[test.component]?.reload())}/>}>
       {grammarActive && grammar.loading && <PageLoader />}
       {grammarActive && grammar.error && <p className="mobileEmptyTests">{ui.error(grammar.error)}</p>}
       {writingActive && writing.loading && <PageLoader />}
@@ -233,7 +231,6 @@ export default function TestManagerPage() {
       {speakingActive && speaking.error && <p className="mobileEmptyTests">{ui.error(speaking.error)}</p>}
       {!grammar.loading && !writing.loading && !listening.loading && !reading.loading && !speaking.loading
         && !visibleTests.length && <p className="mobileEmptyTests">{ui("No tests found.")}</p>}
-      <Pagination page={page} totalItems={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
-    </section>}
+      </AdminTestList></>}
   </div>;
 }

@@ -37,6 +37,7 @@
     "min": "phút",
     "resume": "Tiếp tục phiên",
     "custom": "Tự tạo đề",
+    "createRandom": "Tạo đề ngẫu nhiên",
     "customHelp": "Ghép 5 đề kỹ năng ngẫu nhiên hoặc tự chọn từng đề.",
     "search": "Tìm theo tên đề",
     "status": "Trạng thái",
@@ -95,6 +96,11 @@
     "unanswered": "Còn {{count}} câu chưa trả lời."
   },
   "fullTestAdmin": {
+    "searchTitle": "Tìm theo tên đề",
+    "noMatches": "Không tìm thấy đề phù hợp.",
+    "clearChoice": "Bỏ chọn đề",
+    "skill": "Kỹ năng",
+    "skillTest": "Tên đề (kỹ năng)",
     "EXAM": "Thi thử",
     "PRACTICE": "Luyện tập",
     "sets": "Bộ đề tổng hợp",

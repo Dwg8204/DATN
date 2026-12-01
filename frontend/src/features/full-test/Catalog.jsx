@@ -1,9 +1,11 @@
+import CommentSection from '../../components/shared/CommentSection/CommentSection';
 import RoleGuard from "../auth/components/RoleGuard";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, ArrowRight } from "lucide-react";
-import Pagination from "../../components/common/Pagination";
-import PageLoader from "../../components/common/PageLoader";
+import TestCatalogList from "../../pages/TestCatalogList";
+import listStyles from "../../pages/TestListPage.module.css";
+
 import { useAuth } from "../../context/AuthContext";
 import {
   listUrl,
@@ -73,6 +75,7 @@ export function Overview() {
           {label("source")}
         </a>
       </p>
+      <CommentSection skill="full-test"/>
     </section>
   );
 }
@@ -96,12 +99,13 @@ export default function Catalog({ purpose }) {
     pageSize,
     ...(state ? { state } : {}),
   });
+  const navigate = useNavigate();
   const detail = useResource(preset ? "sets/" + preset : null, { purpose });
   return (
-    <section className={styles.page}>
-      <Link to="/full-test/overview">{label("overview")}</Link>
+    <section className={custom ? styles.page : undefined}>
+      {custom && <><Link to="/full-test/overview">{label("overview")}</Link>
       <h1>{label(purpose)}</h1>
-      {user && <Resume purpose={purpose} />}
+      {user && <Resume purpose={purpose} />}</>}
       {custom ? (
         <>
           <button
@@ -125,18 +129,9 @@ export default function Catalog({ purpose }) {
           </RoleGuard>
         </>
       ) : (
-        <>
-          <div className={styles.tools}>
-            <input
-              aria-label={label("search")}
-              placeholder={label("search")}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-            <select
+        <TestCatalogList title={label(purpose)} purpose={purpose} query={search}
+          setQuery={value => {setSearch(value); setPage(1);}}
+          beforeList={user && <Resume purpose={purpose}/>} filter={<select
               aria-label={label("status")}
               value={state}
               onChange={(e) => {
@@ -149,65 +144,20 @@ export default function Catalog({ purpose }) {
                   {label(k || "all")}
                 </option>
               ))}
-            </select>
-          </div>
-          <div className={styles.list}>
-            <button
-              className={styles.create}
-              onClick={() => setParams({ source: "custom", custom: "random" })}
-            >
-              <Plus />
-              <span>
-                <strong>{label("custom")}</strong>
-                <small>{label("customHelp")}</small>
-              </span>
-              <ArrowRight />
-            </button>
-            {list.loading && <PageLoader />}
-            {list.error && <p role="alert">{list.error}</p>}
-            {list.data?.items.map((row) => (
-              <article className={styles.row} key={row.id}>
-                {row.cover?.pictureUrl && (
-                  <img alt="" src={row.cover.pictureUrl} />
-                )}
-                <div>
-                  <h2>{row.title}</h2>
-                  <small>
-                    {label("meta")} · {label(row.state)} ·{" "}
-                    {label("attempts", { count: row.attempts })} {row.cefr}
-                  </small>
-                </div>
-                {row.state === "active" ? (
-                  <Link to={sessionUrl(row.sessionId)}>{label("resume")}</Link>
-                ) : (
-                  <button onClick={() => setParams({ set: row.id })}>
-                    {label("view")}
-                  </button>
-                )}
-                {row.lastResult && (
-                  <Link to={sessionUrl(row.lastResult)}>
-                    {label("sessionResult")}
-                  </Link>
-                )}
-              </article>
-            ))}
-          </div>
-          {list.data && !list.data.total && <p>{label("empty")}</p>}
-          {!!list.data?.total && (
-            <Pagination
-              {...{
-                page,
-                pageSize,
-                totalItems: list.data.total,
-                onPageChange: setPage,
-                onPageSizeChange: (n) => {
-                  setSize(n);
-                  setPage(1);
-                },
-              }}
-            />
-          )}
-        </>
+            </select>}
+          firstCard={<button className={`${listStyles.testCard} ${styles.randomCard}`} onClick={() => setParams({source:"custom", custom:"random"})}>
+            <Plus aria-hidden="true"/><strong>{label("createRandom")}</strong><small>{label("customHelp")}</small>
+          </button>}
+          tests={(list.data?.items ?? []).map(row => ({...row, part:label("overview"), pictureUrl:row.cover?.pictureUrl,
+            desc:[label("meta"),label("attempts",{count:row.attempts}),row.cefr].filter(Boolean).join(" · "),
+            status:{active:"In Progress",done:"Completed",notDone:"Not Started"}[row.state],
+            hideStats:true,canReview:Boolean(row.lastResult),actionLabel:label(row.state === "active" ? "resume" : "view")}))}
+          startTest={row => row.state === "active" ? navigate(sessionUrl(row.sessionId)) : setParams({set:row.id})}
+          handleReviewTest={row => navigate(sessionUrl(row.lastResult))}
+          isAuthenticated={Boolean(user)} loading={list.loading} error={list.error}
+          page={page} pageSize={pageSize} totalItems={list.data?.total ?? 0}
+          setPage={setPage} setPageSize={size => {setSize(size); setPage(1);}}
+          afterList={list.data?.total === 0 && <p>{label("empty")}</p>} />
       )}
       {detail.error && <p role="alert">{detail.error}</p>}
       {(selection || detail.data) && (

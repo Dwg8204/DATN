@@ -37,6 +37,7 @@
     "min": "min",
     "resume": "Resume session",
     "custom": "Create your own test",
+    "createRandom": "Create a random test",
     "customHelp": "Combine five skill tests at random or choose each one yourself.",
     "search": "Search by title",
     "status": "Status",
@@ -95,6 +96,11 @@
     "unanswered": "Unanswered questions: {{count}}"
   },
   "fullTestAdmin": {
+    "searchTitle": "Search by test title",
+    "noMatches": "No matching tests.",
+    "clearChoice": "Clear selection",
+    "skill": "Skill",
+    "skillTest": "Skill test title",
     "EXAM": "Mock tests",
     "PRACTICE": "Practice",
     "sets": "Full Test sets",

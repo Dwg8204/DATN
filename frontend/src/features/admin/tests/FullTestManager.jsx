@@ -2,15 +2,16 @@ import FullTestEditor from './FullTestEditor';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PageLoader from '../../../components/common/PageLoader';
-import Pagination from '../../../components/common/Pagination';
+import AdminTestList from './AdminTestList';
+import {Eye, Edit3, Send, Trash2} from 'lucide-react';
 import api from '../../../services/api';
 import { getApiError } from '../../../services/apiError';
-import StatusBadge from '../components/StatusBadge';
+
 import { AdminConfirmDialog } from '../components/AdminFeedback';
 import styles from './FullTestManager.module.css';
 
 const base = '/admin/full-tests';
-export default function FullTestManager({ filters, page, pageSize, setFilter, setPage, setPageSize }) {
+export default function FullTestManager({ listNavigation, filters, page, pageSize, setFilter, setPage, setPageSize }) {
   const { t } = useTranslation();
   const label = (key) => t('fullTestAdmin.' + key);
   const [rows, setRows] = useState(null);
@@ -19,14 +20,14 @@ export default function FullTestManager({ filters, page, pageSize, setFilter, se
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
-  const { purpose, query, status } = filters;
+  const { purpose, query } = filters;
   useEffect(() => {
     const controller = new AbortController();
     setRows(null);
     setError('');
     api
       .get(base, {
-        params: { purpose, search: query, status: status === 'All' ? undefined : status, page, pageSize },
+        params: { purpose, search: query, page, pageSize },
         signal: controller.signal,
       })
       .then((res) => {
@@ -36,7 +37,26 @@ export default function FullTestManager({ filters, page, pageSize, setFilter, se
         if (!controller.signal.aborted) setError(getApiError(err));
       });
     return () => controller.abort();
-  }, [purpose, query, status, page, pageSize, revision]);
+  }, [purpose, query, page, pageSize, revision]);
+
+  const editing = Boolean(editor);
+  useEffect(() => {
+    if (!editing) return;
+    const controller = new AbortController();
+    async function refreshCandidates() {
+      try {
+        const response = await api.get(base + '/candidates', {params:{purpose}, signal:controller.signal});
+        if (!controller.signal.aborted) setEditor(current => current && {...current,candidates:response.data});
+      } catch (err) {
+        if (!controller.signal.aborted) setError(getApiError(err));
+      }
+    }
+    window.addEventListener('focus',refreshCandidates);
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus',refreshCandidates);
+    };
+  }, [editing,purpose]);
 
   async function run(action) {
     setBusy(true);
@@ -79,127 +99,32 @@ export default function FullTestManager({ filters, page, pageSize, setFilter, se
     });
   }
   return (
-    <section className={styles.panel} aria-busy={busy}>
+    <section className={editor ? styles.panel : undefined} aria-busy={busy}>
       {error && <p role="alert">{error}</p>}
       {editor ? (
         <FullTestEditor {...editor} purpose={purpose} busy={busy} save={save} close={() => setEditor(null)} />
       ) : (
         <>
-          <nav className={styles.actions} aria-label={label('sets')}>
-            {['EXAM', 'PRACTICE'].map((value) => (
-              <button
-                key={value}
-                aria-pressed={value === purpose}
-                onClick={() => setFilter('purpose', value)}
-              >
-                {label(value)}
-              </button>
-            ))}
-          </nav>
-          <div className={styles.toolbar}>
-            <h2>{label('sets')}</h2>
-            <input
-              aria-label={label('search')}
-              placeholder={label('search')}
-              value={query}
-              onChange={(e) => setFilter('query', e.target.value)}
-            />
-            <select
-              aria-label={label('status')}
-              value={status}
-              onChange={(e) => setFilter('status', e.target.value)}
-            >
-              {['All', 'DRAFT', 'PUBLISHED', 'ARCHIVED'].map((s) => (
-                <option key={s} value={s}>
-                  {label(s)}
-                </option>
-              ))}
-            </select>
-            <button disabled={busy} onClick={() => open(null)}>
-              {label('create')}
-            </button>
-          </div>
-          {!rows && !error && <PageLoader />}
-          {rows && (
-            <>
-              <div className={styles.scroll}>
-                <table>
-                  <thead>
-                    <tr>
-                      {['title', 'version', 'status', 'attempts', 'actions'].map((k) => (
-                        <th key={k}>{label(k)}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.tests.map((row) => (
-                      <tr key={row.id}>
-                        <td>
-                          <strong>{row.title}</strong>
-                          <small>{row.part_contents.order.map(label).join(' → ')}</small>
-                          {row.part_contents.components.length < 5 && (
-                            <small>
-                              {label('missing')}:{' '}
-                              {row.part_contents.order
-                                .filter(
-                                  (skill) => !row.part_contents.components.some((c) => c.component === skill),
-                                )
-                                .map(label)
-                                .join(', ')}
-                            </small>
-                          )}
-                          {row.warnings > 0 && <small>{label('review')}</small>}
-                        </td>
-                        <td>v{row.version}</td>
-                        <td>
-                          <StatusBadge status={row.status} />
-                        </td>
-                        <td>{row.attempts}</td>
-                        <td>
-                          <div className={styles.actions}>
-                            <button disabled={busy} onClick={() => open(row, true)}>
-                              {label('preview')}
-                            </button>
-                            {row.status !== 'ARCHIVED' && (
-                              <>
-                                <button disabled={busy} onClick={() => open(row)}>
-                                  {label('edit')}
-                                </button>
-                                {row.status === 'DRAFT' && (
-                                  <button
-                                    disabled={busy || row.part_contents.components.length !== 5}
-                                    onClick={() => setConfirm({ row, action: 'publish' })}
-                                  >
-                                    {label('publish')}
-                                  </button>
-                                )}
-                                <button
-                                  disabled={busy}
-                                  onClick={() => setConfirm({ row, action: 'archive' })}
-                                >
-                                  {label('archive')}
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {!rows.total && <p>{label('empty')}</p>}
-              <Pagination
-                {...{
-                  page,
-                  pageSize,
-                  totalItems: rows.total,
-                  onPageChange: setPage,
-                  onPageSizeChange: setPageSize,
-                }}
-              />
-            </>
-          )}
+          {listNavigation}
+          <AdminTestList {...{filters,setFilter,page,pageSize,setPage,setPageSize}}
+            sections={[]}
+            totalItems={rows?.total ?? 0} from={rows?.total ? (page-1)*pageSize+1 : 0}
+            to={Math.min(page*pageSize,rows?.total ?? 0)} addTest={() => open(null)}
+            visibleTests={(rows?.tests ?? []).map(row => ({...row,name:row.title,dateAdded:row.created_at,
+              section:label(purpose),questionType:row.part_contents.order.map(label).join(' → ')}))}
+            extra={row => <small> v{row.version} {row.warnings > 0 && label('review')}
+              {row.part_contents.components.length < 5 && label('missing') + ' ' + row.part_contents.order.filter(s => !row.part_contents.components.some(c => c.component === s)).map(label).join(', ')}</small>}
+            actions={row => <div className="mobileTestActions">
+              <button disabled={busy} aria-label={label('preview')} title={label('preview')} onClick={() => open(row,true)}><Eye/></button>
+              {row.status !== 'ARCHIVED' && <>
+                <button disabled={busy} aria-label={label('edit')} title={label('edit')} onClick={() => open(row)}><Edit3/></button>
+                {row.status === 'DRAFT' && <button disabled={busy || row.part_contents.components.length !== 5} aria-label={label('publish')} title={label('publish')} onClick={() => setConfirm({row,action:'publish'})}><Send/></button>}
+                <button className="deleteAction" disabled={busy} aria-label={label('archive')} title={label('archive')} onClick={() => setConfirm({row,action:'archive'})}><Trash2/></button>
+              </>}
+            </div>}>
+            {!rows && !error && <PageLoader/>}
+            {rows?.total === 0 && <p className="mobileEmptyTests">{label('empty')}</p>}
+          </AdminTestList>
           <AdminConfirmDialog
             open={Boolean(confirm)}
             title={confirm && label(confirm.action)}
