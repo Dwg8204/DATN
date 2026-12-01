@@ -85,7 +85,7 @@ function HistoryTable({ entries, t, locale }) {
         <td data-label={t('history.score')}><strong className={styles.score}>{entry.score != null ? Number(entry.score).toLocaleString(locale, { maximumFractionDigits: 2 }) : '…'}{entry.score != null && entry.maxScore != null ? ` / ${entry.maxScore}` : ''}</strong>
           {entry.assessmentStatus && <span className={styles.secondary}>{t(entry.assessmentStatus)}</span>}
           {entry.simulatedScore && <span className={styles.secondary}>{t('history.simulatedScore')}</span>}</td>
-        <td data-label={t('history.cefr')}>{entry.cefrLevel ? <span className={styles.cefrBadge}>{entry.cefrLevel}</span> : <span className={styles.secondary}>—</span>}</td>
+        <td data-label={t('history.cefr')}>{entry.cefrLevel ? <span className={styles.cefrBadge}>{entry.cefrLevel}</span> : <span className={styles.secondary}>…</span>}</td>
         <td data-label={t('history.actions')}>{entry.reviewUrl && <Link to={entry.reviewUrl} className={styles.reviewBtn} aria-label={`${t('history.reviewResult')}: ${entry.testName}`}><FileText size={14} aria-hidden="true" />{entry.status==='IN_PROGRESS'?t('fullTest.resume'):t('history.reviewResult')}</Link>}</td>
       </tr>;
     })}</tbody>

@@ -650,6 +650,8 @@ Theo quyết định A.12, giữ cách chấm Speaking Part theo rubric của t�
 
 Migration `1760000028200` sửa hàng đợi và các phiên chưa mở phần đầu. Khi triển khai cần duyệt SHA theo `docs/CI_CD_DEVELOP.md`. CI build frontend và hook pre-push chạy cùng lệnh. Sau khi clone có thể kích hoạt hook bằng `git config core.hooksPath .githooks`.
 
+Nghiệm thu kỹ thuật giai đoạn A: backend đạt TypeScript và 67/67 unit test trong 11 suite liên quan. Migration đã chạy tiến, lùi và tiến lại trên PostgreSQL riêng có hậu tố `_test`. Các kịch bản tích hợp kiểm tra phiên, khóa kết quả, kết thúc sớm, tự mở phần đầu và xuất bản lại đã đạt. Frontend build thành công; ba bộ Playwright cho admin, học viên và kết quả dùng API giả lập đều đạt. Goddesign sweep đạt trên tám tệp giao diện. Chưa triển khai migration lên database chạy ứng dụng.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**
