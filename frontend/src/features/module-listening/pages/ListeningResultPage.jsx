@@ -202,7 +202,7 @@ export default function ListeningResultPage() {
           <button
             className={`${styles.tryAgainBtn} ${styles.detailBtn || ''}`}
             style={{ backgroundColor: '#da1e21', borderColor: '#da1e21' }}
-            onClick={() => navigate(`/listening/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`)}
+            onClick={() => navigate(`/listening/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${searchParams.has('fullTest') ? '&fullTest=' + encodeURIComponent(searchParams.get('fullTest')) : ''}`)}
           >{ui("View detail result")}</button>
           <ResultBackButton to={isPractice ? '/listening/practice' : '/listening/tests'} />
         </div>

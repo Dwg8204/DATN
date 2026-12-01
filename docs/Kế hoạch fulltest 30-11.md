@@ -632,6 +632,12 @@ Trước khi bắt đầu, màn xác nhận hiển thị các phần theo thứ 
 
 Kiểm tra bằng TypeScript backend, build frontend, 110 unit test frontend và Goddesign sweep. Kịch bản Playwright trong `frontend/tests/learner-full-test.browser.mjs` chạy sáu luồng vào bài trên desktop 1280 px và mobile 390 px (EN sáng, VI tối). Bài kiểm tra dùng API giả lập và thiết bị âm thanh ảo. Nghiệm thu với tài khoản, bộ đề đã xuất bản và loa/micro thật là bước kiểm tra trên môi trường triển khai. Kết quả CEFR tổng hợp thuộc giai đoạn 5.
 
+### Nghiệm thu giai đoạn 5 · 01/12/2026
+
+Khi học viên nộp đủ năm hợp phần, trang kết quả dùng chung khung của Reading và cơ chế theo dõi chấm bài của Writing/Speaking. Phiên lưu điểm Core /50, tổng bốn kỹ năng /200 khi đủ điểm quy đổi và CEFR ước tính theo chính sách ở C.3. Trang giải thích trường hợp chưa đủ dữ liệu, chấm lỗi hoặc đã dùng gợi ý, và cho mở kết quả từng kỹ năng, làm lại bộ đề hoặc hỏi trợ lý về một lượt con.
+
+Worker dùng hàng đợi trên dòng cha. Khi học viên mở kết quả trước lượt quét, API cập nhật ngay trong giao dịch. Mỗi phiên đủ kết quả nhận một thông báo trong hệ thống. Trạng thái và điểm được đối chiếu lại sau khi chấm lại. Kịch bản PostgreSQL kiểm tra quyền sở hữu phiên, khóa kết quả trước khi nộp đủ, thay đổi trạng thái AI, chấm lại, chống gửi trùng thông báo và bắt đầu Speaking khi Writing còn đang chấm. Playwright kiểm tra hai kích thước 390 và 1280 px với API giả lập. Các bài kiểm thử dùng dữ liệu chấm mẫu, không gọi nhà cung cấp AI.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

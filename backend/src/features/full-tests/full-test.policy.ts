@@ -103,7 +103,9 @@ export function fullTestResult(rows: readonly ComponentResult[], reference: Core
     }
     if (scaleScore === null) {
       const reason = ['FAILED','PARTIAL_FAILED'].includes(row.gradingStatus) ? 'AI_FAILED'
-        : row.method === 'SIMULATED' ? 'SIMULATED' : !row.hasEvidence ? 'NO_EVIDENCE' : 'SCORE_UNAVAILABLE';
+        : row.method === 'SIMULATED' ? 'SIMULATED' : row.method === 'UNASSESSED' ? 'NOT_ASSESSED'
+        : !row.hasEvidence ? 'NO_EVIDENCE' : row.method === 'AI' && row.scorePolicy !== 'aptis-productive-scale-v1'
+          ? 'LEGACY_SCALE' : 'SCORE_UNAVAILABLE';
       reasons.push(row.component + '_' + reason);
     }
     return { ...row, scaleScore, cefrRaw, cefr, greyZone, adjustedByCore, sem };

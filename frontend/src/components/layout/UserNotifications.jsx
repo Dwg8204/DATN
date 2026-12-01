@@ -68,7 +68,8 @@ export default function UserNotifications() {
   const viewDetail = async (item) => {
     await markRead(item.id).catch(() => undefined);
     setOpen(false);
-    navigate('/profile/notifications', { state: { notificationId: String(item.id) } });
+    if (item.fullTestResultPath) navigate(item.fullTestResultPath);
+    else navigate('/profile/notifications', { state: { notificationId: String(item.id) } });
   };
   const togglePanel = () => {
     const nextOpen = !open;

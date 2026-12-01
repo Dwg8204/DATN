@@ -71,7 +71,7 @@ export default function WritingResultPage() {
         <div className={styles.actions}>
           <button
             onClick={() =>
-              navigate(`/writing/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}`)
+              navigate(`/writing/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}${params.has('fullTest') ? '&fullTest=' + encodeURIComponent(params.get('fullTest')) : ''}`)
             }
           >
             {t('writingAi.detail')}

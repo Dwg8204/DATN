@@ -1,8 +1,8 @@
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { RedisCacheService } from '../../common/cache/redis-cache.service';
 import { CoreReference } from './full-test.policy';
 
-export function readCoreReference(db: DataSource, cache: RedisCacheService, refresh = false): Promise<CoreReference> {
+export function readCoreReference(db: DataSource | EntityManager, cache: RedisCacheService, refresh = false): Promise<CoreReference> {
   return cache.getOrLoad('full-test:core-reference:v1', 'latest', 86400, async () => {
     const [row] = await db.query(`WITH latest AS (
       SELECT DISTINCT ON (a.student_id) a.score * 50 / a.max_score AS scaled

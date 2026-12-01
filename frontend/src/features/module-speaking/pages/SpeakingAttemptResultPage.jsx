@@ -74,7 +74,7 @@ export default function SpeakingAttemptResultPage() {
     </div>
     <div className={styles.actionRow}>
       <ResultBackButton to={isPractice ? '/speaking/practice' : '/speaking/tests'} />
-      <button className={styles.tryAgainBtn} onClick={() => navigate(`/speaking/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}`)}>{ui("View detail result")}</button>
+      <button className={styles.tryAgainBtn} onClick={() => navigate(`/speaking/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}${params.has('fullTest') ? '&fullTest=' + encodeURIComponent(params.get('fullTest')) : ''}`)}>{ui("View detail result")}</button>
     </div>
   </div></div>;
 }

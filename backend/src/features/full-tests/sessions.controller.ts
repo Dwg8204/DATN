@@ -1,3 +1,4 @@
+import { SessionResults } from './session-results.service';
 import {
   Body,
   Controller,
@@ -23,12 +24,15 @@ import { CreateSessionDto, RevisionDto, SessionPurposeDto } from './session.dto'
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('STUDENT', 'ADMIN')
 export class SessionsController {
-  constructor(private readonly sessions: FullTestSessions) {}
+  constructor(private readonly sessions: FullTestSessions, private readonly results: SessionResults) {}
   @Post() create(@Body() dto: CreateSessionDto, @CurrentUser() user: AuthUser) {
     return this.sessions.create(dto, user);
   }
   @Get('active') active(@Query() query: SessionPurposeDto, @CurrentUser() user: AuthUser) {
     return this.sessions.active(user.id, query.purpose);
+  }
+  @Get(':id/result') result(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
+    return this.results.read(id,user.id);
   }
   @Get(':id') read(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthUser) {
     return this.sessions.read(user.id, id);

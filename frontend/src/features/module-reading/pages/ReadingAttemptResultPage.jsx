@@ -1,3 +1,4 @@
+import SkillResultLayout from '../../test-attempts/components/SkillResultLayout';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -34,15 +35,14 @@ export default function ReadingAttemptResultPage() {
   if (!view) return <AttemptPageState error={ui("This Reading result is not available.")}  backHref={isPractice ? '/reading/practice' : '/reading/tests'} />;
   const duration = data.startedAt && data.submittedAt ? formatDuration(data.startedAt, data.submittedAt) : '--:--:--';
   const [feedbackTitle, feedbackText] = readingFeedback(view.percentage);
-  const detailHref = `/reading/detail-result?attemptId=${encodeURIComponent(attemptId)}${isPractice ? '&practice=true' : ''}`;
+  const detailHref = `/reading/detail-result?attemptId=${encodeURIComponent(attemptId)}${isPractice ? '&practice=true' : ''}${params.has('fullTest') ? '&fullTest=' + encodeURIComponent(params.get('fullTest')) : ''}`;
   const assistance = data.result.assistance?.revealedKeys?.length ?? 0;
   const isFullResult = data.scope === 'FULL_SKILL'
     || (!data.scope && [1, 2, 3, 4].every(number => view.parts.some(part => part.partNumber === number)));
   const overviewColumns = readingOverviewColumns(view, { compact: isFullResult, splitPartTwo: false });
   const hasCefrEstimate = data.cefrEstimate?.kind === 'PRACTICE_ESTIMATE' && !!data.cefrEstimate.level;
   const showCefr = !isPractice || isFullResult;
-  return <div className={styles.page}><main className={styles.contentWrap}>
-    <header className={styles.pageHeading}><span>{isPractice ? ui("READING PRACTICE") : ui("READING TEST")}</span><h1>{data.title || ui("Reading result")}</h1></header>
+  return <SkillResultLayout label={isPractice ? ui("READING PRACTICE") : ui("READING TEST")} title={data.title || ui("Reading result")}>
     {!isPractice && (params.get('timedOut') === 'true' || data.submittedAfterExpiry) && <div className={styles.notice}>{ui("Time's up! Your answers have been automatically submitted.")}</div>}
     {isPractice && assistance > 0 && <div className={styles.notice}>{ ui("Answers were revealed for") + ' ' }{assistance}{ ' ' + ui("question(s). This is an assisted practice result.") }</div>}
     <div className={styles.topSection}>
@@ -79,5 +79,5 @@ export default function ReadingAttemptResultPage() {
     </div></section>
     <div className={styles.actionRow}><button className={styles.tryAgainBtn} onClick={() => navigate(detailHref)}>{ui("View detail result")}</button>
       <ResultBackButton to={isPractice ? '/reading/practice' : '/reading/tests'} /></div>
-  </main></div>;
+  </SkillResultLayout>;
 }

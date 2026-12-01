@@ -1,3 +1,8 @@
+import { SessionResults } from '../../src/features/full-tests/session-results.service';
+import { RedisCacheService } from '../../src/common/cache/redis-cache.service';
+import { ConfigService } from '@nestjs/config';
+import { SpeakingGradingRepository } from '../../src/features/test-attempts/repositories/speaking-grading.repository';
+import { aggregateQueued } from '../../src/features/full-tests/aggregate-results';
 import 'reflect-metadata';
 import { strict as assert } from 'node:assert';
 import { randomUUID } from 'node:crypto';
@@ -76,6 +81,9 @@ async function main() {
     assert.ok(receipts.every((r) => r.result === null));
     await assert.rejects(exams.details(a.attemptId, 1, actor));
     await assert.rejects(exams.result(a.attemptId, actor));
+    const summary = new SessionResults(db,new RedisCacheService(new ConfigService()));
+    await assert.rejects(summary.read(sid,id), {code:'FULL_TEST_RESULT_LOCKED'});
+    await assert.rejects(summary.read(sid,adminId), {code:'FULL_TEST_NOT_FOUND'});
     const transition = await sessions.read(id, sid);
     assert.equal(transition.progress.currentIndex, 1);
     assert.equal(
@@ -90,6 +98,36 @@ async function main() {
     assert.equal(finished.status, 'SUBMITTED');
     assert.equal(finished.children.filter((c) => c.status === 'SUBMITTED').length, 5);
     assert.ok((await exams.details(a.attemptId, 1, actor)).items.length);
+    const reference = {mean:30,sd:5,n:45,computedAt:new Date().toISOString(),source:'APTIMATE' as const};
+    const parentResult = async () => (await db.query('SELECT result,grading_status FROM test_attempts WHERE id=$1',[sid]))[0];
+    await aggregateQueued(db,reference);
+    assert.equal((await parentResult()).result.overallCefr,null);
+    await db.query(`UPDATE test_attempts SET score=35,max_score=50,
+      grading_status=CASE WHEN component='WRITING' THEN 'PROCESSING'::grading_status ELSE 'COMPLETED' END,
+      result=jsonb_build_object('method',CASE WHEN component IN ('WRITING','SPEAKING') THEN 'AI' ELSE 'OBJECTIVE' END,
+        'scorePolicy','aptis-productive-scale-v1','items',jsonb_build_array(jsonb_build_object('outcome','ASSESSED','assessment','{}'::jsonb)))
+      WHERE full_test_attempt_id=$1`,[sid]);
+    await aggregateQueued(db,reference);
+    assert.equal((await parentResult()).result.status,'WAITING_AI');
+    await db.query("UPDATE test_attempts SET grading_status='FAILED' WHERE full_test_attempt_id=$1 AND component='WRITING'",[sid]);
+    await aggregateQueued(db,reference);
+    assert.equal((await parentResult()).grading_status,'PARTIAL_FAILED');
+    await db.query("UPDATE test_attempts SET grading_status='COMPLETED',assessment_revision=assessment_revision+1 WHERE full_test_attempt_id=$1 AND component='WRITING'",[sid]);
+    await aggregateQueued(db,reference);
+    assert.equal((await parentResult()).result.total.score,140);
+    assert.ok((await parentResult()).result.overallCefr);
+    await db.query("UPDATE test_attempts SET assessment_revision=assessment_revision+1 WHERE full_test_attempt_id=$1 AND component='WRITING'",[sid]);
+    await aggregateQueued(db,reference);
+    assert.equal((await db.query("SELECT count(*)::int n FROM notifications WHERE dedupe_key=$1",['full-test:'+sid]))[0].n,1);
+    const speaker=finished.children.find(c => c.component==='SPEAKING')!.id;
+    await db.query("UPDATE test_attempts SET grading_status='FAILED',result=jsonb_set(result,'{method}',to_jsonb('PENDING_AI'::text)) WHERE id=$1",[speaker]);
+    await db.query("INSERT INTO speaking_grading_jobs(attempt_id,status,failures) VALUES($1,'FAILED',3)",[speaker]);
+    const jobs=new SpeakingGradingRepository(db);
+    await jobs.consent(speaker,id,'speaking-ai-v1',true);
+    await assert.rejects(jobs.retryFullTest(speaker,adminId,'speaking-ai-v1'));
+    await jobs.retryFullTest(speaker,id,'speaking-ai-v1');
+    await assert.rejects(jobs.retryFullTest(speaker,id,'speaking-ai-v1'));
+    assert.equal((await summary.read(sid,id)).result.status,'WAITING_AI');
     const next = await sessions.create({ ...dto, sessionId: randomUUID() }, actor);
     const opened = await sessions.start(id, next.sessionId, 'GRAMMAR_VOCAB', 0);
     const ended = await sessions.finish(id, next.sessionId, opened.session.revision);
@@ -142,8 +180,12 @@ async function main() {
     await practice.start({ attemptId: randomUUID(), testId: practiceIds.READING }, actor);
     await practice.complete(reading.attemptId, { answers: {}, revealedKeys: [] }, actor);
     const resumed = await sessions.read(id, p.sessionId);
-    const speaking = await sessions.start(id, p.sessionId, 'SPEAKING', resumed.revision);
-    assert.equal(speaking.session.children.length, 2);
+    const writing = await sessions.start(id,p.sessionId,'WRITING',resumed.revision);
+    await practice.complete(writing.attemptId,{answers:{},revealedKeys:[]},actor);
+    await db.query("UPDATE test_attempts SET grading_status='PROCESSING' WHERE id=$1",[writing.attemptId]);
+    const afterWriting=await sessions.read(id,p.sessionId);
+    const speaking = await sessions.start(id, p.sessionId, 'SPEAKING', afterWriting.revision);
+    assert.equal(speaking.session.children.length, 3);
     await db.query(
       `UPDATE attempt_progress SET progress=jsonb_set(progress,'{practiceExpiresAt}',to_jsonb((now()-interval '1 minute')::text)) WHERE attempt_id=$1`,
       [p.sessionId],

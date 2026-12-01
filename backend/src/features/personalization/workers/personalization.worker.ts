@@ -1,3 +1,4 @@
+import { aggregateQueued } from '../../full-tests/aggregate-results';
 import { RedisCacheService } from '../../../common/cache/redis-cache.service';
 import { readCoreReference } from '../../full-tests/core-reference';
 import {
@@ -120,6 +121,6 @@ export class PersonalizationWorker implements OnModuleInit, OnModuleDestroy {
     await this.reportJobs?.scheduleBatch();
     await this.comments?.runBatch();
     await this.reports?.enqueueDeliveries();
-    if (this.cache) await readCoreReference(this.db, this.cache, true);
+    if (this.cache) await aggregateQueued(this.db, await readCoreReference(this.db, this.cache, true));
   }
 }

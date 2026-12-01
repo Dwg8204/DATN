@@ -11,6 +11,7 @@ export function mapUserNotification(row) {
     title: row.title || '',
     content: row.content || '',
     type: row.channel === 'EMAIL' ? 'Email' : 'Push notification',
+    fullTestResultPath: row.type === 'TEST_RESULT' && /^\/full-test\/result\/[\da-f-]{36}$/i.test(row.action_path) ? row.action_path : null,
     target: 'You',
     date: row.delivered_at || row.created_at,
     readAt: row.read_at || null,

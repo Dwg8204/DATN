@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom';
 import { useCallback, useEffect, useState, useRef } from "react";
 import {
   Link,
@@ -125,6 +126,7 @@ export default function SessionPage() {
         <button onClick={reload}>{label("retry")}</button>
       </section>
     );
+  if (data.status === 'SUBMITTED') return <Navigate replace to={'/full-test/result/'+id}/>;
   const { progress, purpose, status } = data,
     next = progress.order[progress.currentIndex],
     open = status === "IN_PROGRESS",

@@ -22,6 +22,11 @@ export class SpeakingGradingController {
       warning: budget.used + budget.reserved >= .8 ? '80%' : budget.used + budget.reserved >= .5 ? '50%' : null,
       enabled: this.config.enabled, billingTier: this.config.tier };
   }
+  @Post(':attemptId/full-test-retry')
+  retry(@Param('attemptId', ParseUUIDPipe) attemptId: string, @CurrentUser() actor: AuthUser) {
+    if (!this.config.enabled) throw new ApplicationError('SPEAKING_AI_DISABLED','Speaking assessment disabled.',409);
+    return this.jobs.retryFullTest(attemptId,actor.id,this.config.policyVersion);
+  }
   @Get(':attemptId/consent')
   async get(@Param('attemptId', ParseUUIDPipe) attemptId: string, @CurrentUser() actor: AuthUser) {
     const consent = await this.jobs.consent(attemptId, actor.id, this.config.policyVersion, false);

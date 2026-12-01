@@ -79,7 +79,7 @@ export default function GrammarVocabResultPage() {
         {view.groups.map(group => <div className={styles.statisticItem} key={group.label}><ScoreRing percentage={group.percentage} size="small"><span>{group.correct}/{group.total}</span></ScoreRing><div>{ui(group.label)}</div></div>)}
       </div></section>
       <div className={styles.actions}>
-        <button className={styles.primaryButton} onClick={() => navigate(`/grammar-vocab/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`)}>{ui("View detail result")}</button>
+        <button className={styles.primaryButton} onClick={() => navigate(`/grammar-vocab/result-detail?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${searchParams.has('fullTest') ? '&fullTest=' + encodeURIComponent(searchParams.get('fullTest')) : ''}`)}>{ui("View detail result")}</button>
         <ResultBackButton to={isPractice ? '/grammar-vocab/practice' : '/grammar-vocab/tests'} />
       </div>
     </div></div>
