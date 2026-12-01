@@ -644,6 +644,12 @@ Lịch sử thi và luyện tập mặc định hiển thị mỗi phiên Full T
 
 Kiểm thử PostgreSQL trên database riêng đã đối chiếu một lượt Reading độc lập, một phiên thi có năm hợp phần và một phiên luyện tập có hai hợp phần.
 
+### Sửa chữa giai đoạn A · 01/12/2026
+
+Theo quyết định A.12, giữ cách chấm Speaking Part theo rubric của từng task, điểm số và điểm tối đa của Writing độc lập, khóa cache Speaking theo phiên bản rubric/model và phiên bản snapshot, prompt báo cáo mới. Khi job cũ được xử lý lại, cache cũ có thể không dùng được và phát sinh chi phí AI. Đợt sửa này không chạy chấm lại hàng loạt bài cũ.
+
+Migration `1760000028200` sửa hàng đợi và các phiên chưa mở phần đầu. Khi triển khai cần duyệt SHA theo `docs/CI_CD_DEVELOP.md`. CI build frontend và hook pre-push chạy cùng lệnh. Sau khi clone có thể kích hoạt hook bằng `git config core.hooksPath .githooks`.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**
