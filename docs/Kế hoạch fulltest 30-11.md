@@ -652,6 +652,12 @@ Migration `1760000028200` sửa hàng đợi và các phiên chưa mở phần �
 
 Nghiệm thu kỹ thuật giai đoạn A: backend đạt TypeScript và 67/67 unit test trong 11 suite liên quan. Migration đã chạy tiến, lùi và tiến lại trên PostgreSQL riêng có hậu tố `_test`. Các kịch bản tích hợp kiểm tra phiên, khóa kết quả, kết thúc sớm, tự mở phần đầu và xuất bản lại đã đạt. Frontend build thành công; ba bộ Playwright cho admin, học viên và kết quả dùng API giả lập đều đạt. Goddesign sweep đạt trên tám tệp giao diện. Chưa triển khai migration lên database chạy ứng dụng.
 
+### Sửa chữa giai đoạn B · 01/12/2026
+
+API lượt làm và kết quả thi/luyện tập trả `fullTest` cho lượt con, gồm phiên cha, chế độ, trạng thái, thứ tự kỹ năng, vị trí, các phần đã nộp và dấu hiệu phần cuối. Bài độc lập nhận `fullTest: null`. Header, footer, hộp xác nhận và nút quay lại dùng các props của luồng đang hiển thị. Dải tiến độ nằm dưới header; đường dẫn vào lượt làm chỉ cần ID và chế độ luyện tập khi áp dụng.
+
+PostgreSQL: đã kiểm tra mở, nộp và đọc kết quả của năm kỹ năng ở cả EXAM và PRACTICE. Playwright: luồng học viên tại 390 và 1280 px, tiếng Anh và tiếng Việt, giao diện sáng/tối; sửa tham số URL thành phần 5 vẫn hiển thị vị trí do API trả về. Các kịch bản trình duyệt dùng API giả lập. Giai đoạn B không yêu cầu migration mới.
+
 ## J. Quyết định cần bạn duyệt
 
 Trạng thái: **tất cả đã duyệt ngày 30/11/2026.**

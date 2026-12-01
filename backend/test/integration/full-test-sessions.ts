@@ -155,6 +155,11 @@ async function main() {
     for (const skill of finalSession.progress.order) {
       const child = await sessions.start(id,finalSession.sessionId,skill,sectionState.revision);
       if (skill === finalSession.progress.order[finalSession.progress.order.length - 1]) {
+        const finalMetadata = (await exams.get(child.attemptId, actor)).fullTest;
+        assert.ok(finalMetadata);
+        assert.equal(finalMetadata.isFinal, true);
+        assert.equal(finalMetadata.position, 5);
+        assert.deepEqual(finalMetadata.completed, finalSession.progress.order.slice(0, 4));
         const result = await sessions.finish(id,finalSession.sessionId,child.session.revision);
         assert.equal(result.status,'SUBMITTED');
         const [times] = await db.query(`SELECT submitted_at = (SELECT max(submitted_at) FROM test_attempts
@@ -211,6 +216,10 @@ async function main() {
       actor,
     );
     const reading = await sessions.start(id, p.sessionId, 'READING', 0);
+    const practiceMetadata = (await practice.get(reading.attemptId, actor)).fullTest;
+    assert.ok(practiceMetadata);
+    assert.equal(practiceMetadata.purpose, 'PRACTICE');
+    assert.equal(practiceMetadata.position, p.progress.order.indexOf('READING') + 1);
     await practice.start({ attemptId: randomUUID(), testId: practiceIds.READING }, actor);
     await practice.complete(reading.attemptId, { answers: {}, revealedKeys: [] }, actor);
     const resumed = await sessions.read(id, p.sessionId);
