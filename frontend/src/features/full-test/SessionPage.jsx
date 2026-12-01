@@ -1,3 +1,5 @@
+import SkillIcon from '../../components/common/SkillIcon';
+import listStyles from '../../pages/TestListPage.module.css';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useState, useRef } from "react";
@@ -7,7 +9,7 @@ import {
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import Modal from "../../components/common/Modal";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import PageLoader from "../../components/common/PageLoader";
 import { normalizeApiError } from "../../services/apiError";
 import {
@@ -100,6 +102,12 @@ export default function SessionPage() {
         setEnding(false);
         reload();
       } else {
+        if(component==='SPEAKING' && data.purpose==='PRACTICE'){
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+            stream.getTracks().forEach(track=>track.stop());
+          } catch {setError(label('micError'));return}
+        }
         const { attemptId, session } = await post(
           "sessions/" + id + "/components/" + component + "/start",
           {
@@ -148,7 +156,7 @@ export default function SessionPage() {
       {open && progress.transition && (
         <div className={styles.resume}>
           {label("transition")} · {skill(next)}{" "}
-          <Countdown
+          <button className={listStyles.doTestBtn} disabled={busy} onClick={()=>act(next)}>{label("start")}</button><Countdown
             deadline={progress.transition.deadline}
             serverTime={data.serverTime}
             reload={reload}
@@ -161,18 +169,16 @@ export default function SessionPage() {
           {new Date(progress.practiceExpiresAt).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' })}
         </p>
       )}
-      <ol className={styles.parts}>
+      <progress className={styles.sessionProgress} max="5" value={data.children.filter(c=>c.status==="SUBMITTED").length}/><ol className={styles.parts}>
         {progress.order.map((s) => {
           const child = data.children.find((c) => c.component === s),
             pin = progress.components[s];
           return (
-            <li key={s}>
+            <li key={s}><span className={styles.stepIndex}>{progress.order.indexOf(s)+1}</span>
               <div>
-                <strong>
-                  {skill(s)} · {pin.durationMinutes} {label("min")}
+                <strong><SkillIcon component={s}/> {skill(s)} · {pin.durationMinutes} {label("min")}
                 </strong>
-                <small>
-                  {pin.title}
+                <span className={styles.statusChip}>{label(child?.status==="SUBMITTED"?"submitted":child?"active":next===s?"nextSkill":"pending")}</span><small>{pin.title}</small><small>
                   {practice &&
                     child?.score != null &&
                     child.maxScore != null &&
@@ -196,7 +202,7 @@ export default function SessionPage() {
                   label("submitted")
                 )
               ) : open && (practice || next === s) ? (
-                <button disabled={busy} onClick={() => act(s)}>
+                <button className={listStyles.doTestBtn} disabled={busy} onClick={() => act(s)}>
                   {label(child ? "resume" : "start")}
                 </button>
               ) : (
@@ -207,14 +213,9 @@ export default function SessionPage() {
         })}
       </ol>
       {error && <p role="alert">{error}</p>}
-      {open && <button onClick={() => setEnding(true)}>{label("end")}</button>}
+      {open && <button className={styles.endButton} onClick={() => setEnding(true)}>{label("end")}</button>}
       {ending && (
-        <Modal title={label("end")} onClose={() => setEnding(false)}>
-          <p>{label("endConfirm")}</p>
-          <button disabled={busy} onClick={() => act(null)}>
-            {label("end")}
-          </button>
-        </Modal>
+        <ConfirmModal title={label("end")} message={label("endConfirm")} busy={busy} confirmText={label("end")} onConfirm={()=>act(null)} onCancel={()=>setEnding(false)}/>
       )}
     </section>
   );

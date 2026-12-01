@@ -4,7 +4,7 @@ import Pagination from '../../../components/common/Pagination';
 import StatusBadge from '../components/StatusBadge';
 import { formatAdminDate } from '../utils/testManagerHelpers';
 import styles from './TestManagerPage.module.css';
-export default function AdminTestList({
+export default function AdminTestList({typeLabel,
   filters,
   setFilter,
   sections,
@@ -63,23 +63,19 @@ export default function AdminTestList({
         <table>
           <thead>
             <tr>
-              <th>
-                <input type="checkbox" />
-              </th>
+              {!typeLabel && <th><input type="checkbox" /></th>}
               <th>{ui('Name')}</th>
               <th>{ui('Status')}</th>
               <th>{ui('Date Added')}</th>
               <th>{ui('Attempt')}</th>
-              <th>{ui('Questions Type')}</th>
+              <th>{typeLabel ?? ui('Questions Type')}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {visibleTests.map((test) => (
               <tr key={test.id}>
-                <td>
-                  <input type="checkbox" />
-                </td>
+                {!typeLabel && <td><input type="checkbox" /></td>}
                 <td>
                   {test.name}
                   {extra?.(test)}
@@ -119,7 +115,7 @@ export default function AdminTestList({
                 <dd>{test.attempts}</dd>
               </div>
               <div>
-                <dt>{ui('Type')}</dt>
+                <dt>{typeLabel ?? ui('Type')}</dt>
                 <dd>{test.questionType}</dd>
               </div>
             </dl>

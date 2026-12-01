@@ -200,7 +200,7 @@ export class TestAttemptsService {
     }
     const found = await this.repository.history(actor.id, query.component as SkillComponent | undefined,
       query.page, query.pageSize, query.mode, query.search, query.sort, 'EXAM', query);
-    return paginate(found.rows, found.total, query);
+    return { ...paginate(found.rows, found.total, query), skillTotal: found.skillTotal };
   }
 
   async states(actor: AuthUser, rawTestIds: string) {

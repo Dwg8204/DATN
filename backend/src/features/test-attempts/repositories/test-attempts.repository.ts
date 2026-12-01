@@ -185,8 +185,12 @@ export class TestAttemptsRepository {
        WHERE a.student_id=$1 ${filter} ORDER BY a.started_at ${direction},a.id ${direction}
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
       [...values, pageSize, (page - 1) * pageSize]);
-    const count = await this.dataSource.query<Array<{ total: string }>>(
-      `SELECT count(*)::text AS total ${joins}
+    const includeSkillTotal = !component && options.state === 'SUBMITTED' && pageSize === 1;
+    const skillTotal = includeSkillTotal ? `, (SELECT count(*)::int FROM test_attempts skill WHERE skill.student_id=$1
+      AND skill.purpose=$2 AND skill.status='SUBMITTED' AND skill.component<>'FULL_TEST'
+      AND ${childResultVisible('skill')} AND (skill.purpose<>'EXAM' OR skill.scope='FULL_SKILL')) AS "skillTotal"` : '';
+    const count = await this.dataSource.query<Array<{ total: string; skillTotal?: number }>>(
+      `SELECT count(*)::text AS total ${skillTotal} ${joins}
        WHERE a.student_id=$1 ${filter}`, values);
     const historyRows = rows.map(({ readingGrade, ...row }) => {
       if (row.component !== 'READING' || !readingGrade) return row;
@@ -195,7 +199,7 @@ export class TestAttemptsRepository {
         result: readingGrade as Parameters<typeof readingCefrEstimate>[0]['result'] });
       return { ...row, estimatedCefr: estimate?.level ?? null };
     });
-    return { rows: historyRows, total: Number(count[0]?.total ?? 0) };
+    return { rows: historyRows, total: Number(count[0]?.total ?? 0), skillTotal: count[0]?.skillTotal };
   }
 
   /** Read only revision metadata, not the large assessment payloads. Covers worker updates too. */

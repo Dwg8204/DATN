@@ -23,7 +23,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
   const secondsLeft = useAttemptTimer();
   const { attemptId, attempt, flush, submit, abandon, reconcileSubmission, submissionState, approveNavigation, isNavigationApproved, isPractice } = useTestAttempt();
   const session = attempt?.fullTest;
-  const presentation = useFullTestPresentation(session, attempt?.component);
+  const presentation = useFullTestPresentation(session, secondsLeft);
   const overview = presentation?.afterSubmitPath;
   const exitTarget = presentation?.exitTarget;
   const exitMessage = presentation?.exitMessage;

@@ -1,3 +1,4 @@
+import TestPickerDialog from '../../../components/common/TestPickerDialog';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUp, ArrowDown, Edit3 } from 'lucide-react';
@@ -57,7 +58,7 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
       }}
     >
       <button className={styles.back} type="button" disabled={busy} onClick={close}><ArrowLeft size={16}/>{label('back')}</button>
-      <h2>{label(preview ? 'preview' : row ? 'edit' : 'create')}</h2>
+      <h2>{label(preview ? 'preview' : row ? 'edit' : 'create')}{row && ' · '+row.title}</h2>
       <fieldset disabled={busy || preview}>
         <label>
           {label('title')}
@@ -177,23 +178,9 @@ export default function FullTestEditor({ row, purpose, preview: readOnly, candid
 
       </div>
     </form>
-    {pickerSkill && <Modal title={label('choose') + ' · ' + label(pickerSkill)} onClose={() => setPickerSkill(null)}>
-      <div className={styles.picker}>
-        <input type="search" autoFocus placeholder={label('searchTitle')} aria-label={label('searchTitle')}
-          value={query} onChange={event => setQuery(event.target.value)} />
-        <div className={styles.results}>
-          {matches.map(option => (
-            <button type="button" key={option.snapshotId} aria-pressed={option.snapshotId === current?.snapshotId}
-              onClick={() => { choose(pickerSkill, option); setPickerSkill(null); }}>
-              {option.title} · v{option.version}
-            </button>
-          ))}
-          {!matches.length && <p role="status">{label('noMatches')}</p>}
-        </div>
-        {current && <button className={styles.clearChoice} type="button"
-          onClick={() => { choose(pickerSkill, null); setPickerSkill(null); }}>{label('clearChoice')}</button>}
-      </div>
-    </Modal>}
+    {pickerSkill && <TestPickerDialog title={label('choose')+' · '+label(pickerSkill)} onClose={()=>setPickerSkill(null)} search={query} searchLabel={label('searchTitle')} onSearch={setQuery} items={matches} selected={current?.snapshotId} onChoose={option=>{choose(pickerSkill,option);setPickerSkill(null)}}
+      footer={current&&<button className={styles.clearChoice} onClick={()=>{choose(pickerSkill,null);setPickerSkill(null)}}>{label('clearChoice')}</button>}>
+      {!matches.length&&<p role="status">{label('noMatches')}</p>}</TestPickerDialog>}
     </>
   );
 }

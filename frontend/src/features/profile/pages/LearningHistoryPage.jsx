@@ -1,3 +1,5 @@
+import {SKILLS} from '../../../constants/skills';
+import SkillIcon from '../../../components/common/SkillIcon';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import Pagination from '../../../components/common/Pagination';
@@ -77,11 +79,11 @@ function HistoryTable({ entries, t, locale }) {
         <td data-label={t('history.skill')}><div className={styles.testCell}><span className={styles.testIcon}><FileText size={19} aria-hidden="true" /></span>
           <div><span className={styles.skillName}>{t(`nav.${entry.skill}`, { defaultValue: entry.skill })}</span>
             <div className={styles.testName}>{entry.testName}</div>
-            {entry.parentId && <small>{t('fullHistory.inside')}</small>}
-            {entry.children && <details><summary>{entry.children.filter(c=>c.status==='SUBMITTED').length}/5 · {t('fullTest.'+entry.source)} · {t('fullHistory.'+entry.status)}</summary>
+            {entry.parentId && <small><Link to={'/full-test/session/'+entry.parentId}>{t('fullHistory.inside')}</Link></small>}
+            {entry.children && <details className={styles.childRows}><summary>{entry.children.filter(c=>c.status==='SUBMITTED').length}/5 · {t('fullTest.'+entry.source)} · {t('fullHistory.'+entry.status)} <span className={styles.childChips}>{Object.keys(SKILLS).filter(k=>k!=='FULL_TEST').map(k=><span key={k} title={t('fullTestAdmin.'+k)}><SkillIcon component={k} size={14}/>{entry.children.some(c=>c.component===k&&c.status==='SUBMITTED')?'✓':''}</span>)}</span></summary>
               {entry.children.map(c=><div key={c.component}>{t('fullTestAdmin.'+c.component)} · {c.score ?? t('fullHistory.'+c.status)} {c.cefr}</div>)}</details>}
             <span className={styles.duration}><Clock size={12} aria-hidden="true" />{entry.timeSpent}</span></div></div></td>
-        <td data-label={t('history.part')}><span className={styles.modeBadge}>{entry.mode === 'full' ? t('common.fullTest') : t('common.part', { number: entry.mode?.replace('part', '') })}</span></td>
+        <td data-label={t('history.part')}><span className={styles.modeBadge}>{entry.children ? t('fullTest.'+entry.source) : entry.mode === 'full' ? t('common.fullTest') : t('common.part', { number: entry.mode?.replace('part', '') })}</span></td>
         <td data-label={t('history.score')}><strong className={styles.score}>{entry.score != null ? Number(entry.score).toLocaleString(locale, { maximumFractionDigits: 2 }) : '…'}{entry.score != null && entry.maxScore != null ? ` / ${entry.maxScore}` : ''}</strong>
           {entry.assessmentStatus && <span className={styles.secondary}>{t(entry.assessmentStatus)}</span>}
           {entry.simulatedScore && <span className={styles.secondary}>{t('history.simulatedScore')}</span>}</td>
@@ -119,7 +121,7 @@ export default function LearningHistoryPage() {
     // Totals are unfiltered; do not infer global statistics from the current page.
     for (const [kind, api] of [['EXAM', testAttemptsApi], ['PRACTICE', practiceAttemptsApi]]) {
       api.history({ state:"SUBMITTED",page: 1, pageSize: 1, signal: controller.signal }).then(result => {
-        if (!controller.signal.aborted) setTotals(current => ({ ...current, [kind]: result.pagination?.totalItems ?? 0 }));
+        if (!controller.signal.aborted) setTotals(current => ({ ...current, [kind]: result.skillTotal ?? 0 }));
       }).catch(() => { /* Keep unavailable totals distinct from zero. The list reports its own errors. */ });
     }
     return () => controller.abort();
@@ -186,7 +188,7 @@ export default function LearningHistoryPage() {
           </header>
           <section className={styles.stats} aria-label={t('history.summary')}>
             {[['EXAM', ClipboardList, 'history.mockTests'], ['PRACTICE', GraduationCap, 'common.practice']].map(([kind, Icon, label]) =>
-              <div className={styles.statCard} key={kind}><span className={styles.statIcon}><Icon size={24} aria-hidden="true" /></span><div><span className={styles.secondary}>{t(label)}</span><strong>{totals[kind] == null ? '…' : totals[kind].toLocaleString(i18n.language)}</strong><span className={styles.secondary}>{t('history.completedAttempts')}</span></div></div>)}
+              <div className={styles.statCard} key={kind}><span className={styles.statIcon}><Icon size={24} aria-hidden="true" /></span><div><span className={styles.secondary}>{t(label)}</span><strong>{totals[kind] == null ? '…' : totals[kind].toLocaleString(i18n.language)}</strong><span className={styles.secondary}>{t('fullHistory.rootCount')}</span></div></div>)}
           </section>
 
           <div className={styles.filters}>
@@ -244,7 +246,7 @@ export default function LearningHistoryPage() {
 
             {skillFilter==='fullTest' && <div className={styles.filterRow}>
               {[['source',source,['all','PRESET','RANDOM','MANUAL']],['state',state,['all','SUBMITTED','IN_PROGRESS','ABANDONED','WAITING_AI']]].map(([key,value,values])=>
-                <label key={key}>{t('fullHistory.'+key)} <select value={value} onChange={e=>setUrlState({[key]:e.target.value,page:1})}>
+                <label key={key}>{t('fullHistory.'+key)} <select className={styles.select} value={value} onChange={e=>setUrlState({[key]:e.target.value,page:1})}>
                   {values.map(v=><option key={v} value={v}>{v==='all'?t('history.all'):t((key==='source'?'fullTest.':'fullHistory.')+v)}</option>)}</select></label>)}</div>}
             {skillFilter!=='all' && skillFilter!=='fullTest' && <label><input type="checkbox" checked={includeChildren==='true'} onChange={e=>setUrlState({includeChildren:String(e.target.checked),page:1})}/> {t('fullHistory.include')}</label>}
             {purpose === 'PRACTICE' && skillFilter !== 'all' && skillFilter!=='fullTest' && (

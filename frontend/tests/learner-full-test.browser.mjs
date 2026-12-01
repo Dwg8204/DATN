@@ -31,12 +31,7 @@ const set = {
   attempts: 0,
 };
 try {
-  for (const [width, lang, theme] of [
-    [1280, "en", "light"],
-    [390, "vi", "dark"],
-    [1280, "vi", "dark"],
-    [390, "en", "light"],
-  ]) {
+  for (const [width, lang, theme] of [1280,768,390].flatMap(width=>['vi','en'].map(lang=>[width,lang,width===390?'dark':'light']))) {
     const strings = JSON.parse(
       readFileSync("./src/i18n/locales/" + lang + ".json", "utf8"),
     ).fullTest;
@@ -60,6 +55,7 @@ try {
       const url = new URL(route.request().url()),
         p = url.pathname.replace("/api/v1/", "");
       let data = {};
+      if(p==="comments")data={data:{comments:[],total:0,hasMore:false}};
       if (p.endsWith("/me"))
         data = {
           id: "user",
@@ -145,6 +141,8 @@ try {
         body: JSON.stringify(data),
       });
     });
+    const shot=async name=>{if(process.env.FULL_TEST_SHOTS){assert.equal(await page.getByText('Unexpected Application Error!').count(),0,name);await page.screenshot({path:join(process.env.FULL_TEST_SHOTS,width+'-'+lang+'-'+name+'.png')});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow '+await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(el=>el.className).join(',')))}};
+    await page.goto(origin+'/full-test/overview');await page.locator('h1').waitFor();await shot('overview');
     const button = (name, scope = page) =>
       scope.getByRole("button", { name, exact: true });
     for (purpose of ["EXAM", "PRACTICE"])
@@ -154,14 +152,15 @@ try {
           { waitUntil: "domcontentloaded" },
         );
         const custom = page.getByRole("button", {
-          name: new RegExp(strings.createRandom),
+          name: strings.random, exact:true,
         });
         await custom.waitFor();
-        await button(strings.view).waitFor();
+        await button(strings.start).waitFor();
         assert.ok(
           (await custom.boundingBox()).y <=
-            (await button(strings.view).boundingBox()).y,
+            (await button(strings.start).boundingBox()).y,
         );
+        await shot("list-"+purpose);
         if (source === "PRESET") {
           await page.screenshot({
             path: join(
@@ -169,14 +168,16 @@ try {
               "aptis-full-test-" + width + "-" + lang + ".png",
             ),
           });
-          await button(strings.view).click();
+          await button(strings.start).click();
         } else {
-          await custom.click();
+          await button(source==="RANDOM"?strings.random:strings.manual).click();
+          await shot("builder-"+source);
           if (source === "RANDOM") await button(strings.generate).click();
           else {
-            await button(strings.manual).click();
+
             for (let i = 0; i < 5; i++) {
               await button(strings.choose).first().click();
+              if(i===0)await shot("picker");
               await page
                 .getByRole("dialog")
                 .getByRole("button", { name: new RegExp("Paper " + i) })
@@ -186,6 +187,7 @@ try {
           await button(strings.continue).click();
         }
         const dialog = page.getByRole("dialog");
+        await shot("confirm-"+purpose);
         await button(strings.speaker, dialog).click();
         await dialog.getByLabel(strings.heard, { exact: true }).check();
         await button(strings.mic, dialog).click();
@@ -199,6 +201,7 @@ try {
         await page
           .getByText("Original English instruction.", { exact: true })
           .waitFor();
+        await shot("attempt-"+purpose);
         assert.equal(payload.source, source);
         assert.equal(payload.purpose, purpose);
         const entryUrl = new URL(page.url());
@@ -208,7 +211,7 @@ try {
         entryUrl.searchParams.set("finalSection","true");
         await page.goto(entryUrl.href);
         await page.locator('li[aria-current="step"]').first().waitFor();
-        assert.match(await page.locator('li[aria-current="step"]').first().innerText(),/^1\s/);
+        assert.equal(await page.locator('ol:has(li[aria-current="step"]) li').first().getAttribute('aria-current'),'step');
         assert.equal(
           await page.evaluate(
             () => document.documentElement.scrollWidth > innerWidth,

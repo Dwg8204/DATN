@@ -106,13 +106,13 @@ export default function FullTestManager({ listNavigation, filters, page, pageSiz
       ) : (
         <>
           {listNavigation}
-          <AdminTestList {...{filters,setFilter,page,pageSize,setPage,setPageSize}}
+          <AdminTestList typeLabel={label("order")} {...{filters,setFilter,page,pageSize,setPage,setPageSize}}
             sections={[]}
             totalItems={rows?.total ?? 0} from={rows?.total ? (page-1)*pageSize+1 : 0}
             to={Math.min(page*pageSize,rows?.total ?? 0)} addTest={() => open(null)}
             visibleTests={(rows?.tests ?? []).map(row => ({...row,name:row.title,dateAdded:row.created_at,
               section:label(purpose),questionType:row.part_contents.order.map(label).join(' → ')}))}
-            extra={row => <small> v{row.version} {row.unpublishedChanges && label('unpublishedChanges')} {row.warnings > 0 && label('review')}
+            extra={row => <small className={styles.flags}>v{row.version} {row.unpublishedChanges && <span>{label('unpublishedChanges')}</span>} {row.warnings > 0 && <span>{label('review')}</span>}
               {row.part_contents.components.length < 5 && label('missing') + ' ' + row.part_contents.order.filter(s => !row.part_contents.components.some(c => c.component === s)).map(label).join(', ')}</small>}
             actions={row => <div className="mobileTestActions">
               <button disabled={busy} aria-label={label('preview')} title={label('preview')} onClick={() => open(row,true)}><Eye/></button>

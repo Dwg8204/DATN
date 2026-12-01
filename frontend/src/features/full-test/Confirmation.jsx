@@ -1,3 +1,4 @@
+import SkillIcon from '../../components/common/SkillIcon';
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -129,6 +130,20 @@ export default function Confirmation({ purpose, selection, close }) {
   }
   return (
     <Modal
+      footer={<><button onClick={close} disabled={busy}>{label("cancel")}</button>        <button
+          className={styles.primary}
+          disabled={
+            busy ||
+            !config.data ||
+            !heard ||
+            (purpose === "EXAM" && !mic) ||
+            (config.data.speaking && !consent) ||
+            invalid.length > 0
+          }
+          onClick={start}
+        >
+          {label("start")}
+        </button></>}
       title={label("confirm")}
       onClose={() => {
         if (!busy) close();
@@ -138,21 +153,19 @@ export default function Confirmation({ purpose, selection, close }) {
         <p>
           {label(selection.source)} · {label("meta",{minutes:totalMinutes(selection.components)})}
         </p>
-        <ol className={styles.parts}>
+        <div className={styles.chips}>
           {selection.components.map((c) => (
-            <li key={c.component}>
-              <div>
-                <strong>
+            <details key={c.component} data-invalid={invalid.includes(c.component)}>
+              <summary><SkillIcon component={c.component}/><strong>
                   {skill(c.component)} · {c.durationMinutes} {label("min")}
-                </strong>
+                </strong></summary>
                 <small>{c.title}</small>
                 {invalid.includes(c.component) && (
                   <span role="alert">{label("stale")}</span>
                 )}
-              </div>
-            </li>
+            </details>
           ))}
-        </ol>
+        </div>
         <p>{label(purpose === "EXAM" ? "examRules" : "practiceRules")}</p>
         <div className={styles.actions}>
           <button onClick={listen}>{label("speaker")}</button>
@@ -170,9 +183,10 @@ export default function Confirmation({ purpose, selection, close }) {
             {label(mic ? "micOk" : "mic")}
           </button>
         </div>
-        {checking && (
+        {(checking || mic) && (
           <meter aria-label={label("mic")} min="0" max="128" value={level} />
         )}
+        {(!heard || (purpose==="EXAM" && !mic) || (config.data?.speaking && !consent)) && <small>{[!heard&&label("heard"),purpose==="EXAM"&&!mic&&label("mic"),config.data?.speaking&&!consent&&label("consent")].filter(Boolean).join(" · ")}</small>}
         {config.data && (!config.data.speaking || !config.data.writing) && (
           <p>{label("aiOff")}</p>
         )}
@@ -188,20 +202,7 @@ export default function Confirmation({ purpose, selection, close }) {
         )}
         {(error || config.error) && <p role="alert">{error || config.error}</p>}
         {busy && <PageLoader />}
-        <button
-          className={styles.primary}
-          disabled={
-            busy ||
-            !config.data ||
-            !heard ||
-            !mic ||
-            (config.data.speaking && !consent) ||
-            invalid.length > 0
-          }
-          onClick={start}
-        >
-          {label("start")}
-        </button>
+
       </div>
     </Modal>
   );

@@ -644,3 +644,5 @@
 :global([data-theme="dark"]) .cardDesc {
   color: var(--text-muted) !important;
 }
+
+.filterSelect{min-height:40px;max-width:100%;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface);color:var(--text-primary);font:inherit;}

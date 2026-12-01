@@ -63,6 +63,7 @@ const scales: Record<LanguageSkill, { cuts: number[]; sem: number }> = {
   LISTENING: { cuts: [8,16,24,34,42], sem: 3.83 }, READING: { cuts: [8,16,26,38,46], sem: 4.03 },
   SPEAKING: { cuts: [4,16,26,41,48], sem: 3.7 }, WRITING: { cuts: [6,18,26,40,48], sem: 2 },
 };
+export const fullTestCutScores = Object.fromEntries(Object.entries(scales).map(([skill, scale]) => [skill, scale.cuts]));
 export interface CoreReference { mean: number | null; sd: number | null; n: number; computedAt: string; source: 'APTIMATE' }
 export interface ComponentResult {
   component: SkillComponent; attemptId: string; revision: number; submitted: boolean; gradingStatus: string;

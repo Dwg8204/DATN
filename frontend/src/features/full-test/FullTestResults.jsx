@@ -1,3 +1,6 @@
+import {FileText,MessageCircle} from 'lucide-react';
+import InfoTooltip from '../../components/common/InfoTooltip';
+import SkillIcon from '../../components/common/SkillIcon';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -58,22 +61,26 @@ export default function FullTestResults() {
       <div className={styles.topSection}>
         <section className={styles.cefrBox}>
           <h2 className={styles.cefrLabel}>{tr('estimate')}</h2>
-          <div className={styles.cefrValue}>{result.overallCefr ?? (result.status==='WAITING_AI' ? '…' : null)}</div>
+          <div className={layout.bandScale}>{['A1','A2','B1','B2','C'].map(band=><span key={band} aria-current={band===result.overallCefr?'true':undefined}>{band}</span>)}</div><div className={styles.cefrValue}>{result.overallCefr ?? (result.status==='WAITING_AI' ? <span className={layout.spinner}/> : null)}</div>
           <p role="status">{progress.endedEarly ? label('endedEarlyResult') : tr(result.status)}</p>
         </section>
         <section className={styles.resultBox}>
           <h2 className={styles.resultLabel}>{t('common.score')}</h2>
           {result.total.shown && (
             <p>
-              {tr('total')} · {format(result.total.score)}/200
+              {tr('total')} · <strong className={layout.totalScore}>{format(result.total.score)}/200</strong>
             </p>
           )}
+          {result.components.filter(row => row.component !== 'GRAMMAR_VOCAB').map(row => <div className={layout.scoreRow} key={row.component}>
+            <span>{skill(row.component)} · {format(row.scaleScore)}/50</span>
+            <div className={layout.scoreTrack}><progress aria-label={skill(row.component)} value={row.scaleScore ?? 0} max="50"/>{data.cutScores?.[row.component]?.map(cut => <i aria-hidden="true" key={cut} style={{left:cut*2+'%'}}/>)}</div>
+          </div>)}
           <p>
-            {skill('GRAMMAR_VOCAB')} · {format(result.core.score)}/50
+            {skill('GRAMMAR_VOCAB')} ({tr('coreSeparate')}) · {format(result.core.score)}/50
           </p>
           {result.levelAverage != null && (
             <p>
-              {tr('average')} · {format(result.levelAverage)}
+              {tr('average')} · {format(result.levelAverage)} → {result.overallCefr}
             </p>
           )}
           <details>
@@ -91,13 +98,13 @@ export default function FullTestResults() {
         </p>
       )}
       {retryError && <p role="alert">{retryError}</p>}
-      <section className={layout.list}>
-        {progress.order.map((key) => {
+      <section className={layout.list} role="table" aria-label={label('result')}><div role="row" className={layout.tableHead}>{['history.skill','common.score','history.cefr','history.duration','history.status','history.actions'].map(key=><strong role="columnheader" key={key}>{t(key,{defaultValue:key.split('.')[1]})}</strong>)}</div>
+        {progress.order.filter(key=>!progress.endedEarly || result.components.some(c=>c.component===key)).map((key) => {
           const row = result.components.find((c) => c.component === key);
           if (!row)
             return (
-              <article key={key}>
-                <h2>{skill(key)}</h2>
+              <article role="row" key={key}>
+                <h2><SkillIcon component={key}/> {skill(key)}</h2>
                 <p>{label('pending')}</p>
               </article>
             );
@@ -110,12 +117,12 @@ export default function FullTestResults() {
             row.attemptId +
             (purpose === 'PRACTICE' ? '&practice=true' : '');
           return (
-            <article key={key}>
-              <h2>{skill(key)}</h2>
+            <article role="row" key={key}>
+              <h2><SkillIcon component={key}/> {skill(key)}</h2>
               <p>
-                {tr('score')} · {format(row.scaleScore)} / 50 {row.cefr && ' · ' + row.cefr}
+                <progress aria-label={skill(key)} max="50" value={row.scaleScore??0}/> {tr('score')} · {format(row.scaleScore)} / 50
               </p>
-              <p>
+              <p role="cell">{row.cefr ?? "…"}</p><p>
                 {row.startedAt && row.submittedAt && formatDuration(row.startedAt, row.submittedAt)}
                 {row.expiresAt &&
                   Date.parse(row.submittedAt) >= Date.parse(row.expiresAt) &&
@@ -123,10 +130,10 @@ export default function FullTestResults() {
               </p>
               <p>
                 {waiting ? tr('WAITING_AI') : reason ? tr(reason) : tr('COMPLETE')}
-                {row.adjustedByCore && ' · ' + tr('adjusted')}
+                {row.adjustedByCore && <span>{tr('adjusted')} <InfoTooltip label={tr('adjusted')} text={tr('explain')}/></span>}
               </p>
-              <div>
-                <Link to={href}>{label('result')}</Link> · <Link to={href + '&chat=1'}>{tr('chat')}</Link>
+              <div className={layout.actions}>
+                <Link to={href}><FileText size={14}/> {label('result')}</Link><Link to={href + '&chat=1'}><MessageCircle size={14}/> {tr('chat')}</Link>
                 {reason === 'AI_FAILED' && row.canRetry && (
                   <button disabled={Boolean(retrying)} onClick={() => retry(row)}>
                     {tr('retry')}
@@ -137,7 +144,7 @@ export default function FullTestResults() {
           );
         })}
       </section>
-      <div className={styles.actionRow}>
+      <div className={layout.resultActions}>
         <button className={styles.tryAgainBtn} onClick={() => setRetake(true)}>
           {tr('redo')}
         </button>

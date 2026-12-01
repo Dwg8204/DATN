@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { RedisCacheService } from '../../common/cache/redis-cache.service';
 import { ApplicationError } from '../../common/errors/application.error';
+import { fullTestCutScores } from './full-test.policy';
 import { lockSession } from './session-state';
 import { readCoreReference } from './core-reference';
 import { aggregateResult, readEndedResult } from './aggregate-results';
@@ -16,7 +17,7 @@ export class SessionResults {
     return this.db.transaction(async (manager) => {
       const session = await lockSession(manager, id, owner);
       if (session.status === 'ABANDONED') return {
-        result: await readEndedResult(manager, id), gradingStatus: 'COMPLETED', submittedAt: null,
+        cutScores: fullTestCutScores, result: await readEndedResult(manager, id), gradingStatus: 'COMPLETED', submittedAt: null,
         component:'FULL_TEST', purpose:session.purpose, progress:session.progress,
       };
       if (session.status !== 'SUBMITTED')
@@ -33,7 +34,7 @@ export class SessionResults {
               parent.result?.coreReference ?? (await readCoreReference(manager, this.cache)),
             )
           : parent;
-      return { ...summary, submittedAt:parent.submittedAt, component: 'FULL_TEST', purpose: session.purpose, progress: session.progress };
+      return { ...summary, cutScores: fullTestCutScores, submittedAt:parent.submittedAt, component: 'FULL_TEST', purpose: session.purpose, progress: session.progress };
     });
   }
 }

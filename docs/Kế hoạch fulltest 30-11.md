@@ -883,3 +883,9 @@ Bài toàn kỹ năng lưu điểm ước tính /50, bài một Part lưu điể
 - [Aptis General guide for teachers 2023](https://www.britishcouncil.org/sites/default/files/aptis_general_guide_for_teachers_2023.pdf): bảng cấu trúc và thời gian
 - [Aptis ESOL General candidate guide (VN)](https://www.britishcouncil.vn/sites/default/files/aptis_esol_general_candidate_guide_2023_a4_0.pdf)
 - [Aptis Reading test page](https://britishcouncil.org/exam/aptis/reading): 35 phút, 4 phần
+
+## Cập nhật giao diện Full Test ngày 01-12-2026
+
+Giai đoạn sửa C cập nhật điều hướng, danh sách thi và luyện tập, trình chọn đề, kiểm tra thiết bị, phiên làm bài và kết quả. Lịch sử phân biệt lượt Full Test và lượt kỹ năng. Dashboard học viên và quản trị dùng bộ lọc và màu kỹ năng chung. Trang kết quả nhận các ngưỡng CEFR từ chính sách chấm của backend.
+
+Kiểm thử giao diện bằng Chromium với dữ liệu API mô phỏng ở chiều rộng 1280, 768 và 390 px, mỗi kích thước có cả tiếng Việt và tiếng Anh. Hai bộ kiểm thử nằm trong `frontend/tests/learner-full-test.browser.mjs` và `frontend/tests/full-test-stage-c.browser.mjs`.

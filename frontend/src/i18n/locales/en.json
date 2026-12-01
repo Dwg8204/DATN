@@ -1,5 +1,7 @@
 {
   "fullHistory": {
+    "rootCount":"Submitted skill attempts, including Full Test sections",
+    "started":"Sessions started",
     "inside": "Within a Full Test",
     "include": "Include Full Test sections",
     "source": "Source",
@@ -16,6 +18,7 @@
     "distribution": "CEFR distribution"
   },
   "fullTestResult": {
+    "coreSeparate":"reported separately",
     "estimate": "AptiMate estimated CEFR",
     "COMPLETE": "Results ready",
     "WAITING_AI": "Waiting for assessment",
@@ -41,6 +44,9 @@
     "adjusted": "Adjusted using Grammar and Vocabulary"
   },
   "fullTest": {
+    "nextSkill":"Up next",
+    "cancel": "Cancel",
+    "scoreRule": "How scoring works",
     "resumedNotice": "Your active Full Test session has been reopened.",
     "endedEarlyResult": "This session ended early and has no overall CEFR.",
     "sessionResult": "View session results",
@@ -114,6 +120,7 @@
     "unanswered": "Unanswered questions: {{count}}"
   },
   "fullTestAdmin": {
+    "order":"Section order",
     "unpublishedChanges": "Unpublished changes",
     "searchTitle": "Search by test title",
     "noMatches": "No matching tests.",

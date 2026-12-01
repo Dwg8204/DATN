@@ -1,3 +1,4 @@
+import { SKILLS } from '../../../../constants/skills';
 import { uiLocale } from '../../../../i18n/translateUi.js';
 export const DASHBOARD_PERIODS = [
   { value: 'this-year', label: 'This year' },
@@ -18,14 +19,7 @@ export const DASHBOARD_SKILLS = [
   { value: 'SPEAKING', label: 'Speaking' },
 ];
 
-export const SKILL_COLORS = {
-  READING: '#8b7cf6',
-  LISTENING: '#ff8e8e',
-  WRITING: '#42bfc9',
-  GRAMMAR_VOCAB: '#e51d2a',
-  FULL_TEST:'#5c779e',
-  SPEAKING: '#f2a84a',
-};
+export const SKILL_COLORS = Object.fromEntries(Object.entries(SKILLS).map(([key,skill])=>[key,skill.color]));
 
 export const formatCount = value => new Intl.NumberFormat(uiLocale()).format(value ?? 0);
 

@@ -26,6 +26,7 @@ export default function TestCatalogList({
   totalItems,
   loading,
   error,
+  emptyState,
   afterList,
 }) {
   const ui = useUiTranslation();
@@ -100,7 +101,7 @@ export default function TestCatalogList({
 
           <div className={styles.gridContainer}>
             <div className={styles.gridRow}>
-              {firstCard}
+              {firstCard}{emptyState}
               {tests.map((test) => (
                 <div key={test.id} className={styles.testCard}>
                   <div className={styles.cardTop}>
@@ -113,7 +114,7 @@ export default function TestCatalogList({
                           alt={ui('Thumbnail')}
                         />
                       </div>
-                      {test.status === 'Completed' && !test.hideStats ? (
+                      {test.status === 'completed' && !test.hideStats ? (
                         <div className={styles.cardDetails}>
                           <div className={styles.cardDesc}>{test.desc}</div>
                           <div className={styles.statsList}>
@@ -150,7 +151,7 @@ export default function TestCatalogList({
                   </div>
 
                   <div className={styles.cardActions}>
-                    {(test.canReview ?? test.status === 'Completed') && (
+                    {(test.canReview ?? test.status === 'completed') && (
                       <button className={styles.reviewBtn} onClick={() => handleReviewTest(test)}>
                         <span className={styles.reviewBtnText}>{t('common.review')}</span>
                       </button>
@@ -158,9 +159,9 @@ export default function TestCatalogList({
                     <button className={styles.doTestBtn} onClick={() => void startTest(test)}>
                       <span className={styles.doTestBtnText}>
                         {test.actionLabel ??
-                          (test.status === 'In Progress'
+                          (test.status === 'inProgress'
                             ? t('common.continue')
-                            : test.status === 'Completed'
+                            : test.status === 'completed'
                               ? t('common.tryAgain')
                               : t('common.start'))}
                       </span>
@@ -172,14 +173,14 @@ export default function TestCatalogList({
                   </div>
 
                   {isAuthenticated &&
-                    (test.status === 'Completed' ? (
+                    (test.status === 'completed' ? (
                       <div className={styles.statusBadgeCompleted}>
                         <span className={styles.statusBadgeCompletedText}>{t('common.completed')}</span>
                       </div>
                     ) : (
                       <div className={styles.statusBadgeNotStarted}>
                         <span className={styles.statusBadgeNotStartedText}>
-                          {test.status === 'In Progress' ? t('common.inProgress') : t('common.notStarted')}
+                          {test.status === 'inProgress' ? t('common.inProgress') : t('common.notStarted')}
                         </span>
                       </div>
                     ))}

@@ -1,8 +1,11 @@
+const heroImage = 'https://res.cloudinary.com/dkrisyrlh/image/upload/v1784771005/pexels-andy-barbour-6684265_dvbyxl.jpg';
+import { SKILLS } from '../../constants/skills';
+import { HOME_FEATURES } from '../../pages/homeFeatures';
 import CommentSection from '../../components/shared/CommentSection/CommentSection';
 import RoleGuard from "../auth/components/RoleGuard";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, ArrowRight } from "lucide-react";
+import { Shuffle, ArrowRight } from "lucide-react";
 import TestCatalogList from "../../pages/TestCatalogList";
 import listStyles from "../../pages/TestListPage.module.css";
 
@@ -24,7 +27,7 @@ function Resume({ purpose }) {
     { data } = useResource("sessions/active", { purpose });
   return data?.status === "IN_PROGRESS" ? (
     <Link className={styles.resume} to={sessionUrl(data.sessionId)}>
-      {label("resume")} · {label(purpose)} ·{" "}
+      <strong>{label("resume")} · {data.progress.title || label(purpose)}</strong><progress aria-label={label("resume")} max="5" value={data.children.filter(c=>c.status==="SUBMITTED").length}/>
       {label("completed", {
         count: data.children.filter((c) => c.status === "SUBMITTED").length,
       })}
@@ -42,47 +45,23 @@ export function Overview() {
     { user } = useAuth();
   return (
     <section className={styles.page}>
-      <h1>{label("overview")}</h1>
-      <p>{label("intro", {minutes: minutes ? Object.values(minutes).reduce((a,b)=>a+b,0) : "…"})}</p>
-      {user && (
-        <>
-          <Resume purpose="EXAM" />
-          <Resume purpose="PRACTICE" />
-        </>
-      )}
-      <ol className={styles.timeline}>
-        {order.map((s) => (
-          <li key={s}>
-            <strong>{skill(s)}</strong>
-            <span>
-              {minutes?.[s] ?? "…"} {label("min")}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p>{label("scoring")}</p>
-      <div className={styles.actions}>
-        {["EXAM", "PRACTICE"].map((p) => (
-          <Link className={styles.primary} key={p} to={listUrl(p)}>
-            {label(p)}
-          </Link>
-        ))}
-      </div>
-      <p>
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href="https://www.britishcouncil.org/exam/aptis/practice-materials"
-        >
-          {label("source")}
-        </a>
-      </p>
+      <header className={styles.hero} style={{'--hero-image': 'url('+heroImage+')'}}>
+        <h1>{label("overview")}</h1><p>{label("intro",{minutes: minutes ? Object.values(minutes).reduce((a,b)=>a+b,0) : "…"})}</p>
+        <div className={styles.actions}>{["EXAM","PRACTICE"].map(p=><Link key={p} className={listStyles.doTestBtn} to={listUrl(p)}>{label(p)}</Link>)}</div>
+      </header>
+      {user && <div className={styles.modes}><Resume purpose="EXAM"/><Resume purpose="PRACTICE"/></div>}
+      <div className={styles.modes}>{["EXAM","PRACTICE"].map((p,i)=><section key={p}>
+        <img src={HOME_FEATURES[i?2:4].image} onError={e=>{e.currentTarget.style.display='none'}} alt=""/><h2>{label(p)}</h2><p>{label(i?"practiceRules":"examRules")}</p>
+        <div className={styles.actions}><Link to={listUrl(p)}>{label("view")}</Link><Link to={listUrl(p)+"?source=custom"}>{label("custom")}</Link></div>
+      </section>)}</div>
+      <ol className={styles.timeline}>{order.map(s=>{const Icon=SKILLS[s].icon;return <li key={s} style={{'--skill':SKILLS[s].color}}><Icon aria-hidden="true"/><strong>{skill(s)}</strong><span>{minutes?.[s] ?? SKILLS[s].minutes} {label("min")}</span></li>})}</ol>
+      <details className={styles.rules}><summary>{label("scoreRule")}</summary><p>{label("scoring")}</p><a target="_blank" rel="noreferrer" href="https://www.britishcouncil.org/exam/aptis/practice-materials">{label("source")}</a></details>
       <CommentSection skill="full-test"/>
     </section>
   );
 }
 export default function Catalog({ purpose }) {
-  const { label } = useLabels(),
+  const { label, skill } = useLabels(),
     [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const allowedRoles = purpose === "EXAM" ? ["STUDENT"] : ["STUDENT", "ADMIN"];
@@ -110,14 +89,7 @@ export default function Catalog({ purpose }) {
       {user && <Resume purpose={purpose} />}</>}
       {custom ? (
         <>
-          <button
-            onClick={() => {
-              setSelection(null);
-              setParams({});
-            }}
-          >
-            {label("backList")}
-          </button>
+          <Link className={styles.backLink} to={listUrl(purpose)}>← {label("backList")}</Link>
           <RoleGuard allowedRoles={allowedRoles}>
             <Builder
               key={manual ? "manual" : "random"}
@@ -133,7 +105,7 @@ export default function Catalog({ purpose }) {
       ) : (
         <TestCatalogList title={label(purpose)} purpose={purpose} query={search}
           setQuery={value => {setSearch(value); setPage(1);}}
-          beforeList={user && <Resume purpose={purpose}/>} filter={<select
+          beforeList={user && <Resume purpose={purpose}/>} filter={<select className={listStyles.filterSelect}
               aria-label={label("status")}
               value={state}
               onChange={(e) => {
@@ -147,19 +119,17 @@ export default function Catalog({ purpose }) {
                 </option>
               ))}
             </select>}
-          firstCard={<button className={`${listStyles.testCard} ${styles.randomCard}`} onClick={() => setParams({source:"custom", custom:"random"})}>
-            <Plus aria-hidden="true"/><strong>{label("createRandom")}</strong><small>{label("customHelp")}</small>
-          </button>}
-          tests={(list.data?.items ?? []).map(row => ({...row, part:label("overview"), pictureUrl:row.cover?.pictureUrl,
-            desc:[label("meta",{minutes: totalMinutes(row.components)}),label("attempts",{count:row.attempts}),row.cefr].filter(Boolean).join(" · "),
-            status:{active:"In Progress",done:"Completed",notDone:"Not Started"}[row.state],
-            hideStats:true,canReview:Boolean(row.lastResult),actionLabel:label(row.state === "active" ? "resume" : "view")}))}
+          firstCard={<section className={styles.randomCard}><Shuffle size={30}/><h2>{label("custom")}</h2><p>{label("customHelp")}</p><div className={styles.actions}>{["random","manual"].map(mode=><button key={mode} className={listStyles.reviewBtn} onClick={()=>setParams({source:"custom",custom:mode})}>{label(mode)}</button>)}</div></section>}
+          tests={(list.data?.items ?? []).map(row => ({...row, part:label("meta",{minutes:totalMinutes(row.components)}), pictureUrl:row.cover?.pictureUrl || heroImage,
+            desc:<span className={styles.dots}>{row.order.map(key=><i key={key} title={skill(key)} style={{background:SKILLS[key].color}}>{row.completed?.includes(key)?"✓":""}</i>)} {row.cefr}</span>,
+            status:{active:"inProgress",done:"completed",notDone:"notStarted"}[row.state],
+            hideStats:true,canReview:Boolean(row.lastResult),actionLabel:label(row.state === "active" ? "resume" : "start")}))}
           startTest={row => row.state === "active" ? navigate(sessionUrl(row.sessionId)) : setParams({set:row.id})}
           handleReviewTest={row => navigate(sessionUrl(row.lastResult))}
           isAuthenticated={Boolean(user)} loading={list.loading} error={list.error}
           page={page} pageSize={pageSize} totalItems={list.data?.total ?? 0}
           setPage={setPage} setPageSize={size => {setSize(size); setPage(1);}}
-          afterList={list.data?.total === 0 && <p>{label("empty")}</p>} />
+          emptyState={list.data?.total === 0 && <p>{label("empty")}</p>} />
       )}
       {detail.error && <p role="alert">{detail.error}</p>}
       {(selection || detail.data) && (

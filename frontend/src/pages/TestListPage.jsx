@@ -34,7 +34,7 @@ const MOCK_TESTS = [
     title: 'Introduction to Computer Science',
     desc: 'Gap Filling\nMultiple Choice (One Answer)\nAptis Practice Tests',
     part: 'Part 1',
-    status: 'Completed',
+    status: 'completed',
     submitted: '20:15 - Jan 06, 2026',
     duration: '00:05:30',
     accuracy: 80,
@@ -44,7 +44,7 @@ const MOCK_TESTS = [
     title: 'Modern Human Resource Management',
     desc: 'Text Cohesion\nActual Tests',
     part: 'Part 1',
-    status: 'Completed',
+    status: 'completed',
     submitted: '21:00 - Jan 29, 2026',
     duration: '00:08:45',
     accuracy: 100,
@@ -54,7 +54,7 @@ const MOCK_TESTS = [
     title: 'The Evolution of E-commerce',
     desc: 'Opinion Matching\nTrainer & Practice Tests+',
     part: 'Part 1',
-    status: 'Completed',
+    status: 'completed',
     submitted: '10:20 - Feb 24, 2026',
     duration: '00:12:00',
     accuracy: 35,
@@ -64,7 +64,7 @@ const MOCK_TESTS = [
     title: 'Data Warehousing and Mining',
     desc: 'Matching Headings\nForecast Quarter 1/2026',
     part: 'Part 1',
-    status: 'Not Started',
+    status: 'notStarted',
   }
 ];
 
@@ -116,7 +116,7 @@ export default function TestListPage({ purpose = 'EXAM' }) {
             desc: `${test.questionType}\nAptiMate published test`,
             part: test.section,
             tabId: test.mode,
-            status: completed ? 'Completed' : inProgress ? 'In Progress' : 'Not Started',
+            status: completed ? 'completed' : inProgress ? 'inProgress' : 'notStarted',
             attemptId: attempt?.attemptId,
             submitted: completed ? new Date(attempt.submittedAt).toLocaleString('vi-VN') : undefined,
             duration: completed && attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : undefined,
@@ -158,7 +158,7 @@ export default function TestListPage({ purpose = 'EXAM' }) {
                 desc: `AptiMate Writing ${test.section} practice\n${completed && attempt.gradingStatus !== 'COMPLETED' ? 'Assessment pending' : 'Aptis writing task'}`,
                 part: test.section,
                 tabId: test.mode,
-                status: completed ? 'Completed' : inProgress ? 'In Progress' : 'Not Started',
+                status: completed ? 'completed' : inProgress ? 'inProgress' : 'notStarted',
                 attemptId: attempt?.attemptId,
                 submitted: completed && attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString('vi-VN') : undefined,
                 duration: completed && attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : undefined,
@@ -200,7 +200,7 @@ export default function TestListPage({ purpose = 'EXAM' }) {
               const attempt = latest.get(test.id);
               const completed = attempt?.status === 'SUBMITTED';
               return { ...test, title: test.title || test.name, desc: `AptiMate ${catalog.label} ${test.section}`,
-                part: test.section, tabId: test.mode, status: completed ? 'Completed' : 'Not Started',
+                part: test.section, tabId: test.mode, status: completed ? 'completed' : 'notStarted',
                 attemptId: attempt?.attemptId, submitted: completed && attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString('vi-VN') : undefined,
                 duration: completed && attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : undefined,
                 accuracy: completed && Number(attempt.maxScore) ? Math.round((Number(attempt.score) / Number(attempt.maxScore)) * 100) : null,

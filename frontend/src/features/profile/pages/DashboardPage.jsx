@@ -1,3 +1,4 @@
+import { SKILLS } from '../../../constants/skills';
 import {commentPollDelay} from '../../personalization/services/commentPolling';
 import { personalizationApi } from '../../personalization/services/personalizationApi';
 import AbilityAssessmentCard from '../../personalization/components/AbilityAssessmentCard';
@@ -21,13 +22,7 @@ const DASHBOARD_QUERY_SCHEMA = {
   dateFilter: { ...queryParam.enum(['all', '7', '30', '90'], 'all'), param: 'range' },
 };
 
-const SKILL_COLORS = {
-  listening: '#4e79a7',
-  reading: '#f28e2c',
-  writing: '#e15759',
-  speaking: '#76b7b2',
-  grammar: '#59a14f'
-};
+const SKILL_COLORS = Object.fromEntries(Object.values(SKILLS).filter(skill=>skill.minutes).map(skill=>[skill.key,skill.color]));
 
 export default function DashboardPage() {
   const ui = useUiTranslation();
@@ -247,7 +242,7 @@ export default function DashboardPage() {
                 >
                   {t('nav.grammar')} ({skillCounts.grammar})
                 </button>
-                <button className={`${styles.filterBtn} ${skillFilter === 'fullTest' ? styles.active : ''}`} aria-pressed={skillFilter==='fullTest'} onClick={()=>setSkillFilter('fullTest')}>{t('nav.fullTest')} ({dashboard?.fullTests?.started ?? 0})</button>
+                <button className={`${styles.filterBtn} ${skillFilter === 'fullTest' ? styles.active : ''}`} aria-pressed={skillFilter==='fullTest'} onClick={()=>setSkillFilter('fullTest')}>{t('nav.fullTest')} ({dashboard?.fullTests?.completed ?? 0})</button>
               </div>
             </div>
 
@@ -312,8 +307,8 @@ export default function DashboardPage() {
           </div>
 
           {dashboard?.fullTests && <section className={styles.chartContainerFull}><h3>{t('nav.fullTest')}</h3>
-            <p>{t('fullHistory.finishedStarted')} · {dashboard.fullTests.completed}/{dashboard.fullTests.started}</p><p>{t('fullHistory.latest')} · {dashboard.fullTests.latest ?? '…'}</p></section>}
-          <div className={styles.chartsSection}>
+            <div className={styles.kpiGrid}>{[['started',dashboard.fullTests.started],['SUBMITTED',dashboard.fullTests.completed],['latest',dashboard.fullTests.latest??'…']].map(([key,value])=><div className={styles.kpiCard} key={key}><div><span>{t('fullHistory.'+key)}</span><strong className={styles.kpiValue}>{value}</strong></div></div>)}</div></section>}
+          <div className={styles.chartsSection} style={skillFilter==='fullTest'?{gridTemplateColumns:'minmax(0,1fr)'}:undefined}>
             <div className={styles.chartContainerFull}>
               <h3>{t(skillFilter==='fullTest'?'fullHistory.trend':'dashboard.scoreOverTime')}</h3>
               <div className={styles.chartWrapper}>
@@ -325,7 +320,7 @@ export default function DashboardPage() {
                     <Tooltip formatter={skillFilter === 'fullTest' ? value => [['', 'A1', 'A2', 'B1', 'B2', 'C'][value], t('nav.fullTest')] : undefined} />
                     <Legend formatter={value => t(`nav.${value}`, { defaultValue: value })} />
                     {(skillFilter === 'all' ? Object.keys(SKILL_COLORS) : [skillFilter]).map(skill => (
-                      <Line key={skill} type="monotone" dataKey={skill} stroke={SKILL_COLORS[skill] ?? "var(--brand)"} strokeWidth={2} activeDot={{ r: 8 }} connectNulls />
+                      <Line key={skill} type="monotone" dataKey={skill} stroke={SKILL_COLORS[skill] ?? SKILLS.FULL_TEST.color} strokeWidth={2} activeDot={{ r: 8 }} connectNulls />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>

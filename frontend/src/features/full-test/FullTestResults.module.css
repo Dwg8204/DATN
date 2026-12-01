@@ -32,3 +32,10 @@
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+
+.bandScale{display:flex;gap:4px}.bandScale span{padding:4px 8px;border-radius:6px;background:var(--bg-hover);color:var(--text-secondary)}.bandScale [aria-current]{background:var(--brand);color:white}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.actions a,.actions button{padding:6px 10px;border:1px solid var(--border);border-radius:6px}.spinner{display:inline-block;border:2px solid var(--border);border-top-color:var(--brand);width:20px;height:20px;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+.tableHead,.list article{display:grid;grid-template-columns:1.1fr 1fr .5fr .8fr 1fr 1.4fr;gap:12px;align-items:center}.tableHead{padding:8px 16px}.list progress{max-width:100%;width:100%;accent-color:var(--brand)}.list article>*{min-width:0;overflow-wrap:anywhere}.actions a{display:inline-flex;gap:4px;align-items:center}@media(max-width:850px){.tableHead{display:none}.list article{grid-template-columns:repeat(2,minmax(0,1fr))}.list article h2,.list article .actions{grid-column:1/-1}}
+
+.totalScore{font-size:1.75rem}.resultActions{display:flex;justify-content:flex-end;gap:12px;margin:24px 0;flex-wrap:wrap}@media(max-width:640px){.resultActions>*{flex:1;justify-content:center}}
+.scoreRow{display:grid;gap:3px;margin-block:8px}.scoreTrack{position:relative;line-height:0}.scoreTrack progress{width:100%;height:10px;accent-color:var(--brand)}.scoreTrack i{position:absolute;top:0;bottom:0;border-left:1px solid var(--text-secondary);pointer-events:none}

@@ -67,6 +67,7 @@ export class LearnerCatalog {
     const history = user
       ? await this.db.query(
           `SELECT DISTINCT ON(s.test_id) s.test_id,a.id,a.status,
+      ARRAY(SELECT c.component::text FROM test_attempts c WHERE c.full_test_attempt_id=a.id AND c.status='SUBMITTED') AS completed,
       first_value(a.id) OVER w AS latest_result,first_value(a.estimated_cefr) OVER w AS estimated_cefr,
       count(*) FILTER(WHERE a.status='SUBMITTED') OVER(PARTITION BY s.test_id)::int AS attempts FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
       WHERE a.student_id=$1 AND a.component='FULL_TEST' AND a.purpose=$2 WINDOW w AS (PARTITION BY s.test_id ORDER BY (a.status='SUBMITTED') DESC,a.started_at DESC) ORDER BY s.test_id,a.started_at DESC`,
@@ -80,6 +81,7 @@ export class LearnerCatalog {
         ...snapshot.details,
         order: snapshot.order,
         components: snapshot.components,
+        completed: last?.completed ?? [],
         attempts: last?.attempts ?? 0,
         sessionId: last?.id,
         lastResult: last?.attempts ? last.latest_result : null,

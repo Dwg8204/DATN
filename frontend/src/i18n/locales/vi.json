@@ -1,7 +1,9 @@
 {
   "fullHistory": {
-    "inside": "Trong Full Test",
-    "include": "Gồm bài trong Full Test",
+    "rootCount":"Lượt kỹ năng đã nộp, gồm các phần thuộc bài tổng hợp",
+    "started":"Phiên đã bắt đầu",
+    "inside": "Thuộc bài tổng hợp",
+    "include": "Gồm lượt làm thuộc bài tổng hợp",
     "source": "Nguồn đề",
     "state": "Trạng thái",
     "SUBMITTED": "Đã nộp",
@@ -16,6 +18,7 @@
     "distribution": "Phân bố CEFR"
   },
   "fullTestResult": {
+    "coreSeparate":"báo riêng",
     "estimate": "CEFR ước tính của AptiMate",
     "COMPLETE": "Đã có kết quả",
     "WAITING_AI": "Đang chờ kết quả chấm",
@@ -41,6 +44,9 @@
     "adjusted": "Đã điều chỉnh theo điểm Ngữ pháp và Từ vựng"
   },
   "fullTest": {
+    "nextSkill":"Tiếp theo",
+    "cancel": "Hủy",
+    "scoreRule": "Cách tính điểm",
     "resumedNotice": "Đã mở lại phiên Full Test bạn đang làm.",
     "endedEarlyResult": "Phiên kết thúc sớm nên không có CEFR tổng.",
     "sessionResult": "Xem kết quả phiên",
@@ -114,6 +120,7 @@
     "unanswered": "Còn {{count}} câu chưa trả lời."
   },
   "fullTestAdmin": {
+    "order":"Thứ tự phần",
     "unpublishedChanges": "Có thay đổi chưa xuất bản",
     "searchTitle": "Tìm theo tên đề",
     "noMatches": "Không tìm thấy đề phù hợp.",

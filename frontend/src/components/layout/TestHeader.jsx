@@ -90,9 +90,6 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
           </button>
           <div className={styles.testTakerInfo}>
             <span className={styles.testTakerLabel}>{ui(testTakerId)}</span>
-            {exitMessage && showTimer && <span className={styles.srOnly} role="status">
-              {['05:00', '01:00', '00:00'].includes(displayedTime) ? t('test.timeRemaining') + ' ' + displayedTime : ''}
-            </span>}
           </div>
         </div>
 
