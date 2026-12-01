@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { AttemptPurpose, SkillComponent } from '../test-attempts/types/attempt.type';
 import { Candidate, DURATION_MINUTES, eligible, FullTestSnapshot } from './full-test.policy';
@@ -34,15 +33,14 @@ export async function resolveSelection(
     childQuery + ' WHERE s.id=ANY($1::uuid[]) ORDER BY t.id FOR SHARE OF t',
     [parts.map((p) => p.snapshotId)],
   );
-  if (new Set(parts.map((p) => p.component)).size !== parts.length)
-    throw new BadRequestException('Duplicate component');
-  return parts.map((p) => {
-    const row = rows.find((r) => r.snapshot_id === p.snapshotId);
-    if (!row || !eligible(row, p.component, purpose, row.snapshot))
-      throw new BadRequestException({
-        message: 'Unavailable component: ' + p.component,
-        components: [p.component],
-      });
-    return selection(row, p.component);
-  });
+  const resolved: Selection[] = [];
+  const unavailable: SkillComponent[] = [];
+  const seen = new Set<SkillComponent>();
+  for (const part of parts) {
+    const row = rows.find(candidate => candidate.snapshot_id === part.snapshotId);
+    if (seen.has(part.component) || !row || !eligible(row, part.component, purpose, row.snapshot)) unavailable.push(part.component);
+    else resolved.push(selection(row, part.component));
+    seen.add(part.component);
+  }
+  return {resolved, unavailable};
 }

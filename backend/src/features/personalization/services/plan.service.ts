@@ -495,9 +495,12 @@ export class PlanService {
            ORDER BY i.id,a.submitted_at,a.id`, [plan.id, actor.id])
       : [];
     const tests = await manager.query<
-      Array<{ id: string; title: string; purpose: string; available: boolean }>
+      Array<{ id: string; title: string; purpose: string; available: boolean; durationMinutes: number | null }>
     >(
-      `SELECT id,title,purpose,(status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL) available
+      `SELECT id,title,purpose, CASE WHEN component='FULL_TEST' THEN
+        (SELECT sum((part->>'durationMinutes')::int)::int FROM test_snapshots snap,
+        jsonb_array_elements(snap.snapshot->'components') part WHERE snap.id=tests.published_snapshot_id)
+        END AS "durationMinutes",(status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL) available
       FROM tests WHERE id=ANY($1::uuid[])`,
       [items.flatMap((item) => (item.test_id ? [item.test_id] : []))],
     );
@@ -546,6 +549,7 @@ export class PlanService {
             partNumber: item.part_number,
             testId: item.test_id,
             title: test?.title ?? null,
+            durationMinutes: test?.durationMinutes ?? null,
             retrieval: item.retrieval
               ? {
                   tier: item.retrieval.tier,

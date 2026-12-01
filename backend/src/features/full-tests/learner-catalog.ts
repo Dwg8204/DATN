@@ -25,7 +25,7 @@ import {
   SkillComponent,
 } from "../test-attempts/types/attempt.type";
 import { Child, childQuery, selection } from "./session-selection";
-import { DEFAULT_ORDER, eligible, FullTestSnapshot } from "./full-test.policy";
+import { DEFAULT_ORDER, DURATION_MINUTES, eligible, FullTestSnapshot } from "./full-test.policy";
 import { SessionPurposeDto } from "./session.dto";
 
 class CatalogQuery extends ListTestsQueryDto {
@@ -144,6 +144,7 @@ export class LearnerCatalogController {
   ) {}
   @Get("settings") settings() {
     return {
+      durationMinutes: DURATION_MINUTES,
       speaking: String(this.config.get("SPEAKING_AI_ENABLED")) === "true",
       writing: String(this.config.get("WRITING_AI_ENABLED")) === "true",
     };
@@ -185,6 +186,8 @@ export class LearnerCatalogController {
   @Post("random-preview")
   async random(@Body() dto: RandomDto, @CurrentUser() u: AuthUser) {
     const pool = await this.catalog.candidates(dto.purpose, u.id);
+    const missing = DEFAULT_ORDER.filter(skill => !pool.some(row => row.component === skill));
+    if (missing.length) throw new ApplicationError('FULL_TEST_COMPONENT_UNAVAILABLE', 'Missing eligible tests.', 409, { components: missing });
     return {
       items: DEFAULT_ORDER.flatMap((skill) => {
         const options = pool.filter((row) => row.component === skill);

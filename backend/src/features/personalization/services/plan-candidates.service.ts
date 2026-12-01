@@ -1,3 +1,4 @@
+import { resolveSelection } from '../../full-tests/session-selection';
 import { Injectable, Optional } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { SkillComponent } from "../../test-attempts/types/attempt.type";
@@ -238,15 +239,15 @@ export class PlanCandidatesService {
     const goal=snapshot.goal;
     if (goal && goal.durationDays>=14 && [Math.ceil(goal.durationDays/14),Math.ceil(goal.durationDays/7)].includes(weekIndex)
       && goal.targetTests-goal.completed>=5) {
-      const [set]=await manager.query(`SELECT t.id,t.title FROM tests t JOIN test_snapshots pin ON pin.id=t.published_snapshot_id
+      const sets=await manager.query(`SELECT t.id,t.title,pin.snapshot->'components' AS parts FROM tests t JOIN test_snapshots pin ON pin.id=t.published_snapshot_id
         WHERE t.component='FULL_TEST' AND t.purpose='EXAM' AND t.status='PUBLISHED'
         AND jsonb_array_length(pin.snapshot->'components')=5
-        AND NOT EXISTS(SELECT FROM jsonb_array_elements(pin.snapshot->'components') child LEFT JOIN tests c ON c.id=(child->>'testId')::uuid
-          WHERE c.id IS NULL OR c.status<>'PUBLISHED' OR c.is_placement)
-        ORDER BY (SELECT max(a.started_at) FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.student_id=$1 AND s.test_id=t.id) NULLS FIRST,t.id LIMIT 1`,[userId]);
-      if (set) candidates.push({candidateId:'',activityType:'TEST',component:'FULL_TEST',testId:set.id,title:set.title,purpose:'EXAM'});
-      else await manager.query(`INSERT INTO retrieval_gaps(user_id,feature,component,topic_codes)
-        SELECT $1,'PLAN','FULL_TEST',ARRAY['FULL_TEST_UNAVAILABLE'] WHERE NOT EXISTS(SELECT FROM retrieval_gaps WHERE user_id=$1 AND component='FULL_TEST' AND created_at>=current_date)`,[userId]);
+        ORDER BY (SELECT max(a.started_at) FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.student_id=$1 AND s.test_id=t.id) NULLS FIRST,t.id`,[userId]);
+      for (const set of sets) {
+        if ((await resolveSelection(manager, set.parts, 'EXAM')).unavailable.length) continue;
+        candidates.push({candidateId:'',activityType:'TEST',component:'FULL_TEST',testId:set.id,title:set.title,purpose:'EXAM'});
+        break;
+      }
     }
     return candidates.map((candidate, i) => ({
       ...candidate,

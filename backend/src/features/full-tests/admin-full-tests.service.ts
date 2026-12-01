@@ -45,6 +45,7 @@ export class AdminFullTestsService {
     );
     const tests = await this.db.query(
       `SELECT id,title,status,version,purpose,cover,part_contents,
+      (status='PUBLISHED' AND version > (SELECT s.version FROM test_snapshots s WHERE s.id=t.published_snapshot_id)) AS "unpublishedChanges",
       (SELECT count(*)::int FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE s.test_id=t.id) AS attempts,
       (SELECT count(*)::int FROM jsonb_array_elements(part_contents->'components') c
         JOIN tests child ON child.id=(c->>'testId')::uuid WHERE child.status<>'PUBLISHED'
@@ -99,8 +100,13 @@ export class AdminFullTestsService {
     if (!dto.title.trim() || !validOrder(dto.order))
       throw new BadRequestException('Title and five ordered components are required');
     return this.db.transaction(async (manager) => {
-      if (id) this.assertEditable(await this.get(id, manager, true), dto.version);
-      const components = await resolveSelection(manager, dto.components, dto.purpose);
+      if (id) {
+        const current = await this.get(id, manager, true);
+        this.assertEditable(current, dto.version);
+        if (current.status === 'PUBLISHED' && current.purpose !== dto.purpose) throw new BadRequestException('The purpose of a Full Test set cannot change.');
+      }
+      const {resolved: components, unavailable} = await resolveSelection(manager, dto.components, dto.purpose);
+        if (unavailable.length) throw new BadRequestException({message: 'Unavailable components', components: unavailable});
       const values = [
         actor,
         dto.title.trim(),
@@ -110,7 +116,7 @@ export class AdminFullTestsService {
       ];
       const statement = id
         ? `UPDATE tests SET updated_by=$1,title=$2,purpose=$3,cover=$4,part_contents=$5,
-            status='DRAFT',version=version+1,updated_at=now() WHERE id=$6`
+            status=CASE WHEN published_snapshot_id IS NULL THEN 'DRAFT' ELSE status END,version=version+1,updated_at=now() WHERE id=$6`
         : `INSERT INTO tests(created_by,updated_by,title,purpose,cover,part_contents,component,scope)
             VALUES($1,$1,$2,$3,$4,$5,'FULL_TEST','FULL_SKILL')`;
       const [saved] = await manager.query(
@@ -133,9 +139,10 @@ export class AdminFullTestsService {
         );
       } else {
         const { order, components, description } = row.part_contents;
-        if (row.status !== 'DRAFT' || !validOrder(order) || components.length !== 5)
+        if (!validOrder(order) || components.length !== 5)
           throw new BadRequestException('Complete all five components before publishing');
-        const pinned = await resolveSelection(manager, components, row.purpose);
+        const {resolved: pinned, unavailable} = await resolveSelection(manager, components, row.purpose);
+        if (unavailable.length) throw new BadRequestException({message: 'Unavailable components', components: unavailable});
         const snapshot: FullTestSnapshot = {
           kind: 'FULL_TEST',
           details: { title: row.title, description, cover: row.cover },
@@ -146,7 +153,7 @@ export class AdminFullTestsService {
         const [saved] = await manager.query(
           `INSERT INTO test_snapshots(test_id,version,schema_version,snapshot,content_hash)
           VALUES($1,$2,1,$3,$4) RETURNING id`,
-          [id, version + 1, snapshot, hash],
+          [id, row.version + 1, snapshot, hash],
         );
         await manager.query(
           `UPDATE tests SET status='PUBLISHED',published_at=now(),updated_at=now(),updated_by=$2,
@@ -159,7 +166,7 @@ export class AdminFullTestsService {
         actor,
         action === 'publish' ? 'PUBLISH_FULL_TEST' : 'ARCHIVE_FULL_TEST',
         id,
-        version + 1,
+        row.version + 1,
       );
       return this.get(id, manager);
     });

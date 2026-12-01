@@ -68,11 +68,19 @@ async function main() {
       snap.snapshot.components.map((c: { snapshotId: string }) => c.snapshotId),
       components.map((c) => c.snapshotId),
     );
-    await service.transition(created.id, id, published.version, 'archive');
+    const draftTitle = draft.title + ' edited';
+    const edited = await service.save(id, {...draft, title:draftTitle, components, version:published.version}, created.id);
+    assert.equal(edited.status,'PUBLISHED');
+    const currentTitle = async () => (await manager.query(`SELECT s.snapshot#>>'{details,title}' title FROM tests t
+      JOIN test_snapshots s ON s.id=t.published_snapshot_id WHERE t.id=$1`, [created.id]))[0].title;
+    assert.equal(await currentTitle(), draft.title);
+    const republished = await service.transition(created.id,id,edited.version,'publish');
+    assert.equal(await currentTitle(),draftTitle);
+    await service.transition(created.id, id, republished.version, 'archive');
     assert.equal((await service.usedBy(components[0].testId)).length, 0);
     assert.equal(
       (await manager.query('SELECT count(*)::int n FROM audit_logs WHERE entity_id=$1', [created.id]))[0].n,
-      4,
+      6,
     );
     console.log('Full Test admin lifecycle, validation, snapshot order, version conflicts and audit passed.');
   } finally {

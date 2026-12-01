@@ -1,3 +1,4 @@
+import { childResultVisible } from '../full-tests/result-visibility';
 import { Injectable, Optional } from '@nestjs/common';
 import { SnapshotService } from '../personalization/services/snapshot.service';
 import { InsightContextService } from '../personalization/services/insight-context.service';
@@ -25,7 +26,7 @@ export class ChatbotContext {
   }
   async review(actor: AuthUser, attemptId: string, questionKey?: string) {
     const [a] = await this.db.query(
-      `SELECT id,purpose,part_number,assessment_revision,status FROM test_attempts WHERE id=$1 AND student_id=$2 AND component<>'FULL_TEST'`,
+      `SELECT id,purpose,part_number,assessment_revision,status FROM test_attempts WHERE id=$1 AND student_id=$2 AND ${childResultVisible()} AND component<>'FULL_TEST'`,
       [attemptId, actor.id],
     );
     if (!a || a.status !== 'SUBMITTED')
@@ -89,7 +90,7 @@ export class ChatbotContext {
     }
     const rows = await this.db.query<LearningAttempt[]>(
       `SELECT id,component,purpose,scope,part_number,score,max_score,submitted_at,result FROM test_attempts
-      WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
+      WHERE ${childResultVisible()} AND component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
       [actor.id],
     );
     const [fullTests]=await this.db.query(`SELECT count(*)::int completed,(array_agg(estimated_cefr ORDER BY submitted_at DESC,id DESC) FILTER(WHERE estimated_cefr IS NOT NULL))[1] AS latest FROM test_attempts WHERE student_id=$1 AND component='FULL_TEST' AND status='SUBMITTED' AND purpose='EXAM'`,[actor.id]);

@@ -1,5 +1,6 @@
+import { PersonalizationProgressService } from '../personalization/services/personalization-progress.service';
 import { createSkillAttempt } from '../test-attempts/repositories/create-skill-attempt';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { randomUUID } from 'node:crypto';
 import { EntityManager } from 'typeorm';
@@ -25,11 +26,25 @@ type ChildState = {
 };
 @Injectable()
 export class FullTestSessions {
+  private readonly sealed = new WeakSet<EntityManager>();
+  private readonly expiryRetries = new Map<string, number>();
   private readonly logger = new Logger(FullTestSessions.name);
   constructor(
     private readonly repo: TestAttemptsRepository,
     private readonly exams: TestAttemptsService,
+    @Optional() private readonly personalization?: PersonalizationProgressService,
   ) {}
+
+  private async transaction<T>(owner: string, run: (manager: EntityManager) => Promise<T>) {
+    let sealed = false;
+    const result = await this.repo.dataSource.transaction(async manager => {
+      const value = await run(manager);
+      sealed = this.sealed.has(manager);
+      return value;
+    });
+    if (sealed) await this.personalization?.afterLearning(owner);
+    return result;
+  }
 
   private async selection(manager: EntityManager, dto: CreateSessionDto) {
     const unavailable = (components: readonly SkillComponent[] = DEFAULT_ORDER) =>
@@ -76,10 +91,8 @@ export class FullTestSessions {
       const missing = requested.filter((part) => !part.snapshotId).map((part) => part.component);
       if (missing.length) throw unavailable(missing);
     }
-    const parts = await resolveSelection(manager, requested, dto.purpose).catch((error) => {
-      if (error.getStatus?.() === 400) throw unavailable(error.getResponse().components);
-      throw error;
-    });
+    const {resolved: parts, unavailable: missing} = await resolveSelection(manager, requested, dto.purpose);
+    if (missing.length) throw unavailable(missing);
     const components = {} as FullTestProgress['components'];
     for (const p of parts) components[p.component] = p;
     return { set, snapshotId, title, order, components };
@@ -88,7 +101,7 @@ export class FullTestSessions {
   async create(dto: CreateSessionDto, actor: AuthUser) {
     if (dto.purpose === 'EXAM' && actor.role !== 'STUDENT')
       throw new ApplicationError('FULL_TEST_EXAM_STUDENT_ONLY', 'Only students may start an exam.', 403);
-    return this.repo.dataSource.transaction(async (manager) => {
+    return this.transaction(actor.id, async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1)),pg_advisory_xact_lock(hashtext($2))', [
         actor.id + dto.purpose,
         dto.sessionId,
@@ -108,7 +121,7 @@ export class FullTestSessions {
       const existing = await this.activeId(manager, actor.id, dto.purpose);
       if (existing) {
         const active = await this.sync(manager, await lockSession(manager, existing, actor.id));
-        if (active.status === 'IN_PROGRESS') return active;
+        if (active.status === 'IN_PROGRESS') return {...active, resumed: true};
       }
       const { snapshotId, ...selection } = await this.selection(manager, dto);
       const now = await this.repo.serverTime(manager);
@@ -118,7 +131,7 @@ export class FullTestSessions {
         policyVersion: 'fulltest-flow-v1',
         source: dto.source,
         currentIndex: 0,
-        transition: null,
+        transition: dto.purpose === 'EXAM' ? {deadline: new Date(now.getTime() + 60_000).toISOString()} : null,
         endedEarly: false,
         practiceExpiresAt:
           dto.purpose === 'PRACTICE' ? new Date(now.getTime() + 7 * 86400000).toISOString() : null,
@@ -188,6 +201,7 @@ export class FullTestSessions {
     const attempt = await this.repo.lockAttempt(child.id, session.student_id, manager);
     if (!attempt || !progress) throw new Error('Missing active exam attempt');
     await this.exams.sealSaved(manager, attempt, progress, at);
+    this.sealed.add(manager);
   }
   private async abandon(manager: EntityManager, session: Session) {
     await manager.query(
@@ -196,6 +210,7 @@ export class FullTestSessions {
     );
     session.status = 'ABANDONED';
     session.progress.endedEarly = true;
+    session.progress.endedAt = (await this.repo.serverTime(manager)).toISOString();
     session.progress.transition = null;
     await persistSession(manager, session);
   }
@@ -238,12 +253,12 @@ export class FullTestSessions {
     };
   }
   read(owner: string, id: string) {
-    return this.repo.dataSource.transaction(async (manager) =>
+    return this.transaction(owner, async (manager) =>
       this.sync(manager, await lockSession(manager, id, owner)),
     );
   }
   async start(owner: string, id: string, skill: SkillComponent, revision: number) {
-    const outcome = await this.repo.dataSource.transaction(async (manager) => {
+    const outcome = await this.transaction(owner, async (manager) => {
       const session = await lockSession(manager, id, owner),
         state = await this.sync(manager, session);
       const existing = state.children.find((c) => c.component === skill);
@@ -260,29 +275,34 @@ export class FullTestSessions {
     return outcome ?? conflict('Reload the current section before starting.');
   }
   async finish(owner: string, id: string, revision: number) {
-    const outcome = await this.repo.dataSource.transaction(async (manager) => {
+    const outcome = await this.transaction(owner, async (manager) => {
       const session = await lockSession(manager, id, owner),
         state = await this.sync(manager, session);
       if (session.status !== 'IN_PROGRESS') return state;
       if (revision !== session.revision) return null;
       const active = state.children.find((c) => c.status === 'IN_PROGRESS');
-      if (session.purpose === 'EXAM' && active) await this.seal(manager, session, active, state.serverTime);
-      await this.abandon(manager, session);
+      if (session.purpose === 'EXAM' && active) {
+        await this.seal(manager, session, active, state.serverTime);
+        await advanceSession(manager, session, active.component, state.serverTime);
+      }
+      if (session.status === 'IN_PROGRESS') await this.abandon(manager, session);
       return this.sync(manager, session);
     });
     return outcome ?? conflict('Reload the session before ending it.');
   }
   async expireDue() {
+    for (const [id, until] of this.expiryRetries) if (until <= Date.now()) this.expiryRetries.delete(id);
     const rows = await this.repo.dataSource
       .query(`SELECT a.id,a.student_id FROM test_attempts a JOIN attempt_progress p ON p.attempt_id=a.id
-      WHERE a.component='FULL_TEST' AND a.status='IN_PROGRESS' AND (
+      WHERE a.component='FULL_TEST' AND a.status='IN_PROGRESS' AND NOT(a.id=ANY($1::uuid[])) AND (
         (p.progress->>'practiceExpiresAt')::timestamptz<=now() OR (p.progress#>>'{transition,deadline}')::timestamptz<=now()
         OR EXISTS(SELECT FROM test_attempts c WHERE c.full_test_attempt_id=a.id AND c.status='IN_PROGRESS' AND c.expires_at<=now()))
-      ORDER BY a.started_at LIMIT 25`);
+      ORDER BY a.started_at LIMIT 25`, [[...this.expiryRetries.keys()]]);
     for (const row of rows) {
       try {
         await this.read(row.student_id, row.id);
       } catch (error) {
+        this.expiryRetries.set(row.id, Date.now() + 60_000);
         this.logger.error(
           'Could not reconcile Full Test ' + row.id,
           error instanceof Error ? error.stack : undefined,

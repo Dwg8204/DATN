@@ -1,3 +1,4 @@
+import { hasRunningExam } from './running-exam';
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ApplicationError } from '../../common/errors/application.error';
@@ -7,12 +8,7 @@ export class ExamAssistanceGuard implements CanActivate {
   constructor(private readonly db: DataSource) {}
   async canActivate(context: ExecutionContext) {
     const { user } = context.switchToHttp().getRequest();
-    const [active] = await this.db.query(
-      `SELECT id FROM test_attempts WHERE student_id=$1 AND component='FULL_TEST'
-      AND purpose='EXAM' AND status='IN_PROGRESS' LIMIT 1`,
-      [user.id],
-    );
-    if (active)
+    if (await hasRunningExam(this.db.manager, user.id))
       throw new ApplicationError(
         'FULL_TEST_ASSISTANCE_LOCKED',
         'Assistance is unavailable during a Full Test exam.',

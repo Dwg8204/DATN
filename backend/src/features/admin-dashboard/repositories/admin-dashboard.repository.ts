@@ -66,7 +66,10 @@ export class AdminDashboardRepository {
     const [summary]=await this.dataSource.query(`WITH sessions AS (
       SELECT status,estimated_cefr,grading_status FROM test_attempts WHERE component='FULL_TEST' AND purpose='EXAM' AND started_at>=$1 AND started_at<$2)
       SELECT count(*)::int started,count(*) FILTER(WHERE status='SUBMITTED')::int completed,
-        count(*) FILTER(WHERE status='ABANDONED')::int abandoned,count(*) FILTER(WHERE status='SUBMITTED' AND grading_status IN ('QUEUED','PROCESSING'))::int waiting,
+        (SELECT count(*)::int FROM test_attempts a LEFT JOIN attempt_progress p ON p.attempt_id=a.id
+        WHERE a.component='FULL_TEST' AND a.purpose='EXAM' AND a.status='ABANDONED'
+        AND coalesce((p.progress->>'endedAt')::timestamptz,a.updated_at)>=$1
+        AND coalesce((p.progress->>'endedAt')::timestamptz,a.updated_at)<$2) abandoned,count(*) FILTER(WHERE status='SUBMITTED' AND grading_status IN ('QUEUED','PROCESSING'))::int waiting,
         (SELECT count(*)::int FROM tests WHERE component='FULL_TEST' AND purpose='EXAM' AND status='PUBLISHED') published,
         (SELECT jsonb_object_agg(estimated_cefr,n) FROM (SELECT estimated_cefr,count(*) n FROM sessions WHERE status='SUBMITTED' AND estimated_cefr IS NOT NULL GROUP BY estimated_cefr) bands) distribution FROM sessions`,[range.start,range.end]);
     return summary;

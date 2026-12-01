@@ -1,3 +1,4 @@
+import { childResultVisible } from '../../full-tests/result-visibility';
 import { readingCefrEstimate } from '../policies/reading-cefr.policy';
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
@@ -154,7 +155,7 @@ export class TestAttemptsRepository {
     const joins = `FROM test_attempts a LEFT JOIN test_snapshots s ON s.id=a.snapshot_id
       LEFT JOIN attempt_progress p ON p.attempt_id=a.id AND a.component='FULL_TEST'
       LEFT JOIN test_attempts parent ON parent.id=a.full_test_attempt_id`;
-    const locked = "a.purpose='EXAM' AND parent.status IS DISTINCT FROM 'SUBMITTED' AND parent.id IS NOT NULL";
+    const locked = `NOT ${childResultVisible('a')}`;
     if (mode === 'full') filters.push("a.scope='FULL_SKILL'");
     else if (/^part[1-4]$/.test(mode ?? '')) {
       values.push(Number(mode!.slice(4)));
@@ -173,13 +174,13 @@ export class TestAttemptsRepository {
                 'parts',a.result->'parts','counts',a.result->'counts') END AS "readingGrade",
                a.full_test_attempt_id AS "parentId",parent.status AS "parentStatus",p.progress->>'source' AS source,
               CASE WHEN a.component='FULL_TEST' THEN (SELECT jsonb_agg(jsonb_build_object('component',c.component,'status',c.status,
-                'score',CASE WHEN a.purpose='PRACTICE' OR a.status='SUBMITTED' THEN c.score END,
-                'cefr',CASE WHEN a.purpose='PRACTICE' OR a.status='SUBMITTED' THEN c.estimated_cefr END) ORDER BY c.started_at,c.id)
+                'score',CASE WHEN a.purpose='PRACTICE' OR a.status IN ('SUBMITTED','ABANDONED') THEN c.score END,
+                'cefr',CASE WHEN a.purpose='PRACTICE' OR a.status IN ('SUBMITTED','ABANDONED') THEN c.estimated_cefr END) ORDER BY c.started_at,c.id)
                 FROM test_attempts c WHERE c.full_test_attempt_id=a.id) END AS children,
               a.status,a.grading_status AS "gradingStatus",CASE WHEN NOT (${locked}) THEN a.score::float8 END AS score,CASE WHEN NOT (${locked}) THEN a.max_score::float8 END AS "maxScore",
               CASE WHEN (${locked}) THEN NULL WHEN a.component='SPEAKING' AND a.scope='PART' THEN NULL
                 ELSE a.estimated_cefr END AS "estimatedCefr",a.result->>'method' AS "assessmentMethod",a.started_at AS "startedAt",
-              a.submitted_at AS "submittedAt",a.completed_at AS "completedAt"
+              a.submitted_at AS "submittedAt",p.progress->>'endedAt' AS "endedAt",a.completed_at AS "completedAt"
        ${joins}
        WHERE a.student_id=$1 ${filter} ORDER BY a.started_at ${direction},a.id ${direction}
        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
@@ -216,7 +217,7 @@ export class TestAttemptsRepository {
               CASE WHEN result IS NULL THEN NULL ELSE jsonb_build_object(
                 'method',result->>'method','parts',result->'parts','counts',result->'counts') END AS result
        FROM test_attempts
-       WHERE student_id=$1 AND component<>'FULL_TEST' AND purpose='EXAM' AND scope='FULL_SKILL'
+       WHERE ${childResultVisible()} AND student_id=$1 AND component<>'FULL_TEST' AND purpose='EXAM' AND scope='FULL_SKILL'
          AND status='SUBMITTED' AND submitted_at IS NOT NULL
        ORDER BY submitted_at ASC`, [studentId]);
   }

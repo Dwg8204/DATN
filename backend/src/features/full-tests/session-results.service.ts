@@ -4,7 +4,7 @@ import { RedisCacheService } from '../../common/cache/redis-cache.service';
 import { ApplicationError } from '../../common/errors/application.error';
 import { lockSession } from './session-state';
 import { readCoreReference } from './core-reference';
-import { aggregateResult } from './aggregate-results';
+import { aggregateResult, readEndedResult } from './aggregate-results';
 
 @Injectable()
 export class SessionResults {
@@ -15,6 +15,10 @@ export class SessionResults {
   read(id: string, owner: string) {
     return this.db.transaction(async (manager) => {
       const session = await lockSession(manager, id, owner);
+      if (session.status === 'ABANDONED') return {
+        result: await readEndedResult(manager, id), gradingStatus: 'COMPLETED', submittedAt: null,
+        component:'FULL_TEST', purpose:session.purpose, progress:session.progress,
+      };
       if (session.status !== 'SUBMITTED')
         throw new ApplicationError('FULL_TEST_RESULT_LOCKED', 'Submit all sections first.', 409);
       const [parent] = await manager.query(

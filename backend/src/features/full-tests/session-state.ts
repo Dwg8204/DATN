@@ -39,7 +39,8 @@ export async function persistSession(manager: EntityManager, session: Session) {
   session.revision++;
   if (session.status !== 'IN_PROGRESS')
     await manager.query(
-      `UPDATE test_attempts SET status=$2,submitted_at=clock_timestamp(),
+      `UPDATE test_attempts SET status=$2,submitted_at=CASE WHEN $2::attempt_status='SUBMITTED' THEN
+        (SELECT max(submitted_at) FROM test_attempts WHERE full_test_attempt_id=$1) END,
     updated_at=clock_timestamp(),grading_status=CASE WHEN $2::attempt_status='SUBMITTED' THEN 'QUEUED'::grading_status ELSE grading_status END WHERE id=$1`,
       [session.id, session.status],
     );
@@ -81,5 +82,5 @@ export function requireOpen(session: Session, skill: SkillComponent, now: Date) 
 export async function requireExamResults(manager: EntityManager, parentId?: string | null) {
   if (!parentId) return;
   const [parent] = await manager.query('SELECT status FROM test_attempts WHERE id=$1', [parentId]);
-  if (parent?.status !== 'SUBMITTED') conflict('Complete all five sections before viewing results.');
+  if (!parent || parent.status === 'IN_PROGRESS') conflict('Complete all five sections before viewing results.');
 }

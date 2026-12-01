@@ -32,7 +32,7 @@ describe('student dashboard Redis cache', () => {
     expect(repository.dashboardCacheState).toHaveBeenCalledTimes(2);
     expect(repository.dashboardAttempts).toHaveBeenCalledTimes(1);
     expect(manager.query).toHaveBeenCalledTimes(2);
-    expect(client.set).toHaveBeenCalledWith(expect.stringContaining('student-dashboard:v1'), expect.any(String), 'EX', 45);
+    expect(client.set).toHaveBeenCalledWith(expect.stringContaining('student-dashboard:v2'), expect.any(String), 'EX', 45);
   });
 
   it('separates accounts and all supported filters', async () => {

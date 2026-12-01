@@ -1,3 +1,4 @@
+import { DURATION_MINUTES } from '../../test-attempts/policies/exam-time.policy';
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { StudyPlansRepository } from '../repositories/study-plans.repository';
@@ -48,7 +49,7 @@ export class RemindersService {
         item.done_count < item.target_count,
     );
     if ((preferences?.reminder_enabled ?? true) && items.length > 0) {
-      const content = (items.some(i=>i.component==='FULL_TEST') ? 'Hôm nay có bài tổng hợp 5 hợp phần, khoảng 162 phút. ' : '') + reminderContent(goal, completed, items, now);
+      const content = (items.some(i=>i.component==='FULL_TEST') ? `Hôm nay có bài tổng hợp 5 hợp phần, khoảng ${Object.values(DURATION_MINUTES).reduce((total, minutes) => total + minutes, 0)} phút. ` : '') + reminderContent(goal, completed, items, now);
       const channels = preferences?.email_reminder_enabled
         ? ['IN_APP', 'EMAIL']
         : ['IN_APP'];

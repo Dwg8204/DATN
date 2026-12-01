@@ -27,8 +27,8 @@ export interface FullTestProgress {
   kind: 'FULL_TEST'; policyVersion: 'fulltest-flow-v1'; source: 'PRESET' | 'RANDOM' | 'MANUAL';
   set: { testId: string; version: number } | null;
   title: string; order: SkillComponent[]; components: Record<SkillComponent, PinnedTest>;
-  currentIndex: number; transition: { after: SkillComponent; deadline: string } | null;
-  endedEarly: boolean; practiceExpiresAt: string | null;
+  currentIndex: number; transition: { after?: SkillComponent; deadline: string } | null;
+  endedAt?: string; endedEarly: boolean; practiceExpiresAt: string | null;
 }
 export interface Candidate {
   component: TestComponent; purpose: AttemptPurpose; scope: string; status: string;

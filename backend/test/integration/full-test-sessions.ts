@@ -1,3 +1,4 @@
+import { hasRunningExam } from '../../src/features/full-tests/running-exam';
 import { SessionResults } from '../../src/features/full-tests/session-results.service';
 import { RedisCacheService } from '../../src/common/cache/redis-cache.service';
 import { ConfigService } from '@nestjs/config';
@@ -65,6 +66,10 @@ async function main() {
     const sid = first.sessionId;
     assert.equal(other.sessionId, sid);
     assert.equal(first.children.length, 0);
+    assert.ok(first.progress.transition);
+    assert.equal(await hasRunningExam(db.manager,id), true);
+    const resumedExam = await sessions.create({...dto, sessionId: randomUUID()}, actor);
+    assert.equal('resumed' in resumedExam && resumedExam.resumed, true);
     await assert.rejects(sessions.read(adminId, sid));
     await assert.rejects(sessions.start(id, sid, 'READING', 0));
     const [a, b] = await Promise.all([
@@ -86,6 +91,7 @@ async function main() {
     await assert.rejects(summary.read(sid,adminId), {code:'FULL_TEST_NOT_FOUND'});
     const transition = await sessions.read(id, sid);
     assert.equal(transition.progress.currentIndex, 1);
+    assert.equal((await repo.dashboardAttempts(id)).some(row => row.component === 'GRAMMAR_VOCAB'), false);
     assert.equal(
       Date.parse(transition.progress.transition!.deadline) - new Date(receipts[0].submittedAt!).getTime(),
       60000,
@@ -133,7 +139,26 @@ async function main() {
     const ended = await sessions.finish(id, next.sessionId, opened.session.revision);
     assert.equal(ended.status, 'ABANDONED');
     assert.equal(ended.children[0].status, 'SUBMITTED');
-    await assert.rejects(exams.result(opened.attemptId, actor));
+    await exams.result(opened.attemptId, actor);
+    assert.ok(ended.progress.endedAt);
+    assert.equal(await hasRunningExam(db.manager,id), false);
+    assert.equal((await summary.read(ended.sessionId,id)).result.overallCefr,null);
+    assert.equal((await db.query("SELECT submitted_at FROM test_attempts WHERE id=$1",[ended.sessionId]))[0].submitted_at,null);
+    const finalSession = await sessions.create({...dto,sessionId:randomUUID()},actor);
+    let sectionState = finalSession;
+    for (const skill of finalSession.progress.order) {
+      const child = await sessions.start(id,finalSession.sessionId,skill,sectionState.revision);
+      if (skill === finalSession.progress.order[finalSession.progress.order.length - 1]) {
+        const result = await sessions.finish(id,finalSession.sessionId,child.session.revision);
+        assert.equal(result.status,'SUBMITTED');
+        const [times] = await db.query(`SELECT submitted_at = (SELECT max(submitted_at) FROM test_attempts
+          WHERE full_test_attempt_id=$1) AS matched FROM test_attempts WHERE id=$1`,[finalSession.sessionId]);
+        assert.equal(times.matched,true);
+      } else {
+        await exams.submit(child.attemptId,actor,{expectedRevision:0});
+        sectionState = await sessions.read(id,finalSession.sessionId);
+      }
+    }
     const pins = await catalog.candidates('EXAM');
     const ordered = [...DEFAULT_ORDER].reverse().map(skill => pins.find(pin => pin.component === skill)!);
     const draft = await catalog.save(adminId, {
@@ -162,6 +187,9 @@ async function main() {
     const firstPin = ordered[0];
     await db.query("UPDATE tests SET status='ARCHIVED' WHERE id=$1", [firstPin.testId]);
     try {
+      await db.query(`UPDATE attempt_progress SET progress=jsonb_set(progress,'{transition,deadline}',to_jsonb((now()-interval '1 second')::text)) WHERE attempt_id=$1`,[pinned.sessionId]);
+      await sessions.expireDue();
+      assert.equal((await sessions.read(id,pinned.sessionId)).children[0].component,firstPin.component);
       const child = await sessions.start(id, pinned.sessionId, firstPin.component, pinned.revision);
       assert.equal((await repo.find(child.attemptId, id))?.snapshot_id, firstPin.snapshotId);
       await sessions.finish(id, pinned.sessionId, child.session.revision);

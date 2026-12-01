@@ -128,6 +128,6 @@ export class StudentDashboardService {
     // reads cannot populate the new revision. Day/timezone also affect streak and charts.
     const key = JSON.stringify([actor.id, state.revision, timezone, localDay(now, timezone),
       query.skill ?? 'all', query.part ?? 'all', query.range ?? 'all']);
-    return this.cache ? this.cache.getOrLoad('student-dashboard:v1', key, 45, load) : load();
+    return this.cache ? this.cache.getOrLoad('student-dashboard:v2', key, 45, load) : load();
   }
 }
