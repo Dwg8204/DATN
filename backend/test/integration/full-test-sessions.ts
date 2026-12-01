@@ -79,6 +79,12 @@ async function main() {
     assert.equal(a.attemptId, b.attemptId);
     await assert.rejects(exams.start(dto.testIds.GRAMMAR_VOCAB, a.attemptId, actor));
     assert.equal((await sessions.read(id, sid)).children[0].id, a.attemptId);
+    const firstSection = (await exams.get(a.attemptId,actor)).fullTest;
+    assert.ok(firstSection);
+    assert.equal(firstSection.sessionId,sid);
+    assert.equal(firstSection.position,1);
+    assert.equal(firstSection.isFinal,false);
+    assert.deepEqual(firstSection.completed,[]);
     const receipts = await Promise.all([
       exams.submit(a.attemptId, actor, { expectedRevision: 0 }),
       exams.submit(a.attemptId, actor, { expectedRevision: 0 }),
@@ -222,6 +228,17 @@ async function main() {
     const expired = await sessions.read(id, p.sessionId);
     assert.equal(expired.children.find((c) => c.component === 'READING')?.status, 'SUBMITTED');
     assert.equal(expired.children.find((c) => c.component === 'SPEAKING')?.status, 'ABANDONED');
+    for (const component of Object.keys(dto.testIds)) {
+      const standalone = await exams.start(dto.testIds[component],randomUUID(),actor);
+      assert.equal((await exams.get(standalone.attemptId,actor)).fullTest,null);
+      await exams.submit(standalone.attemptId, actor, {expectedRevision:0});
+      assert.equal((await exams.result(standalone.attemptId,actor)).fullTest,null);
+      const independent = await practice.start({testId:practiceIds[component],attemptId:randomUUID()},actor);
+      assert.equal((await practice.get(independent.attemptId,actor)).fullTest,null);
+      await practice.complete(independent.attemptId,{answers:{},revealedKeys:[]},actor);
+      assert.equal((await practice.result(independent.attemptId,actor)).fullTest,null);
+    }
+    console.log('Five standalone skills passed in exam and practice mode.');
     console.log(
       'Session concurrency, retries, pinned attempts, exam transitions, early finish and practice expiry passed.',
     );

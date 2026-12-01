@@ -1,3 +1,4 @@
+import { attemptMetadata } from '../../full-tests/attempt-metadata';
 import { createSkillAttempt } from '../repositories/create-skill-attempt';
 import { advanceSession, lockSession, requireOpen } from '../../full-tests/session-state';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
@@ -168,7 +169,7 @@ export class PracticeAttemptsService {
     }
     const progress = await this.repository.progress(attemptId);
     const paper = attempt.component === 'READING' ? await this.paper(attempt) : undefined;
-    return this.summary(attempt, progress?.answers, paper);
+    return {...await this.summary(attempt, progress?.answers, paper), fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null};
   }
 
   async details(attemptId: string, partNumber: number, actor: AuthUser) {
@@ -217,7 +218,7 @@ export class PracticeAttemptsService {
   private async present(attempt: AttemptRow) {
     const paper = await this.paper(attempt);
     return {
-      attemptId: attempt.id, fullTestSessionId: attempt.full_test_attempt_id ?? null, testId: attempt.test_id, snapshotVersion: attempt.version,
+      attemptId: attempt.id, fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: 'PRACTICE', scope: attempt.scope, partNumber: attempt.part_number,
       status: attempt.status, gradingStatus: attempt.grading_status, startedAt: attempt.started_at,
       expiresAt: null, canAnswer: attempt.status === 'IN_PROGRESS', answers: {}, progress: {},

@@ -1,3 +1,4 @@
+import { attemptMetadata } from '../../full-tests/attempt-metadata';
 import { createSkillAttempt } from '../repositories/create-skill-attempt';
 import { advanceSession, lockSession, requireOpen, requireExamResults } from '../../full-tests/session-state';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
@@ -155,7 +156,7 @@ export class TestAttemptsService {
     const paper = attempt.component === 'READING'
       ? await this.paperFactory.getOrBuild(attempt.snapshot_id, attempt.component, () => this.repository.snapshot(attempt.snapshot_id))
       : undefined;
-    return this.resultSummary(attempt, progress?.answers, paper);
+    return {...await this.resultSummary(attempt, progress?.answers, paper), fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null};
   }
 
   async details(attemptId: string, partNumber: number, actor: AuthUser) {
@@ -278,7 +279,7 @@ export class TestAttemptsService {
       })) : progress!.answers;
     const effectiveStatus = progress?.sealed_at ? 'SUBMITTED' : attempt.status;
     return {
-      attemptId: attempt.id, fullTestSessionId: attempt.full_test_attempt_id ?? null, testId: attempt.test_id, snapshotVersion: attempt.version,
+      attemptId: attempt.id, fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: attempt.purpose, scope: attempt.scope, partNumber: attempt.part_number,
       status: effectiveStatus, gradingStatus: attempt.grading_status,
       startedAt: attempt.started_at, expiresAt: attempt.expires_at, serverTime,
