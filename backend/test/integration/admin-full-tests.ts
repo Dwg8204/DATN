@@ -34,6 +34,9 @@ async function main() {
     const order = [...DEFAULT_ORDER].reverse();
     const components = order.map((skill) => candidates.find((c) => c.component === skill)!);
     assert.ok(components.every(Boolean));
+    const usedByIds = async (): Promise<string[]> =>
+      (await service.usedBy(components[0].testId)).map((row: { id: string }) => row.id).sort();
+    const existingSetIds = await usedByIds();
     const draft = {
       purpose: 'EXAM' as const,
       title: 'Admin integration',
@@ -55,10 +58,7 @@ async function main() {
     await assert.rejects(service.changeStatus(created.id, id, created.version, 'publish'),{code:'FULL_TEST_SET_VERSION_CONFLICT'});
     const published = await service.changeStatus(created.id, id, updated.version, 'publish');
     assert.equal(published.version, updated.version + 1);
-    assert.deepEqual(
-      (await service.usedBy(components[0].testId)).map((r: { id: string }) => r.id),
-      [created.id],
-    );
+    assert.deepEqual(await usedByIds(), [...existingSetIds, created.id].sort());
     const list = await service.list({ purpose: 'EXAM', page: 1, pageSize: 10, search: draft.title });
     assert.equal(list.tests[0].warnings, 0);
     assert.ok((await service.previewChild(components[0].testId, components[0].snapshotId)).parts);
@@ -77,7 +77,7 @@ async function main() {
     const republished = await service.changeStatus(created.id,id,edited.version,'publish');
     assert.equal(await currentTitle(),draftTitle);
     await service.changeStatus(created.id, id, republished.version, 'archive');
-    assert.equal((await service.usedBy(components[0].testId)).length, 0);
+    assert.deepEqual(await usedByIds(), existingSetIds);
     assert.equal(
       (await manager.query('SELECT count(*)::int n FROM audit_logs WHERE entity_id=$1', [created.id]))[0].n,
       6,
