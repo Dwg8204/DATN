@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import Modal from "../../components/common/Modal";
 import PageLoader from "../../components/common/PageLoader";
 import { normalizeApiError } from "../../services/apiError";
-import { attemptUrl, post, sessionUrl, useLabels, useResource } from "./model";
+import { totalMinutes, attemptUrl, post, sessionUrl, useLabels, useResource } from "./model";
 import styles from "./FullTest.module.css";
 
 export default function Confirmation({ purpose, selection, close }) {
@@ -102,6 +102,10 @@ export default function Confirmation({ purpose, selection, close }) {
               ),
             }),
       });
+      if (data.resumed) {
+        navigate(sessionUrl(data.sessionId), {state: {resumed: true}});
+        return;
+      }
       if (
         data.purpose === "EXAM" &&
         data.revision === 0 &&
@@ -132,7 +136,7 @@ export default function Confirmation({ purpose, selection, close }) {
     >
       <div className={styles.dialog}>
         <p>
-          {label(selection.source)} · {label("meta")}
+          {label(selection.source)} · {label("meta",{minutes:totalMinutes(selection.components)})}
         </p>
         <ol className={styles.parts}>
           {selection.components.map((c) => (

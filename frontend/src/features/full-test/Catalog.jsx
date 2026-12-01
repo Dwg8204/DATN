@@ -1,5 +1,4 @@
 import CommentSection from '../../components/shared/CommentSection/CommentSection';
-import CommentSection from '../../components/shared/CommentSection/CommentSection';
 import RoleGuard from "../auth/components/RoleGuard";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -11,7 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import {
   listUrl,
   order,
-  sections,
+  totalMinutes,
   sessionUrl,
   useLabels,
   useResource,
@@ -37,12 +36,14 @@ function Resume({ purpose }) {
   ) : null;
 }
 export function Overview() {
+  const {data: settings} = useResource("settings");
+  const minutes = settings?.durationMinutes;
   const { label, skill } = useLabels(),
     { user } = useAuth();
   return (
     <section className={styles.page}>
       <h1>{label("overview")}</h1>
-      <p>{label("intro")}</p>
+      <p>{label("intro", {minutes: minutes ? Object.values(minutes).reduce((a,b)=>a+b,0) : "…"})}</p>
       {user && (
         <>
           <Resume purpose="EXAM" />
@@ -54,7 +55,7 @@ export function Overview() {
           <li key={s}>
             <strong>{skill(s)}</strong>
             <span>
-              {sections[s][1]} {label("min")}
+              {minutes?.[s] ?? "…"} {label("min")}
             </span>
           </li>
         ))}
@@ -76,7 +77,6 @@ export function Overview() {
           {label("source")}
         </a>
       </p>
-      <CommentSection skill="full-test"/>
       <CommentSection skill="full-test"/>
     </section>
   );
@@ -151,7 +151,7 @@ export default function Catalog({ purpose }) {
             <Plus aria-hidden="true"/><strong>{label("createRandom")}</strong><small>{label("customHelp")}</small>
           </button>}
           tests={(list.data?.items ?? []).map(row => ({...row, part:label("overview"), pictureUrl:row.cover?.pictureUrl,
-            desc:[label("meta"),label("attempts",{count:row.attempts}),row.cefr].filter(Boolean).join(" · "),
+            desc:[label("meta",{minutes: totalMinutes(row.components)}),label("attempts",{count:row.attempts}),row.cefr].filter(Boolean).join(" · "),
             status:{active:"In Progress",done:"Completed",notDone:"Not Started"}[row.state],
             hideStats:true,canReview:Boolean(row.lastResult),actionLabel:label(row.state === "active" ? "resume" : "view")}))}
           startTest={row => row.state === "active" ? navigate(sessionUrl(row.sessionId)) : setParams({set:row.id})}

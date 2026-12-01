@@ -59,7 +59,7 @@ export default function FullTestResults() {
         <section className={styles.cefrBox}>
           <h2 className={styles.cefrLabel}>{tr('estimate')}</h2>
           <div className={styles.cefrValue}>{result.overallCefr ?? (result.status==='WAITING_AI' ? '…' : null)}</div>
-          <p role="status">{tr(result.status)}</p>
+          <p role="status">{progress.endedEarly ? label('endedEarlyResult') : tr(result.status)}</p>
         </section>
         <section className={styles.resultBox}>
           <h2 className={styles.resultLabel}>{t('common.score')}</h2>

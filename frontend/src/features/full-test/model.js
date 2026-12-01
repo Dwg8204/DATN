@@ -4,12 +4,14 @@ import api from "../../services/api";
 import { normalizeApiError } from "../../services/apiError";
 
 export const sections = {
-  GRAMMAR_VOCAB: ["grammar-vocab", 25],
-  READING: ["reading", 35],
-  LISTENING: ["listening", 40],
-  WRITING: ["writing", 50],
-  SPEAKING: ["speaking", 12],
+  GRAMMAR_VOCAB: ["grammar-vocab"],
+  READING: ["reading"],
+  LISTENING: ["listening"],
+  WRITING: ["writing"],
+  SPEAKING: ["speaking"],
 };
+export const totalMinutes = parts => parts?.length && parts.every(part => part.durationMinutes > 0)
+  ? parts.reduce((total, part) => total + part.durationMinutes, 0) : '…';
 export const order = Object.keys(sections);
 export const listUrl = (p) =>
   "/full-test/" + (p === "EXAM" ? "tests" : "practice");

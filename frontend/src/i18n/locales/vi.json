@@ -41,15 +41,17 @@
     "adjusted": "Đã điều chỉnh theo điểm Ngữ pháp và Từ vựng"
   },
   "fullTest": {
+    "resumedNotice": "Đã mở lại phiên Full Test bạn đang làm.",
+    "endedEarlyResult": "Phiên kết thúc sớm nên không có CEFR tổng.",
     "sessionResult": "Xem kết quả phiên",
     "overview": "Bài tổng hợp Aptis General",
-    "intro": "5 hợp phần · 162 phút làm bài",
+    "intro": "5 hợp phần · {{minutes}} phút làm bài",
     "scoring": "Điểm Ngữ pháp và Từ vựng được báo riêng trên thang 50. Bốn kỹ năng Nghe, Nói, Đọc và Viết dùng để ước tính CEFR tổng khi có đủ kết quả.",
     "source": "Nguồn tham khảo · Hội đồng Anh",
     "skills": "Kỹ năng",
     "EXAM": "Thi thử tổng hợp",
     "PRACTICE": "Luyện tập tổng hợp",
-    "meta": "5 hợp phần · 162 phút",
+    "meta": "5 hợp phần · {{minutes}} phút",
     "min": "phút",
     "resume": "Tiếp tục phiên",
     "custom": "Tự tạo đề",
@@ -112,6 +114,7 @@
     "unanswered": "Còn {{count}} câu chưa trả lời."
   },
   "fullTestAdmin": {
+    "unpublishedChanges": "Có thay đổi chưa xuất bản",
     "searchTitle": "Tìm theo tên đề",
     "noMatches": "Không tìm thấy đề phù hợp.",
     "clearChoice": "Bỏ chọn đề",

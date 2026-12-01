@@ -91,11 +91,12 @@ export default function Builder({ purpose, manual, change, confirm }) {
     [locks, setLocks] = useState({}),
     [picker, setPicker] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""), [missing, setMissing] = useState([]);
   useEffect(() => writeDraft(key, parts), [key, parts]);
   async function roll(only) {
     setBusy(true);
     setError("");
+    setMissing([]);
     try {
       const keep = Object.fromEntries(
         order
@@ -106,6 +107,7 @@ export default function Builder({ purpose, manual, change, confirm }) {
       setRolled(true);
       setParts(Object.fromEntries(items.map((c) => [c.component, c])));
     } catch (e) {
+      setMissing(e.response?.data?.error?.details?.components ?? []);
       setError(normalizeApiError(e).message);
     } finally {
       setBusy(false);
@@ -141,7 +143,7 @@ export default function Builder({ purpose, manual, change, confirm }) {
               <strong>{skill(s)}</strong>
               <small>
                 {parts[s]?.title ||
-                  label(rolled && !manual ? "none" : "unselected")}
+                  (missing.includes(s) ? label("none") : label(rolled && !manual ? "none" : "unselected"))}
                 {parts[s] && " · " + label(parts[s].state)}
               </small>
             </div>

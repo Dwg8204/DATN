@@ -1,4 +1,5 @@
-import { Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useState, useRef } from "react";
 import {
   Link,
@@ -45,6 +46,8 @@ function Countdown({ deadline, serverTime, reload }) {
   );
 }
 export default function SessionPage() {
+  const location = useLocation();
+  const { i18n } = useTranslation();
   const { id } = useParams(),
     { label, skill } = useLabels(),
     navigate = useNavigate(),
@@ -126,7 +129,7 @@ export default function SessionPage() {
         <button onClick={reload}>{label("retry")}</button>
       </section>
     );
-  if (data.status === 'SUBMITTED') return <Navigate replace to={'/full-test/result/'+id}/>;
+  if (data.status !== 'IN_PROGRESS') return <Navigate replace to={'/full-test/result/'+id}/>;
   const { progress, purpose, status } = data,
     next = progress.order[progress.currentIndex],
     open = status === "IN_PROGRESS",
@@ -134,6 +137,7 @@ export default function SessionPage() {
   return (
     <section className={styles.page}>
       <Link to={listUrl(purpose)}>{label("backList")}</Link>
+      {location.state?.resumed && <p role="status">{label('resumedNotice')}</p>}
       <h1>{progress.set ? progress.title : label("overview")}</h1>
       <p>
         {label(purpose)} ·{" "}
@@ -154,11 +158,8 @@ export default function SessionPage() {
       {open && practice && (
         <p>
           {label("expires")}{" "}
-          {new Date(progress.practiceExpiresAt).toLocaleDateString()}
+          {new Date(progress.practiceExpiresAt).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' })}
         </p>
-      )}
-      {!open && (
-        <h2>{label(status === "SUBMITTED" ? "finished" : "abandoned")}</h2>
       )}
       <ol className={styles.parts}>
         {progress.order.map((s) => {
@@ -179,7 +180,7 @@ export default function SessionPage() {
                 </small>
               </div>
               {child?.status === "SUBMITTED" ? (
-                practice || status === "SUBMITTED" ? (
+                practice || status !== "IN_PROGRESS" ? (
                   <Link
                     to={
                       "/" +

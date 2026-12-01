@@ -51,11 +51,11 @@ function remoteHistoryEntry(attempt) {
     parentId:attempt.parentId, status:attempt.status, source:attempt.source,
     testName: attempt.title || metadata.fallbackTitle,
     mode: attempt.scope === 'FULL_SKILL' ? 'full' : `part${attempt.partNumber}`,
-    submittedAt: attempt.submittedAt ?? attempt.startedAt,
+    submittedAt: attempt.submittedAt ?? attempt.endedAt ?? attempt.startedAt,
     timeSpent: attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : '--:--:--',
     purpose: attempt.purpose ?? 'EXAM',
-    reviewUrl: attempt.component==='FULL_TEST' ? '/full-test/'+(attempt.status==='SUBMITTED'?'result/':'session/')+attempt.attemptId :
-      attempt.parentId && !isPractice && attempt.parentStatus!=='SUBMITTED' ? null : resultPath ? `${resultPath}?attemptId=${attempt.attemptId}${isPractice ? '&practice=true' : ''}` : null,
+    reviewUrl: attempt.component==='FULL_TEST' ? '/full-test/'+(attempt.status==='IN_PROGRESS'?'session/':'result/')+attempt.attemptId :
+      attempt.parentId && !isPractice && attempt.parentStatus==='IN_PROGRESS' ? null : resultPath ? `${resultPath}?attemptId=${attempt.attemptId}${isPractice ? '&practice=true' : ''}` : null,
     assessmentStatus: writingHistoryStatus(attempt),
     simulatedScore: attempt.assessmentMethod === 'SIMULATED',
     cefrLevel: attempt.estimatedCefr,
@@ -72,8 +72,8 @@ function HistoryTable({ entries, t, locale }) {
       const date = entry.submittedAt ? new Date(entry.submittedAt) : null;
       return <tr key={entry.id}>
         <td data-label={t('history.dateTime')}><div className={styles.date}><Calendar size={14} aria-hidden="true" />
-          <time dateTime={entry.submittedAt || undefined}>{date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale) : '—'}</time></div>
-          <span className={styles.secondary}>{date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—'}</span></td>
+          <time dateTime={entry.submittedAt || undefined}>{date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(locale) : '…'}</time></div>
+          <span className={styles.secondary}>{date && !Number.isNaN(date.getTime()) ? date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '…'}</span></td>
         <td data-label={t('history.skill')}><div className={styles.testCell}><span className={styles.testIcon}><FileText size={19} aria-hidden="true" /></span>
           <div><span className={styles.skillName}>{t(`nav.${entry.skill}`, { defaultValue: entry.skill })}</span>
             <div className={styles.testName}>{entry.testName}</div>
@@ -82,11 +82,11 @@ function HistoryTable({ entries, t, locale }) {
               {entry.children.map(c=><div key={c.component}>{t('fullTestAdmin.'+c.component)} · {c.score ?? t('fullHistory.'+c.status)} {c.cefr}</div>)}</details>}
             <span className={styles.duration}><Clock size={12} aria-hidden="true" />{entry.timeSpent}</span></div></div></td>
         <td data-label={t('history.part')}><span className={styles.modeBadge}>{entry.mode === 'full' ? t('common.fullTest') : t('common.part', { number: entry.mode?.replace('part', '') })}</span></td>
-        <td data-label={t('history.score')}><strong className={styles.score}>{entry.score != null ? Number(entry.score).toLocaleString(locale, { maximumFractionDigits: 2 }) : '—'}{entry.score != null && entry.maxScore != null ? ` / ${entry.maxScore}` : ''}</strong>
+        <td data-label={t('history.score')}><strong className={styles.score}>{entry.score != null ? Number(entry.score).toLocaleString(locale, { maximumFractionDigits: 2 }) : '…'}{entry.score != null && entry.maxScore != null ? ` / ${entry.maxScore}` : ''}</strong>
           {entry.assessmentStatus && <span className={styles.secondary}>{t(entry.assessmentStatus)}</span>}
           {entry.simulatedScore && <span className={styles.secondary}>{t('history.simulatedScore')}</span>}</td>
         <td data-label={t('history.cefr')}>{entry.cefrLevel ? <span className={styles.cefrBadge}>{entry.cefrLevel}</span> : <span className={styles.secondary}>—</span>}</td>
-        <td data-label={t('history.actions')}>{entry.reviewUrl && <Link to={entry.reviewUrl} className={styles.reviewBtn} aria-label={`${t('history.reviewResult')}: ${entry.testName}`}><FileText size={14} aria-hidden="true" />{entry.status==='IN_PROGRESS'?t('fullTest.resume'):entry.status==='ABANDONED'?t('fullTest.overview'):t('history.reviewResult')}</Link>}</td>
+        <td data-label={t('history.actions')}>{entry.reviewUrl && <Link to={entry.reviewUrl} className={styles.reviewBtn} aria-label={`${t('history.reviewResult')}: ${entry.testName}`}><FileText size={14} aria-hidden="true" />{entry.status==='IN_PROGRESS'?t('fullTest.resume'):t('history.reviewResult')}</Link>}</td>
       </tr>;
     })}</tbody>
   </table></div>;
@@ -186,7 +186,7 @@ export default function LearningHistoryPage() {
           </header>
           <section className={styles.stats} aria-label={t('history.summary')}>
             {[['EXAM', ClipboardList, 'history.mockTests'], ['PRACTICE', GraduationCap, 'common.practice']].map(([kind, Icon, label]) =>
-              <div className={styles.statCard} key={kind}><span className={styles.statIcon}><Icon size={24} aria-hidden="true" /></span><div><span className={styles.secondary}>{t(label)}</span><strong>{totals[kind] == null ? '—' : totals[kind].toLocaleString(i18n.language)}</strong><span className={styles.secondary}>{t('history.completedAttempts')}</span></div></div>)}
+              <div className={styles.statCard} key={kind}><span className={styles.statIcon}><Icon size={24} aria-hidden="true" /></span><div><span className={styles.secondary}>{t(label)}</span><strong>{totals[kind] == null ? '…' : totals[kind].toLocaleString(i18n.language)}</strong><span className={styles.secondary}>{t('history.completedAttempts')}</span></div></div>)}
           </section>
 
           <div className={styles.filters}>

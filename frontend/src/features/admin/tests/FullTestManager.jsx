@@ -112,13 +112,13 @@ export default function FullTestManager({ listNavigation, filters, page, pageSiz
             to={Math.min(page*pageSize,rows?.total ?? 0)} addTest={() => open(null)}
             visibleTests={(rows?.tests ?? []).map(row => ({...row,name:row.title,dateAdded:row.created_at,
               section:label(purpose),questionType:row.part_contents.order.map(label).join(' → ')}))}
-            extra={row => <small> v{row.version} {row.warnings > 0 && label('review')}
+            extra={row => <small> v{row.version} {row.unpublishedChanges && label('unpublishedChanges')} {row.warnings > 0 && label('review')}
               {row.part_contents.components.length < 5 && label('missing') + ' ' + row.part_contents.order.filter(s => !row.part_contents.components.some(c => c.component === s)).map(label).join(', ')}</small>}
             actions={row => <div className="mobileTestActions">
               <button disabled={busy} aria-label={label('preview')} title={label('preview')} onClick={() => open(row,true)}><Eye/></button>
               {row.status !== 'ARCHIVED' && <>
                 <button disabled={busy} aria-label={label('edit')} title={label('edit')} onClick={() => open(row)}><Edit3/></button>
-                {row.status === 'DRAFT' && <button disabled={busy || row.part_contents.components.length !== 5} aria-label={label('publish')} title={label('publish')} onClick={() => setConfirm({row,action:'publish'})}><Send/></button>}
+                {(row.status === 'DRAFT' || row.unpublishedChanges) && <button disabled={busy || row.part_contents.components.length !== 5} aria-label={label('publish')} title={label('publish')} onClick={() => setConfirm({row,action:'publish'})}><Send/></button>}
                 <button className="deleteAction" disabled={busy} aria-label={label('archive')} title={label('archive')} onClick={() => setConfirm({row,action:'archive'})}><Trash2/></button>
               </>}
             </div>}>

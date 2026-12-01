@@ -41,15 +41,17 @@
     "adjusted": "Adjusted using Grammar and Vocabulary"
   },
   "fullTest": {
+    "resumedNotice": "Your active Full Test session has been reopened.",
+    "endedEarlyResult": "This session ended early and has no overall CEFR.",
     "sessionResult": "View session results",
     "overview": "Aptis General Full Test",
-    "intro": "5 components · 162 minutes of testing",
+    "intro": "5 components · {{minutes}} minutes of testing",
     "scoring": "Grammar and Vocabulary receives a separate score out of 50. Listening, Speaking, Reading and Writing contribute to the overall CEFR estimate once all results are available.",
     "source": "Reference · British Council",
     "skills": "Skills",
     "EXAM": "Full mock exam",
     "PRACTICE": "Full Test practice",
-    "meta": "5 components · 162 min",
+    "meta": "5 components · {{minutes}} min",
     "min": "min",
     "resume": "Resume session",
     "custom": "Create your own test",
@@ -112,6 +114,7 @@
     "unanswered": "Unanswered questions: {{count}}"
   },
   "fullTestAdmin": {
+    "unpublishedChanges": "Unpublished changes",
     "searchTitle": "Search by test title",
     "noMatches": "No matching tests.",
     "clearChoice": "Clear selection",
