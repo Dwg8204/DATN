@@ -140,9 +140,12 @@ async function main() {
     assert.deepEqual(withParents.stats.groups,withoutParents.stats.groups);
     assert.deepEqual(withParents.snapshot.band,withoutParents.snapshot.band);
     assert.equal(withParents.dashboard.fullTests.completed,1);
-    // Dashboard generated-at fields can differ between calls.
-    assert.deepEqual(JSON.parse(JSON.stringify(withParents.dashboard,(k,v)=>['generatedAt','fullTests'].includes(k)?undefined:v)),
-      JSON.parse(JSON.stringify(withoutParents.dashboard,(k,v)=>['generatedAt','fullTests'].includes(k)?undefined:v)));
+    // The queued parent has no aggregate scores yet. Once detached, the same
+    // submitted children are standalone exams worth 1/50 in each skill.
+    assert.deepEqual(withParents.dashboard.skillScores, Object.fromEntries(DEFAULT_ORDER.map(skill => [skill, null])));
+    assert.deepEqual(withoutParents.dashboard.skillScores, Object.fromEntries(DEFAULT_ORDER.map(skill => [skill, 1])));
+    assert.deepEqual(JSON.parse(JSON.stringify(withParents.dashboard,(k,v)=>['generatedAt','fullTests','skillScores'].includes(k)?undefined:v)),
+      JSON.parse(JSON.stringify(withoutParents.dashboard,(k,v)=>['generatedAt','fullTests','skillScores'].includes(k)?undefined:v)));
     await query('ROLLBACK TO SAVEPOINT without_parents');
     console.log('Full Test fixture passed: preset, custom, 5 exam and 2 practice children, parent constraints, queues and legacy read services.');
   } finally { await runner.rollbackTransaction(); await runner.release(); await db.destroy(); }

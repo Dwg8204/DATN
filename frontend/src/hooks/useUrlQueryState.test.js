@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { transformSync } from 'esbuild';
+import { SKILLS } from '../constants/skills.js';
 import { queryParam, readUrlQueryState } from './useUrlQueryState.js';
 
 const schema = {
@@ -30,6 +31,7 @@ test('Dashboard changes skill and resets part in one URL update', () => {
   const dummy = () => null;
   runInNewContext(compiled, { module, AbortController, require: name => {
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+    if (name === '../../../constants/skills') return { SKILLS };
     if (name === 'react') return {
       useState: initial => [initial, dummy],
       useEffect: dummy,
