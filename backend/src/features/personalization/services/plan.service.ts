@@ -12,7 +12,7 @@ import {
   StudyPlanRow,
 } from "../types/personalization.type";
 import { addDays, dayNumber, localDay } from "../policies/calendar";
-import { buildRulePlan } from "../policies/rule-plan";
+import { buildRulePlan,availableOnUnfrozenDays } from "../policies/rule-plan";
 import { GoalsService } from "./goals.service";
 import { SnapshotService } from "./snapshot.service";
 import { PlanCandidatesService } from "./plan-candidates.service";
@@ -116,11 +116,11 @@ export class PlanService {
         const preferred = candidates.filter(
           (c) => c.activityType !== "TEST" || !frozenTests.has(c.testId),
         );
-        const pool = preferred.some((c) => c.activityType === "TEST")
+        const chosenPool = preferred.some((c) => c.activityType === "TEST")
           ? preferred
           : candidates;
         const items = buildRulePlan(
-          pool,
+          availableOnUnfrozenDays(chosenPool,frozen),
           today,
           plan.ends_on,
           snapshot.goal?.requiredPace ?? 1,
@@ -253,14 +253,14 @@ export class PlanService {
     const preferred = candidates.filter(
       (c) => c.activityType !== "TEST" || !frozenTests.has(c.testId),
     );
-    const pool = preferred.some((c) => c.activityType === "TEST")
+    const chosenPool = preferred.some((c) => c.activityType === "TEST")
       ? preferred
       : candidates;
     // Build only as many days as can change, then map them to actual dates so a frozen
     // day does not consume the best candidate and drop it from the remaining week.
     const items = openDays.length
       ? buildRulePlan(
-          pool,
+          availableOnUnfrozenDays(chosenPool,original.filter(item=>frozenDays.has(item.scheduled_on))),
           today,
           addDays(today, openDays.length - 1),
           snapshot.goal?.requiredPace ?? 1,
@@ -495,9 +495,12 @@ export class PlanService {
            ORDER BY i.id,a.submitted_at,a.id`, [plan.id, actor.id])
       : [];
     const tests = await manager.query<
-      Array<{ id: string; title: string; purpose: string; available: boolean }>
+      Array<{ id: string; title: string; purpose: string; available: boolean; durationMinutes: number | null }>
     >(
-      `SELECT id,title,purpose,(status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL) available
+      `SELECT id,title,purpose, CASE WHEN component='FULL_TEST' THEN
+        (SELECT sum((part->>'durationMinutes')::int)::int FROM test_snapshots snap,
+        jsonb_array_elements(snap.snapshot->'components') part WHERE snap.id=tests.published_snapshot_id)
+        END AS "durationMinutes",(status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL) available
       FROM tests WHERE id=ANY($1::uuid[])`,
       [items.flatMap((item) => (item.test_id ? [item.test_id] : []))],
     );
@@ -546,6 +549,7 @@ export class PlanService {
             partNumber: item.part_number,
             testId: item.test_id,
             title: test?.title ?? null,
+            durationMinutes: test?.durationMinutes ?? null,
             retrieval: item.retrieval
               ? {
                   tier: item.retrieval.tier,

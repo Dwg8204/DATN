@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { writingFixture } from '../testing/writing.fixture';
-import { evidenceFixture } from '../testing/writing-evidence.fixture';
+import { evidenceFixture, sampleTaskRating } from '../testing/writing-evidence.fixture';
 import { writingOutputSchema } from '../contracts/writing-assessment.schema';
 import { WritingAiConfig } from '../writing-ai-config.service';
 import { WritingAssessmentService, WritingStageResults } from './writing-assessment.service';
@@ -57,7 +57,9 @@ describe('Gemini Writing evidence-ID protocol', () => {
       const value = request.outputSchema.properties.details
         ? writingFixture(request.input.parts[0].partNumber).result
         : { cefr: fixture.result.cefr, summary: fixture.result.summary };
-      return evidenceFixture(value, request.input.evidenceCatalog);
+      const raw = evidenceFixture(value, request.input.evidenceCatalog);
+      if (request.outputSchema.properties.rating) raw.rating = sampleTaskRating(request.input.parts[0].partNumber, request.input.evidenceCatalog);
+      return raw;
     }) };
     const service = new WritingAssessmentService(provider, new WritingAssessmentValidator());
     let cache: WritingStageResults | undefined;

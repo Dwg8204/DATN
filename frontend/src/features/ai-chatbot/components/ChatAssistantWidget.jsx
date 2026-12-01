@@ -12,7 +12,7 @@ export default function ChatAssistantWidget() {
   const {user}=useAuth();const location=useLocation();
   if(!user||!chatAllowed(location.pathname))return null;
   const context = resultContext(location.pathname,location.search);
-  const autoOpen = (location.pathname === '/profile/mistakes' || context?.insightId) && new URLSearchParams(location.search).get('chat') === '1';
+  const autoOpen = (location.pathname === '/profile/mistakes' || context?.insightId || context?.attemptId) && new URLSearchParams(location.search).get('chat') === '1';
   return <ChatWidget key={user.id + (autoOpen ? location.pathname + location.search : '')} autoOpen={!!autoOpen} context={context}/>;
 }
 function ChatWidget({context,autoOpen = false}) {

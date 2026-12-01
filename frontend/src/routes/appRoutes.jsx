@@ -1,3 +1,6 @@
+import FullTestResults from '../features/full-test/FullTestResults';
+import Catalog, { Overview as FullTestOverview } from '../features/full-test/Catalog';
+import SessionPage from '../features/full-test/SessionPage';
 import MainLayout from '../components/layout/MainLayout';
 import TestLayout from '../components/layout/TestLayout';
 import HomePage from '../pages/HomePage';
@@ -112,6 +115,11 @@ export const appRoutes = [
         path: ':skill/practice',
         element: <TestListPage purpose="PRACTICE" />,
       },
+      {path:'full-test/overview',element:<FullTestOverview/>},
+      {path:'full-test/tests',element:<Catalog key="exam" purpose="EXAM"/>},
+      {path:'full-test/practice',element:<Catalog key="practice" purpose="PRACTICE"/>},
+      {path:'full-test/result/:id',element:<RoleGuard allowedRoles={['STUDENT','ADMIN']}><FullTestResults/></RoleGuard>},
+      {path:'full-test/session/:id',element:<RoleGuard allowedRoles={['STUDENT','ADMIN']}><SessionPage/></RoleGuard>},
       ...listeningMainRoutes,
       ...speakingMainRoutes,
       ...readingMainRoutes,

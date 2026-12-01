@@ -1,3 +1,7 @@
+import { presentHistoryRows } from './history-rows';
+import { attemptMetadata } from '../../full-tests/attempt-metadata';
+import { createSkillAttempt } from '../repositories/create-skill-attempt';
+import { advanceSession, lockSession, requireOpen, requireExamResults } from '../../full-tests/repositories/full-test-sessions.repository';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { isSpeakingPart, presentSpeakingResult } from '../assessments/speaking-result-policy';
 import { SpeakingAiConfig } from './speaking-ai-config.service';
@@ -15,7 +19,6 @@ import { isLegacyListeningResult, legacyListeningAnswers, normalizeLegacyListeni
 import { AttemptHistoryQueryDto, SaveProgressDto, SubmitAttemptDto } from '../dto/attempt.dto';
 import { TestAttemptsRepository } from '../repositories/test-attempts.repository';
 import { AssessmentPaper, AssessmentResult, AttemptRow, LockedAttemptRow, ProgressRow, SkillComponent } from '../types/attempt.type';
-import { examDurationMinutes } from '../policies/exam-time.policy';
 import { estimateCefr } from '../policies/exam-cefr.policy';
 import { presentAssessmentResult } from '../assessments/result-presentation';
 import { readingCefrEstimate } from '../policies/reading-cefr.policy';
@@ -40,7 +43,7 @@ export class TestAttemptsService {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', [actor.id, testId]);
       const existingId = await this.repository.find(attemptId, actor.id, manager);
       if (existingId) {
-        if (existingId.test_id !== testId) this.conflict('This attempt ID belongs to another test.');
+        if (existingId.full_test_attempt_id || existingId.test_id !== testId) this.conflict('This attempt ID belongs to another test.');
         if (existingId.purpose !== 'EXAM') this.conflict('This attempt belongs to the practice flow.');
         this.assertComponent(expectedComponent, existingId.component);
         this.assertMode(expectedMode, existingId.scope, existingId.part_number);
@@ -67,12 +70,8 @@ export class TestAttemptsService {
       }
       const scope = paper.mode === 'full' ? 'FULL_SKILL' : 'PART';
       const partNumber = scope === 'PART' ? Number(paper.mode.slice(4)) : null;
-      await manager.query(
-        `INSERT INTO test_attempts(id,student_id,snapshot_id,component,purpose,scope,part_number,expires_at,feedback_locale)
-         VALUES($1,$2,$3,$4,'EXAM',$5,$6,now() + ($7::integer * interval '1 minute'),$8)`,
-        [attemptId, actor.id, test.snapshot_id, test.component, scope, partNumber,
-          examDurationMinutes(test.component), feedbackLocale]);
-      await manager.query('INSERT INTO attempt_progress(attempt_id) VALUES($1)', [attemptId]);
+      await createSkillAttempt(manager,{id:attemptId, studentId:actor.id, snapshotId:test.snapshot_id, component:test.component,
+        purpose:'EXAM',scope,partNumber,feedbackLocale:feedbackLocale});
       const created = await this.repository.find(attemptId, actor.id, manager);
       if (!created) throw new Error('New attempt was not found.');
       return created;
@@ -91,10 +90,12 @@ export class TestAttemptsService {
     const paper = await this.paperFactory.getOrBuild(metadata.snapshot_id, metadata.component,
       () => this.repository.snapshot(metadata.snapshot_id));
     return this.repository.dataSource.transaction(async manager => {
+      const parent = metadata.full_test_attempt_id ? await lockSession(manager, metadata.full_test_attempt_id, actor.id) : null;
       const progress = await this.repository.progress(attemptId, manager, true);
       const attempt = await this.repository.lockAttempt(attemptId, actor.id, manager);
       if (!progress || !attempt) this.notFound();
       const serverTime = await this.repository.serverTime(manager);
+      if (parent) requireOpen(parent,attempt.component,serverTime);
       this.assertWritable(attempt, progress, dto.expectedRevision, serverTime);
       if (attempt.snapshot_id !== metadata.snapshot_id) this.conflict('This test changed while saving.');
       const answers = applyAnswerChanges(progress.answers, dto.changes, paper.items);
@@ -115,13 +116,16 @@ export class TestAttemptsService {
       () => this.repository.snapshot(metadata.snapshot_id));
     const response = await this.repository.dataSource.transaction(async manager => {
       // All writers lock progress first and then the attempt row.
+      const parent = metadata.full_test_attempt_id ? await lockSession(manager, metadata.full_test_attempt_id, actor.id) : null;
       const progress = await this.repository.progress(attemptId, manager, true);
       const attempt = await this.repository.lockAttempt(attemptId, actor.id, manager);
       if (!progress || !attempt) this.notFound();
+      if (parent && attempt.status === 'SUBMITTED') return this.sectionReceipt(attempt,parent.id);
       if (attempt.status === 'SUBMITTED') return this.resultSummary(attempt, progress.answers, paper, manager);
       if (attempt.status !== 'IN_PROGRESS' || progress.sealed_at) this.conflict('This test has already been submitted.');
       if (attempt.snapshot_id !== metadata.snapshot_id) this.conflict('This test changed while submitting.');
       const serverTime = await this.repository.serverTime(manager);
+      if (parent) requireOpen(parent,attempt.component,serverTime);
       const expired = !!attempt.expires_at && new Date(attempt.expires_at).getTime() <= new Date(serverTime).getTime();
       // Once time has expired, the database snapshot is authoritative. Accept a stale client
       // revision so a lost autosave response cannot prevent the server from sealing the attempt.
@@ -130,16 +134,15 @@ export class TestAttemptsService {
       if (!expired && dto.finalChanges && Object.keys(dto.finalChanges).length) {
         await this.repository.saveProgress(manager, attemptId, answers, progress.revision + 1, progress.progress);
       }
-      const graded = this.grader.grade(paper.items, answers, metadata.component);
-      const result = this.writing?.prepare(graded, metadata.component) ?? graded;
       if (metadata.component === 'WRITING' && dto.feedbackLocale) {
         await manager.query('UPDATE test_attempts SET feedback_locale=$2 WHERE id=$1 AND component=\'WRITING\'', [attemptId, dto.feedbackLocale]);
       }
-      await manager.query('UPDATE attempt_progress SET sealed_at=now() WHERE attempt_id=$1 AND sealed_at IS NULL', [attemptId]);
       const submittedAt = expired ? attempt.expires_at ?? serverTime : serverTime;
-      let completed = await this.repository.complete(manager, attemptId, result, submittedAt,
-        this.estimatedCefr(metadata.component, result.score, result.maxScore));
-      if (this.writing && metadata.component === 'WRITING') completed = await this.writing.enqueue(manager, completed);
+      const completed = await this.sealExam(manager,attempt,paper,answers,submittedAt);
+      if (parent) {
+        await advanceSession(manager,parent,completed.component,new Date(submittedAt));
+        return this.sectionReceipt(completed,parent.id);
+      }
       return this.resultSummary(completed, answers, paper, manager);
     });
     await this.personalization?.afterLearning(actor.id);
@@ -148,16 +151,18 @@ export class TestAttemptsService {
 
   async result(attemptId: string, actor: AuthUser) {
     const attempt = await this.ownedSummary(attemptId, actor);
+    if (attempt.full_test_attempt_id) await requireExamResults(this.repository.dataSource.manager,attempt.full_test_attempt_id);
     if (attempt.status !== 'SUBMITTED') throw new ApplicationError('ATTEMPT_NOT_SUBMITTED', 'Submit this test before viewing its result.', 409);
     const progress = await this.repository.progress(attemptId);
     const paper = attempt.component === 'READING'
       ? await this.paperFactory.getOrBuild(attempt.snapshot_id, attempt.component, () => this.repository.snapshot(attempt.snapshot_id))
       : undefined;
-    return this.resultSummary(attempt, progress?.answers, paper);
+    return {...await this.resultSummary(attempt, progress?.answers, paper), fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null};
   }
 
   async details(attemptId: string, partNumber: number, actor: AuthUser) {
     const attempt = await this.owned(attemptId, actor);
+    if (attempt.full_test_attempt_id) await requireExamResults(this.repository.dataSource.manager,attempt.full_test_attempt_id);
     if (attempt.status !== 'SUBMITTED' || !attempt.result) {
       throw new ApplicationError('ATTEMPT_NOT_SUBMITTED', 'Submit this test before viewing its answers.', 409);
     }
@@ -191,12 +196,11 @@ export class TestAttemptsService {
   }
 
   async history(actor: AuthUser, query: AttemptHistoryQueryDto) {
-    if (query.component && !COMPONENTS.includes(query.component as SkillComponent)) {
+    if (query.component && query.component !== 'FULL_TEST' && !COMPONENTS.includes(query.component as SkillComponent)) {
       throw new ApplicationError('ATTEMPT_INVALID_COMPONENT', 'Choose a valid skill.', 400);
     }
-    const found = await this.repository.history(actor.id, query.component as SkillComponent | undefined,
-      query.page, query.pageSize, query.mode, query.search, query.sort, 'EXAM');
-    return paginate(found.rows, found.total, query);
+    const found = await this.repository.history({...query, studentId:actor.id, purpose:'EXAM'});
+    return { ...paginate(presentHistoryRows(found.rows), found.total, query), skillTotal: found.skillTotal };
   }
 
   async states(actor: AuthUser, rawTestIds: string) {
@@ -223,14 +227,7 @@ export class TestAttemptsService {
           studentId = progress.student_id;
           const attempt = await this.repository.lockAttempt(progress.attempt_id, progress.student_id, manager);
           if (!attempt || attempt.status !== 'IN_PROGRESS') return true;
-          const paper = await this.paperFactory.getOrBuild(attempt.snapshot_id, attempt.component,
-            () => this.repository.snapshot(attempt.snapshot_id, manager));
-          const graded = this.grader.grade(paper.items, progress.answers, attempt.component);
-          const result = this.writing?.prepare(graded, attempt.component) ?? graded;
-          await manager.query('UPDATE attempt_progress SET sealed_at=now() WHERE attempt_id=$1', [attempt.id]);
-          const completed = await this.repository.complete(manager, attempt.id, result, attempt.expires_at ?? undefined,
-            this.estimatedCefr(attempt.component, result.score, result.maxScore));
-          if (this.writing && attempt.component === 'WRITING') await this.writing.enqueue(manager, completed);
+          await this.sealSaved(manager, attempt, progress, attempt.expires_at ?? undefined);
           this.expiryRetries.delete(attempt.id);
           return true;
         });
@@ -245,6 +242,26 @@ export class TestAttemptsService {
       }
     }
     return processed;
+  }
+
+  async sealSaved(manager: EntityManager, attempt: LockedAttemptRow, progress: ProgressRow, submittedAt?: Date) {
+    const paper = await this.paperFactory.getOrBuild(attempt.snapshot_id, attempt.component,
+      () => this.repository.snapshot(attempt.snapshot_id, manager));
+    return this.sealExam(manager,attempt,paper,progress.answers,submittedAt);
+  }
+
+  private async sealExam(manager: EntityManager, attempt: LockedAttemptRow, paper: AssessmentPaper,
+    answers: ProgressRow['answers'], submittedAt?: Date) {
+    const graded = this.grader.grade(paper.items, answers, attempt.component);
+    const result = this.writing?.prepare(graded, attempt.component) ?? graded;
+    await manager.query('UPDATE attempt_progress SET sealed_at=now() WHERE attempt_id=$1 AND sealed_at IS NULL', [attempt.id]);
+    const completed = await this.repository.complete(manager, attempt.id, result, submittedAt,
+      this.estimatedCefr(attempt.component, result.score, result.maxScore));
+    return this.writing && attempt.component === 'WRITING' ? this.writing.enqueue(manager, completed) : completed;
+  }
+
+  private sectionReceipt(attempt: LockedAttemptRow, sessionId:string) {
+    return {attemptId:attempt.id,sessionId,status:attempt.status,submittedAt:attempt.submitted_at,score:null,result:null};
   }
 
   private async present(attempt: AttemptRow) {
@@ -262,7 +279,7 @@ export class TestAttemptsService {
       })) : progress!.answers;
     const effectiveStatus = progress?.sealed_at ? 'SUBMITTED' : attempt.status;
     return {
-      attemptId: attempt.id, testId: attempt.test_id, snapshotVersion: attempt.version,
+      attemptId: attempt.id, fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: attempt.purpose, scope: attempt.scope, partNumber: attempt.part_number,
       status: effectiveStatus, gradingStatus: attempt.grading_status,
       startedAt: attempt.started_at, expiresAt: attempt.expires_at, serverTime,

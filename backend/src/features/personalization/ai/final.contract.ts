@@ -27,7 +27,7 @@ export interface FinalContent extends StateClaims {
     durationDays: number;
   };
 }
-export const FINAL_PROMPT_VERSION = "personal-final-v4";
+export const FINAL_PROMPT_VERSION = "personal-final-v5";
 export const FINAL_SYSTEM = `${CLAIM_SYSTEM}
 ${GROUNDING_SYSTEM}
 Với FINAL, citations và nextSteps nằm trực tiếp ở object gốc, không bọc report. Khi groundingEnabled=true thêm nextSteps (tối đa 3) và citations; khi false giữ schema cũ.

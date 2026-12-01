@@ -1,3 +1,4 @@
+import { loadTestPreview } from '../tests/loadTestPreview';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useEffect, useState } from 'react';
@@ -17,6 +18,7 @@ export default function ListeningTestPreviewPage() {
   const { testId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const snapshotId = new URLSearchParams(location.search).get('snapshot');
   const [test, setTest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [urlState, setUrlState] = useUrlQueryState(PREVIEW_QUERY_SCHEMA);
@@ -25,7 +27,7 @@ export default function ListeningTestPreviewPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    listeningTestsApi.getAdmin(testId, controller.signal)
+    loadTestPreview(testId, snapshotId, listeningTestsApi.getAdmin, controller.signal)
       .then(data => {
         setTest(data);
         setLoading(false);
@@ -34,7 +36,7 @@ export default function ListeningTestPreviewPage() {
         if (err.code !== 'ERR_CANCELED') setLoading(false);
       });
     return () => controller.abort();
-  }, [testId]);
+  }, [testId, snapshotId]);
 
   const requestPublish = () => {
     const next = validateListeningTest(test);

@@ -16,7 +16,7 @@ function formatRemainingTime(totalSeconds) {
 }
 
 export default function TestHeader({ testTakerId = 'Test taker ID', timeRemaining, controlledTimer = false,
-  onConfirmExit, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
+  progressSlot, onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
   const ui = useUiTranslation();
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -78,7 +78,7 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
   };
 
   return (
-    <header className={styles.testHeader}>
+    <><header className={styles.testHeader}>
       <div className={styles.inner}>
         <div className={styles.leftSide}>
           <button className={styles.logoBtn} onClick={handleExitClick} title={t('test.exit')} disabled={finalizingExpired}>
@@ -122,18 +122,18 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
             </div>
             <p className={styles.modalText}>
               {t('test.exitQuestion')}<br /><br />
-              {exitMode === 'practice'
+              {exitMessage ?? (exitMode === 'practice'
                 ? t('practice.exitMessage')
-                : controlledTimer ? t('test.examExitMessage') : ui("Your progress will not be saved if you leave now.")}<br />
+                : controlledTimer ? t('test.examExitMessage') : ui("Your progress will not be saved if you leave now."))}<br />
               {t('test.stillExit')}
             </p>
             <div className={styles.modalActions}>
               <button className={styles.stayBtn} onClick={handleCloseModal} disabled={exiting}>{exitMode === 'practice' ? t('practice.stay') : t('test.stay')}</button>
-              <button className={styles.confirmExitBtn} onClick={handleConfirmExit} disabled={exiting || finalizingExpired}>{exiting ? t('test.leaving') : exitMode === 'practice' ? t('practice.leave') : t('test.submitAndExit')}</button>
+              <button className={styles.confirmExitBtn} onClick={handleConfirmExit} disabled={exiting || finalizingExpired}>{exiting ? t('test.leaving') : exitLabel ?? (exitMode === 'practice' ? t('practice.leave') : t('test.submitAndExit'))}</button>
             </div>
           </div>
         </div>
       )}
-    </header>
+    </header>{progressSlot}</>
   );
 }

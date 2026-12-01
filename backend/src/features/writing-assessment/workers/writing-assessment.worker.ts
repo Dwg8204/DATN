@@ -1,3 +1,5 @@
+import { applyWritingScale } from '../services/writing-scale-result';
+import { PRODUCTIVE_SCALE_VERSION } from '../../test-attempts/policies/aptis-productive-scale';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { Injectable, Logger, Optional, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { AiError } from '../../../common/ai/ai-error';
@@ -95,13 +97,15 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
           part.questions.map((question) => [question.questionKey, question] as const),
         ),
       );
+      const { score, maxScore, partScores, writing: scaledWriting } = applyWritingScale(writing);
       const result: AssessmentResult = {
         ...previous,
         method: 'AI',
-        score: null,
-        maxScore: null,
-        writing,
-        parts: previous.parts.map((part) => ({
+        score,
+        maxScore,
+        scorePolicy: partScores ? PRODUCTIVE_SCALE_VERSION : 'legacy',
+        writing: scaledWriting,
+        parts: partScores ?? previous.parts.map((part) => ({
           ...part,
           score: null,
           maxScore: null,

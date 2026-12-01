@@ -53,6 +53,19 @@ const item = (
 });
 
 describe('RULE plan and reconciliation', () => {
+  it('allocates five weekly units to a single Full Test and leaves that day free for vocabulary', () => {
+    const pool: PlanCandidate[] = [...candidates, {
+      candidateId: 'full', testId: 'set', component: 'FULL_TEST',
+      purpose: 'EXAM', activityType: 'TEST', title: 'Full Test',
+    }];
+    const plan = buildRulePlan(pool, '2026-10-01', '2026-10-07', 1, 40);
+    const tests = plan.filter(i => i.activityType === 'TEST');
+    const full = tests.filter(i => i.component === 'FULL_TEST');
+    expect(full).toHaveLength(1);
+    expect(tests).toHaveLength(3);
+    expect(plan.filter(i => i.scheduledOn === full[0].scheduledOn && i !== full[0])
+      .every(i => i.activityType === 'VOCAB_REVIEW')).toBe(true);
+  });
   it('rotates all five skills, respects pace and at most three activities/day', () => {
     const plan = buildRulePlan(candidates, '2026-10-01', '2026-10-07', 2, 40);
     expect(

@@ -83,7 +83,7 @@ function App(){const ui=useUiTranslation(),[choice,setChoice]=useState(0),[selec
     await page.getByLabel('Written answer').fill('Close the door.');
     for (const language of ['vi','en','vi']) {
       await page.evaluate(lang=>window.changeExamLanguage(lang),language);
-      await page.getByTestId('ui-label').getByText(language==='vi'?'Tiếp':'Next',{exact:true}).waitFor();
+      await page.getByTestId('ui-label').getByText(language==='vi'?'Tiếp theo':'Next',{exact:true}).waitFor();
       assert.deepEqual(await page.getByTestId('radio').locator('label').allTextContents(),['Close','Next','Reading']);
       assert.equal(await page.getByTestId('radio').getByRole('radio',{name:'Next',exact:true}).isChecked(),true);
       assert.equal(await page.getByTestId('admin').getByRole('radio').nth(1).isChecked(),true);

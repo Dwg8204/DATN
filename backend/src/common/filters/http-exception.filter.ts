@@ -46,6 +46,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         code: normalized.code,
         message: normalized.message,
         ...(normalized.fieldErrors?.length ? { fieldErrors: normalized.fieldErrors } : {}),
+        ...(exception instanceof ApplicationError && exception.publicDetails !== undefined ? { details: exception.publicDetails } : {}),
         ...(normalized.currentRevision !== undefined ? { currentRevision: normalized.currentRevision } : {}),
       },
       requestId,

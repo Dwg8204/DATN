@@ -1,3 +1,4 @@
+import { loadTestPreview } from '../tests/loadTestPreview';
 import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useEffect, useState } from 'react';
@@ -16,14 +17,15 @@ export default function ReadingTestPreviewPage() {
   const { testId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const snapshotId = new URLSearchParams(location.search).get('snapshot');
   const [test, setTest] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    readingTestsApi.getOne(testId).then(value => { if (active) setTest(value); })
+    loadTestPreview(testId, snapshotId, readingTestsApi.getOne).then(value => { if (active) setTest(value); })
       .catch(() => { if (active) setError(ui("Unable to load this Reading test.")); });
     return () => { active = false; };
-  }, [testId]);
+  }, [testId, snapshotId]);
   const parts = READING_PARTS.filter(part => test?.mode === 'full' || test?.mode === `part${part.number}`);
   const [urlState, setUrlState] = useUrlQueryState(PREVIEW_QUERY_SCHEMA);
   const activePart = parts.some(part => part.number === urlState.activePart) ? urlState.activePart : parts[0]?.number || 1;

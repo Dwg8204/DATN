@@ -1,6 +1,7 @@
 import type { WritingAssessment, FeedbackLocale } from '../../writing-assessment/contracts/writing-assessment-output';
 
 export type SkillComponent = 'GRAMMAR_VOCAB' | 'READING' | 'LISTENING' | 'WRITING' | 'SPEAKING';
+export type TestComponent = SkillComponent | 'FULL_TEST';
 export type AttemptPurpose = 'EXAM' | 'PRACTICE';
 export type AnswerKind = 'CHOICE' | 'MATCH' | 'TEXT' | 'AUDIO';
 export type Answer =
@@ -30,6 +31,7 @@ export type AssessmentPaper = {
 };
 
 export type AttemptRow = {
+  full_test_attempt_id?: string | null;
   id: string;
   student_id: string;
   snapshot_id: string;
@@ -58,7 +60,7 @@ export type LockedAttemptRow = Omit<AttemptRow, 'test_id' | 'version'> & {
   version?: number;
   test_title?: string;
 };
-export type AttemptMetadata = Pick<AttemptRow, 'id' | 'snapshot_id' | 'component' | 'purpose'>;
+export type AttemptMetadata = Pick<AttemptRow, 'id' | 'snapshot_id' | 'component' | 'purpose' | 'full_test_attempt_id'>;
 
 export type ProgressRow = {
   attempt_id: string;
@@ -84,6 +86,7 @@ export type ItemOutcome = {
     details?: import('../assessments/speaking-ai-policy').SpeakingFeedbackDetail };
 };
 export type AssessmentResult = {
+  scorePolicy?: string;
   schemaVersion: 1;
   method: 'OBJECTIVE' | 'PENDING_AI' | 'UNASSESSED' | 'SIMULATED' | 'AI';
   score: number | null;
@@ -97,6 +100,9 @@ export type AssessmentResult = {
   speaking?: {
     provider: 'RANDOM' | 'LLM'; version: string; assessedAt: string;
     criteria: { grammarVocabulary: number; pronunciation: number; fluency: number; taskFulfillment: number };
+    taskRatings?: import('../policies/aptis-productive-scale').TaskRating[];
+    qualityFlags?: string[];
+    aiCefrOpinion?: string | null;
     averagePercentage: number;
     estimatedCefr?: string | null;
     cefrReason?: string;

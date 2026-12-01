@@ -1,3 +1,7 @@
+import { presentHistoryRows } from './history-rows';
+import { attemptMetadata } from '../../full-tests/attempt-metadata';
+import { createSkillAttempt } from '../repositories/create-skill-attempt';
+import { advanceSession, lockSession, requireOpen } from '../../full-tests/repositories/full-test-sessions.repository';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { presentSpeakingResult } from '../assessments/speaking-result-policy';
 import { SpeakingAiConfig } from './speaking-ai-config.service';
@@ -39,7 +43,7 @@ export class PracticeAttemptsService {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))', [actor.id, dto.testId]);
       const existing = await this.repository.find(dto.attemptId, actor.id, manager);
       if (existing) {
-        if (existing.test_id !== dto.testId || existing.purpose !== 'PRACTICE') this.conflict('This attempt ID is already in use.');
+        if (existing.full_test_attempt_id || existing.test_id !== dto.testId || existing.purpose !== 'PRACTICE') this.conflict('This attempt ID is already in use.');
         return existing;
       }
       if (await this.repository.idExists(dto.attemptId, manager)) this.conflict('This attempt ID is already in use.');
@@ -48,13 +52,13 @@ export class PracticeAttemptsService {
       await manager.query(
         `DELETE FROM test_attempts a USING test_snapshots s
          WHERE a.snapshot_id=s.id AND a.student_id=$1 AND s.test_id=$2
-           AND a.purpose='PRACTICE' AND a.status='IN_PROGRESS'`,
+           AND a.full_test_attempt_id IS NULL AND a.component<>'FULL_TEST' AND a.purpose='PRACTICE' AND a.status='IN_PROGRESS'`,
         [actor.id, dto.testId],
       );
       // Bound abandoned data from hard-closes where the browser could not call
       // the explicit abandon endpoint.
       await manager.query(
-        `DELETE FROM test_attempts WHERE student_id=$1 AND purpose='PRACTICE' AND status='IN_PROGRESS'
+        `DELETE FROM test_attempts WHERE component<>'FULL_TEST' AND full_test_attempt_id IS NULL AND student_id=$1 AND purpose='PRACTICE' AND status='IN_PROGRESS'
          AND started_at < clock_timestamp() - interval '24 hours'`, [actor.id],
       );
       const test = await this.repository.published(dto.testId, manager);
@@ -68,11 +72,8 @@ export class PracticeAttemptsService {
       }
       const scope = paper.mode === 'full' ? 'FULL_SKILL' : 'PART';
       const partNumber = scope === 'PART' ? Number(paper.mode.slice(4)) : null;
-      await manager.query(
-        `INSERT INTO test_attempts(id,student_id,snapshot_id,component,purpose,scope,part_number,expires_at,feedback_locale)
-         VALUES($1,$2,$3,$4,'PRACTICE',$5,$6,NULL,$7)`,
-        [dto.attemptId, actor.id, test.snapshot_id, test.component, scope, partNumber, dto.feedbackLocale ?? 'vi'],
-      );
+      await createSkillAttempt(manager,{id:dto.attemptId, studentId:actor.id, snapshotId:test.snapshot_id, component:test.component,
+        purpose:'PRACTICE',scope,partNumber,feedbackLocale:dto.feedbackLocale ?? 'vi'});
       const created = await this.repository.find(dto.attemptId, actor.id, manager);
       if (!created) throw new Error('New practice attempt was not found.');
       return created;
@@ -110,6 +111,7 @@ export class PracticeAttemptsService {
     const revealedKeys = [...new Set(dto.revealedKeys)].filter(key => knownKeys.has(key));
 
     const response = await this.repository.dataSource.transaction(async manager => {
+      const parent = metadata.full_test_attempt_id ? await lockSession(manager,metadata.full_test_attempt_id,actor.id) : null;
       const attempt = await this.repository.lockAttempt(attemptId, actor.id, manager);
       if (!attempt) this.notFound();
       if (attempt.purpose !== 'PRACTICE') this.conflict('This attempt belongs to the exam flow.');
@@ -118,6 +120,7 @@ export class PracticeAttemptsService {
         return this.summary(attempt, progress?.answers, paper, manager);
       }
       if (attempt.status !== 'IN_PROGRESS') this.conflict('This practice attempt is no longer active.');
+      if(parent) requireOpen(parent,attempt.component,await this.repository.serverTime(manager));
       const graded = this.grader.grade(paper.items, answers, metadata.component);
       const result: AssessmentResult = {
         ...graded,
@@ -137,6 +140,7 @@ export class PracticeAttemptsService {
       }
       let completed = await this.repository.complete(manager, attemptId, result, undefined, cefr);
       if (this.writing && attempt.component === 'WRITING') completed = await this.writing.enqueue(manager, completed);
+      if(parent) await advanceSession(manager,parent,completed.component,new Date(completed.submitted_at!));
       return this.summary(completed, answers, paper, manager);
     });
     await this.personalization?.afterLearning(actor.id);
@@ -148,10 +152,11 @@ export class PracticeAttemptsService {
       const attempt = await this.repository.lockAttempt(attemptId, actor.id, manager);
       if (!attempt) this.notFound();
       if (attempt.purpose !== 'PRACTICE') this.conflict('This attempt belongs to the exam flow.');
+      if (attempt.full_test_attempt_id) this.conflict('This attempt belongs to a Full Test session.');
       if (attempt.status === 'SUBMITTED') return this.summary(attempt, undefined, undefined, manager);
       if (attempt.status === 'IN_PROGRESS') {
         await manager.query(
-          `DELETE FROM test_attempts WHERE id=$1 AND purpose='PRACTICE' AND status='IN_PROGRESS'`, [attemptId],
+          `DELETE FROM test_attempts WHERE id=$1 AND full_test_attempt_id IS NULL AND component<>'FULL_TEST' AND purpose='PRACTICE' AND status='IN_PROGRESS'`, [attemptId],
         );
       }
       return { attemptId, status: 'ABANDONED' };
@@ -165,7 +170,7 @@ export class PracticeAttemptsService {
     }
     const progress = await this.repository.progress(attemptId);
     const paper = attempt.component === 'READING' ? await this.paper(attempt) : undefined;
-    return this.summary(attempt, progress?.answers, paper);
+    return {...await this.summary(attempt, progress?.answers, paper), fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null};
   }
 
   async details(attemptId: string, partNumber: number, actor: AuthUser) {
@@ -198,12 +203,11 @@ export class PracticeAttemptsService {
   }
 
   async history(query: AttemptHistoryQueryDto, actor: AuthUser) {
-    if (query.component && !COMPONENTS.includes(query.component as SkillComponent)) {
+    if (query.component && query.component !== 'FULL_TEST' && !COMPONENTS.includes(query.component as SkillComponent)) {
       throw new ApplicationError('ATTEMPT_INVALID_COMPONENT', 'Choose a valid skill.', 400);
     }
-    const found = await this.repository.history(actor.id, query.component as SkillComponent | undefined,
-      query.page, query.pageSize, query.mode, query.search, query.sort, 'PRACTICE');
-    return paginate(found.rows, found.total, query);
+    const found = await this.repository.history({...query, studentId:actor.id, purpose:'PRACTICE'});
+    return { ...paginate(presentHistoryRows(found.rows), found.total, query), skillTotal: found.skillTotal };
   }
 
   async states(rawTestIds: string, actor: AuthUser) {
@@ -214,7 +218,7 @@ export class PracticeAttemptsService {
   private async present(attempt: AttemptRow) {
     const paper = await this.paper(attempt);
     return {
-      attemptId: attempt.id, testId: attempt.test_id, snapshotVersion: attempt.version,
+      attemptId: attempt.id, fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: 'PRACTICE', scope: attempt.scope, partNumber: attempt.part_number,
       status: attempt.status, gradingStatus: attempt.grading_status, startedAt: attempt.started_at,
       expiresAt: null, canAnswer: attempt.status === 'IN_PROGRESS', answers: {}, progress: {},
@@ -266,6 +270,12 @@ export class PracticeAttemptsService {
     const attempt = await this.repository.find(id, actor.id);
     if (!attempt) this.notFound();
     if (attempt.purpose !== 'PRACTICE') this.conflict('This attempt belongs to the exam flow.');
+    if (attempt.full_test_attempt_id && attempt.status === 'IN_PROGRESS') {
+      await this.repository.dataSource.transaction(async manager => {
+        const session = await lockSession(manager,attempt.full_test_attempt_id!,actor.id);
+        requireOpen(session,attempt.component,await this.repository.serverTime(manager));
+      });
+    }
     return attempt;
   }
 

@@ -6,7 +6,7 @@ import {
   DashboardMetric, DashboardPeriod, DashboardRange, DashboardSeriesPoint, DashboardTrendPoint,
 } from '../types/admin-dashboard.type';
 
-const COMPONENTS: DashboardComponent[] = ['READING', 'LISTENING', 'WRITING', 'GRAMMAR_VOCAB', 'SPEAKING'];
+const COMPONENTS: DashboardComponent[] = ['READING', 'LISTENING', 'WRITING', 'GRAMMAR_VOCAB', 'SPEAKING','FULL_TEST'];
 const CACHE_TTL_MS = 30_000;
 
 type CacheEntry = { expiresAt: number; value: AdminDashboardResponse };
@@ -36,12 +36,13 @@ export class AdminDashboardService {
 
   private async load(period: DashboardPeriod): Promise<AdminDashboardResponse> {
     const range = dashboardRange(period);
-    const [totals, activeTrend, usersTrend, testsCreated, testActivity] = await Promise.all([
+    const [totals, activeTrend, usersTrend, testsCreated, testActivity, scaleReviews, fullTests] = await Promise.all([
       this.repository.totals(range),
       this.repository.activeLearnerTrend(range),
       this.repository.newUserTrend(range),
       this.repository.testsCreated(range),
       this.repository.testActivity(range),
+      this.repository.scaleReviews(range),this.repository.fullTests(range),
     ]);
     return {
       period: {
@@ -62,6 +63,7 @@ export class AdminDashboardService {
         testsCreated: this.componentSeries(testsCreated, range),
         testActivity: this.componentSeries(testActivity, range),
       },
+      fullTests,scaleReviews,
       generatedAt: new Date().toISOString(),
     };
   }
@@ -102,7 +104,7 @@ export class AdminDashboardService {
         READING: 0,
         LISTENING: 0,
         WRITING: 0,
-        SPEAKING: 0,
+        SPEAKING: 0,FULL_TEST:0,
       };
       COMPONENTS.forEach(component => {
         point[component] = values.get(`${bucket.key}:${component}`) ?? 0;

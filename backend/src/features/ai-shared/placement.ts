@@ -11,7 +11,7 @@ export const missingPlacement = (profile: AbilityProfile) =>
     (skill) =>
       !profile.bySkill.some((s) => s.skill === skill && (s.assessmentComplete ?? s.status !== 'NONE')),
   );
-export const REGULAR_TEST_SQL = `NOT t.is_placement AND NOT EXISTS(SELECT 1 FROM tests placement WHERE placement.placement_family_id=t.placement_family_id AND placement.is_placement)`;
+export const REGULAR_TEST_SQL = `t.component<>'FULL_TEST' AND NOT t.is_placement AND NOT EXISTS(SELECT 1 FROM tests placement WHERE placement.placement_family_id=t.placement_family_id AND placement.is_placement)`;
 export async function placementTests(manager: EntityManager) {
   return manager.query<
     Array<{

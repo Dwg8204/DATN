@@ -8,12 +8,16 @@ const raw = () => ({ responses: [{ key: 'p1:q1', status: 'ASSESSED',
   criteria: { grammarVocabulary: 80, pronunciation: 70, fluency: 90, taskFulfillment: 60 },
   feedback: 'Nói rõ hơn; ví dụ: I enjoy reading.', qualityFlags: [] }], estimatedCefr: 'B2', cefrReason: 'Chỉ ghi một câu; phạm vi bằng chứng hạn chế.' });
 describe('Speaking AI policy', () => {
-  it('validates exact Part coverage and saves Part feedback without changing scores', () => {
+  it('validates exact Part coverage and scores task ratings and retains Part feedback', () => {
     const feedback = [1, 2, 3, 4].map(partNumber => ({ partNumber, overview: 'Nhận xét tổng hợp.', strengths: [], weaknesses: [], suggestions: ['Trả lời đầy đủ.'] }));
-    const input = { ...raw(), partFeedback: feedback };
+    const input = { ...raw(), partFeedback: feedback, taskRatings: [
+      { partNumber: 1, taskRating: 4, ratingDescriptorLevel: 'A2.2', hasLanguage: true },
+      ...[2, 3, 4].map(partNumber => ({ partNumber, taskRating: 0,
+        ratingDescriptorLevel: partNumber === 4 ? 'BELOW_B1' : 'BELOW_A2', hasLanguage: false })),
+    ] };
     const checked = validateSpeakingAssessment(input, ['p1:q1'], false, [1, 2, 3, 4]);
     const result = finalizeSpeaking(paper, {}, checked, 'test', assessSpeaking(paper.items, {}));
-    expect(result.score).toBe(9.38);
+    expect(result.score).toBe(24);
     expect(result.speaking?.partFeedback?.[0]).toEqual(feedback[0]);
     expect(result.speaking?.partFeedback?.[1].strengths).toEqual([]);
     expect(result.speaking?.partFeedback?.[1].overview).toContain('chưa gửi bản ghi âm');

@@ -142,6 +142,7 @@ export default function NotificationsPage() {
           <h2 id="notification-detail-title">{t(selected.type === 'Email' ? 'notifications.email' : 'notifications.learning')}</h2>
           <p className={styles.fullMessage}>{notificationContent(selected, t)}</p>
           <dl><div><dt>{t('notifications.dateTime')}</dt><dd>{formatNotificationDate(selected.date, i18n.language === 'vi' ? 'vi-VN' : 'en-GB')}</dd></div><div><dt>{t('notifications.type')}</dt><dd>{t(`notifications.types.${selected.type}`, { defaultValue: selected.type })}</dd></div><div><dt>{t('notifications.sentTo')}</dt><dd>{t(`notifications.targets.${selected.target}`, { defaultValue: selected.target })}</dd></div></dl>
+          {selected.fullTestResultPath && <a href={selected.fullTestResultPath}>{t("fullTest.sessionResult")}</a>}
           {selected.fileName && <div className={styles.attachment}>
             <Paperclip />
             <div><strong>{selected.fileName}</strong>{selected.fileSize > 0 && <small>{selected.fileSize < 1048576 ? ui("{{value0}} KB", {value0:((selected.fileSize / 1024).toFixed(1))}) : ui("{{value0}} MB", {value0:((selected.fileSize / 1048576).toFixed(1))})}</small>}</div>

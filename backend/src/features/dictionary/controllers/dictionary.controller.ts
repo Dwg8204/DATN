@@ -1,3 +1,4 @@
+import { ExamAssistanceGuard } from '../../full-tests/guards/exam-assistance.guard';
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -11,7 +12,7 @@ import { SuggestWordsQueryDto } from '../dto/suggest-words-query.dto';
 @ApiTags('Dictionary')
 @ApiCookieAuth('aptimate_access_token')
 @Controller('dictionary')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, ExamAssistanceGuard)
 @Roles('STUDENT')
 export class DictionaryController {
   constructor(private readonly dictionary: DictionaryService) {}

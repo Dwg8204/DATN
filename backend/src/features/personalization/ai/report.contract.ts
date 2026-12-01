@@ -23,7 +23,7 @@ import { SnapshotService } from "../services/snapshot.service";
 import { addDays } from "../policies/calendar";
 import { CreatePlanItemInput } from "../types/personalization.type";
 
-export const REPORT_PROMPT_VERSION = "personal-weekly-v7";
+export const REPORT_PROMPT_VERSION = "personal-weekly-v8";
 export type ReportKind = "PLAN_START" | "WEEKLY" | "MIDTERM";
 export interface AiPlanItem {
   dayIndex: number;
@@ -188,7 +188,7 @@ report có headline (tối đa 160 ký tự), narrative (tối đa 120 từ), wi
 baseline và bandChange là band đầu kỳ → hiện tại; phân biệt rõ hai mốc khi so sánh, không coi band đầu kỳ là band hiện tại.
 Chỉ MIDTERM thêm report.progressSoFar (tối đa 120 từ), tổng kết tiến độ từ đầu mục tiêu theo cumulative và goal.
 Mọi con số trong văn bản phải có trong snapshot; riêng reason được dùng đúng matchCount của ứng viên được chọn. Gợi ý dựa vào Part/tiêu chí yếu; thiếu dữ liệu thì nói rõ.
-plan.items gồm dayIndex (1..plan.days), candidateId, targetCount, reason (tối đa 20 từ). Mỗi ngày tối đa 3 việc.
+plan.items gồm dayIndex (1..plan.days), candidateId, targetCount, reason (tối đa 20 từ). Mỗi ngày tối đa 3 việc. FULL_TEST chiếm 5 đơn vị nhịp, tối đa một lần mỗi tuần, ngày đó chỉ ghép thêm VOCAB_REVIEW.
 Ưu tiên tier thấp trong mỗi kỹ năng, sau ưu tiên PLACEMENT. Chỉ nói tương tự/giống lỗi/cùng dạng/similar khi matchCount > 0; phải nêu đúng matchCount bằng chữ số, ví dụ “Tương tự 3 câu sai gần đây”. matchCount là số câu sai khác nhau được đối chiếu, không phải số câu trong đề. matchedTopics chỉ là nhãn có căn cứ.
 Chỉ chọn candidateId được cung cấp; không lặp cùng ứng viên trong ngày. TEST là một đề cụ thể, targetCount bắt buộc bằng 1. Không lặp đề trong tuần khi còn đề chưa dùng; chỉ lặp sau khi đã dùng hết ứng viên TEST, không lặp đề trong cùng ngày.
 Số việc TEST phải >= plan.minimumTestItems đã được code tính. Đây là số item TEST trong plan.items, không phải số nextSteps. Nếu chỉ có một đề và days=2, minimumTestItems=2 thì xếp lại cùng đề vào cả ngày 1 và ngày 2. Công thức tham chiếu: min(min(requiredPace, 3, số đề TEST khác nhau) * days, remainingTests). Ưu tiên TEST theo nhịp, slot còn lại ôn câu sai/chủ đề, sau đó ôn thẻ.
@@ -393,7 +393,7 @@ export function validateWeeklyContent(
       fail("TARGET_COUNT");
     if (candidate.activityType === "TEST") {
       if (item.targetCount !== 1) fail("TEST_COUNT");
-      testCount++;
+      testCount+=candidate.component==='FULL_TEST'?5:1;
       skills.add(candidate.component);
       if (candidate.purpose !== "PLACEMENT" && usedTests.size === testIds.size)
         usedTests.clear();
@@ -418,6 +418,9 @@ export function validateWeeklyContent(
     );
     text(item.reason, 200, 20, candidate.matchCount ?? 0);
   }
+  const fullItems=value.plan.items.filter((i:AiPlanItem)=>job.candidates.some(c=>c.candidateId===i.candidateId && c.activityType==='TEST' && c.component==='FULL_TEST'));
+  if(fullItems.length && (fullItems.length>1 || testCount>job.plan.remainingTests || testCount>job.plan.requiredPace*job.plan.days ||
+    value.plan.items.some((i:AiPlanItem)=>i!==fullItems[0] && i.dayIndex===fullItems[0].dayIndex && job.candidates.find(c=>c.candidateId===i.candidateId)?.activityType!=='VOCAB_REVIEW'))) fail('FULL_TEST_PACE');
   const planItems = value.plan.items;
   const placements = job.candidates.filter(
     (c) => c.activityType === "TEST" && c.purpose === "PLACEMENT",
@@ -435,7 +438,7 @@ export function validateWeeklyContent(
   });
   const availableSkills = new Set(
     job.candidates.flatMap((c) =>
-      c.activityType === "TEST" ? [c.component] : [],
+      c.activityType === "TEST" && c.component !== "FULL_TEST" ? [c.component] : [],
     ),
   );
   if (availableSkills.size && testCount < minimumTestItems(job))
@@ -448,7 +451,7 @@ export function validateWeeklyContent(
   )
     fail("BAND_PRACTICE");
   if (
-    testCount >= availableSkills.size &&
+    testCount - 5 * fullItems.length >= availableSkills.size &&
     availableSkills.size &&
     [...availableSkills].some((skill) => !skills.has(skill))
   )

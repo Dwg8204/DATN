@@ -1,3 +1,5 @@
+import { FullTestEligibilityPolicy,standaloneEligibilityPolicy } from '../../full-tests/policies/full-test-eligibility.policy';
+import { resolveSelection } from '../../full-tests/repositories/session-selection';
 import { Injectable, Optional } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import { SkillComponent } from "../../test-attempts/types/attempt.type";
@@ -17,7 +19,7 @@ type Snapshot = Awaited<ReturnType<SnapshotService["build"]>>;
 @Injectable()
 export class PlanCandidatesService {
   constructor(
-    @Optional() private readonly retrieval?: RetrievalCandidatesService,
+    @Optional() private readonly retrieval?: RetrievalCandidatesService, private readonly eligibility:FullTestEligibilityPolicy = standaloneEligibilityPolicy(),
   ) {}
   async build(
     manager: EntityManager,
@@ -234,6 +236,19 @@ export class PlanCandidatesService {
             : [];
         }),
       );
+    }
+    const goal=snapshot.goal;
+    if (goal && goal.durationDays>=14 && [Math.ceil(goal.durationDays/14),Math.ceil(goal.durationDays/7)].includes(weekIndex)
+      && goal.targetTests-goal.completed>=5) {
+      const sets=await manager.query(`SELECT t.id,t.title,pin.snapshot->'components' AS parts FROM tests t JOIN test_snapshots pin ON pin.id=t.published_snapshot_id
+        WHERE t.component='FULL_TEST' AND t.purpose='EXAM' AND t.status='PUBLISHED'
+        AND jsonb_array_length(pin.snapshot->'components')=5
+        ORDER BY (SELECT max(a.started_at) FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE a.student_id=$1 AND s.test_id=t.id) NULLS FIRST,t.id`,[userId]);
+      for (const set of sets) {
+        if ((await resolveSelection(manager, set.parts, 'EXAM',this.eligibility)).unavailable.length) continue;
+        candidates.push({candidateId:'',activityType:'TEST',component:'FULL_TEST',testId:set.id,title:set.title,purpose:'EXAM'});
+        break;
+      }
     }
     return candidates.map((candidate, i) => ({
       ...candidate,

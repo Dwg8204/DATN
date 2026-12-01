@@ -18,8 +18,8 @@ export const testAttemptsApi = {
     { ...silent, signal }).then(response => response.data),
   partResult: (attemptId, partNumber, signal) => api.get(API_ENDPOINTS.testAttempts.partResult(attemptId, partNumber),
     { ...silent, signal }).then(response => response.data),
-  history: ({ page = 1, pageSize = 10, component, mode, search, sort, signal } = {}) => api.get(API_ENDPOINTS.testAttempts.history, {
-    ...silent, signal, params: { page, pageSize, ...(component ? { component } : {}),
+  history: ({ page = 1, pageSize = 10, component, mode, search, sort, includeChildren, source, state, signal } = {}) => api.get(API_ENDPOINTS.testAttempts.history, {
+    ...silent, signal, params: { page, pageSize, includeChildren, source, state, ...(component ? { component } : {}),
       ...(mode && mode !== 'all' ? { mode } : {}), ...(search?.trim() ? { search: search.trim() } : {}), ...(sort ? { sort } : {}) },
   }).then(response => response.data),
   dashboard: ({ skill = 'all', part = 'all', range = 'all', signal } = {}) =>

@@ -27,7 +27,7 @@ import { AssessmentResult } from '../../src/features/test-attempts/types/attempt
 import { AiError } from '../../src/common/ai/ai-error';
 import { AddWritingPartCheckpoints1760000020000 } from '../../src/database/migrations/1760000020000-AddWritingPartCheckpoints';
 import { AddWritingRetryDiagnostics1760000021000 } from '../../src/database/migrations/1760000021000-AddWritingRetryDiagnostics';
-import { evidenceFixture } from '../../src/features/writing-assessment/testing/writing-evidence.fixture';
+import { evidenceFixture, sampleTaskRating } from '../../src/features/writing-assessment/testing/writing-evidence.fixture';
 
 async function main() {
   const url = process.env.TEST_DATABASE_URL;
@@ -53,7 +53,7 @@ async function main() {
     await db.query(
       `CREATE TABLE test_snapshots(id uuid PRIMARY KEY,test_id uuid NOT NULL,version integer DEFAULT 1,schema_version integer DEFAULT 1,snapshot jsonb NOT NULL)`,
     );
-    await db.query(`CREATE TABLE test_attempts(id uuid PRIMARY KEY,student_id uuid NOT NULL,snapshot_id uuid NOT NULL REFERENCES test_snapshots(id),
+    await db.query(`CREATE TABLE test_attempts(id uuid PRIMARY KEY,full_test_attempt_id uuid,student_id uuid NOT NULL,snapshot_id uuid NOT NULL REFERENCES test_snapshots(id),
       component varchar NOT NULL,purpose varchar NOT NULL,scope varchar NOT NULL,part_number integer,status varchar DEFAULT 'IN_PROGRESS',
       grading_status grading_status DEFAULT 'NOT_STARTED',assessment_revision integer DEFAULT 0,result jsonb,score numeric,max_score numeric,
       estimated_cefr varchar,result_source result_source,started_at timestamptz DEFAULT now()-interval '1 hour',expires_at timestamptz,
@@ -90,13 +90,14 @@ async function main() {
     let failure = false;
     let badPartFour = false;
     const provider = {
-      generateStructured: async (request: { input: unknown }) => {
+      generateStructured: async (request: { input: unknown; outputSchema: { properties?: Record<string, unknown> } }) => {
         calls++;
         if (failure) throw new AiError('GEMINI_HTTP_429', true, 60000);
         const input = request.input as ReturnType<typeof writingFixture>['input'] & { evidenceCatalog?: any[]; validatedPartFeedback?: unknown };
         const fixture = writingFixture(input.scope === 'PART' ? input.parts[0].partNumber : undefined);
         const value = input.validatedPartFeedback ? { cefr: fixture.result.cefr, summary: fixture.result.summary } : fixture.result;
         const raw = input.evidenceCatalog ? evidenceFixture(value, input.evidenceCatalog) : value;
+        if (request.outputSchema.properties?.rating) raw.rating = sampleTaskRating(input.parts[0].partNumber, input.evidenceCatalog!);
         if (badPartFour && input.scope === 'PART' && input.parts[0].partNumber === 4)
           raw.details.parts[0].questions[1].criteria.VOCABULARY.evidenceIds = ['invalid-id'];
         return raw;
@@ -149,8 +150,9 @@ async function main() {
     await run();
     const summary = await exams.result(full.id, actor);
     assert.equal(summary.gradingStatus, 'COMPLETED');
-    assert.equal(summary.estimatedCefr, 'B1');
-    assert.equal(summary.score, null);
+    assert.equal(summary.estimatedCefr, 'B2');
+    assert.equal(summary.score, 42);
+    assert.equal(summary.maxScore, 50);
     assert.equal(
       (summary.result?.writing as object | undefined) && 'details' in summary.result!.writing!,
       false,
@@ -176,6 +178,7 @@ async function main() {
     const [inherited] = await db.query('SELECT * FROM writing_grading_jobs WHERE attempt_id=$1 ORDER BY assessment_revision DESC LIMIT 1', [resumable.id]);
     assert.deepEqual(Object.keys(inherited.stage_results.parts).sort(), ['1', '2', '3']);
     assert.equal(inherited.last_validation_failure.questionKey, 'p4:q2');
+    assert.deepEqual(inherited.stage_results.ratings.map((row: { taskRating: number }) => row.taskRating), [3, 5, 4]);
     badPartFour = false;
     const beforeResume = calls;
     await run();
@@ -299,7 +302,7 @@ async function main() {
     const fullPractice = await create('PRACTICE');
     await practices.complete(fullPractice.id, { answers: fullPractice.answers, revealedKeys: [] }, actor);
     await run();
-    assert.equal((await practices.result(fullPractice.id, actor)).estimatedCefr, 'B1');
+    assert.equal((await practices.result(fullPractice.id, actor)).estimatedCefr, 'B2');
 
     for (const firstAge of ['2 minutes', '25 hours']) {
       const limited = await create('EXAM');

@@ -162,7 +162,7 @@ export class DictionaryService {
         (meaning.definitions ?? []).map(definition => definition?.example)))
         .filter((example): example is string => typeof example === 'string' && Boolean(example.trim()))
         .map(example => example.trim()))].slice(0, 3);
-      return { entries, phonetic: phonetic ? `/${phonetic.trim().replace(/^[/\[]+|[/\]]+$/g, '')}/` : '', examples };
+      return { entries, phonetic: phonetic ? `/${phonetic.trim().replace(/^[/[]+|[/\]]+$/g, '')}/` : '', examples };
     } catch { return empty; }
   }
 

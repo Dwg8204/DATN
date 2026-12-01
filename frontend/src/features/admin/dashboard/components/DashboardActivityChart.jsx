@@ -4,9 +4,9 @@ import DashboardSkillFilter from './DashboardSkillFilter';
 import { DASHBOARD_SKILLS, formatCount, SKILL_COLORS } from '../utils/dashboardFormatters';
 import styles from '../AdminDashboardPage.module.css';
 
-export default function DashboardActivityChart({ title, data, skill, onSkillChange }) {
+export default function DashboardActivityChart({ title, data, skill, onSkillChange, includeSets = false }) {
   const ui = useUiTranslation();
-  const visibleSkills = DASHBOARD_SKILLS.filter(item => item.value !== 'ALL' && (skill === 'ALL' || skill === item.value));
+  const visibleSkills = DASHBOARD_SKILLS.filter(item => item.value !== 'ALL' && (skill === 'ALL' ? includeSets || item.value !== 'FULL_TEST' : skill === item.value));
   const hasData = data.some(point => visibleSkills.some(item => Number(point[item.value]) > 0));
   return (
     <article className={styles.chartPanel}>

@@ -1,3 +1,5 @@
+import {fullTestSummary} from '../../full-tests/repositories/full-test-sessions.repository';
+import { childResultVisible } from '../../full-tests/result-visibility';
 import { ErrorPatternsService } from './error-patterns.service';
 import { AbilityProfile } from "../../ai-shared/ability-profile";
 import { readAbilityProfile } from "../../ai-shared/ability-profile.repository";
@@ -69,7 +71,7 @@ export class SnapshotService {
       ? addDays(goal.start_date, goal.duration_days)
       : addDays(localDay(end, timezone), 1);
     const params = [actor.id, from, until, timezone, end];
-    const where = `student_id=$1 AND status='SUBMITTED' AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4)
+    const where = `${childResultVisible()} AND component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4)
       AND submitted_at < ($3::date::timestamp AT TIME ZONE $4) AND submitted_at <= $5`;
     const scoreFields =
       "id,student_id,component,purpose,scope,part_number,status,submitted_at,score,max_score,estimated_cefr,result";
@@ -151,7 +153,8 @@ export class SnapshotService {
     );
     const patterns = this.errorPatterns?.enabled && ['WEEKLY','MIDTERM','FINAL'].includes(window.kind)
       ? { errorPatterns: await this.errorPatterns.forPeriod(manager, actor.id, bounds.start, end) } : {};
-    const enriched = { ...snapshot, ...patterns };
+    const fullTests=await fullTestSummary(manager,actor.id,{start:bounds.start,end});
+    const enriched = { ...snapshot, ...patterns, fullTests };
     return { ...enriched, inputHash: snapshotHash(enriched) };
   }
 }

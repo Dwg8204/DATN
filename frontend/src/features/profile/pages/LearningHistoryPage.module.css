@@ -84,3 +84,5 @@
   .date { font-size: 12px; } .pagination { padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .filterBtn { transition: none; } }
+
+.childChips{display:inline-flex;gap:4px;flex-wrap:wrap}.childChips>span{display:inline-flex;align-items:center;padding:3px;border-radius:6px;background:var(--bg-hover)}.childRows summary{cursor:pointer}.childRows>div{margin-inline-start:12px;padding:5px;border-bottom:1px solid var(--border)}

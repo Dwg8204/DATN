@@ -1,3 +1,4 @@
+import { useAttemptPresentation } from '../../../context/AttemptPresentation';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,6 +17,7 @@ const ITEMS_PER_PAGE = 1;
 const PAGE_QUERY_SCHEMA = { currentPage: { ...queryParam.positiveInt(1), param: 'page' } };
 
 export default function Part1ListeningPage() {
+  const { afterSubmitPath, submitLabel, submitMessage } = useAttemptPresentation();
   const ui = useUiTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -50,7 +52,7 @@ export default function Part1ListeningPage() {
     setShowSubmitModal(false);
     try {
       const result = await submit();
-      if (result) { approveNavigation(); navigate(`/listening/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
+      if (result) { approveNavigation(); navigate(afterSubmitPath ?? `/listening/result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}`); }
     } catch { /* The provider displays the error. */ }
   };
 
@@ -101,12 +103,12 @@ export default function Part1ListeningPage() {
         onPrevClick={() => setCurrentPage(page => Math.max(1, page - 1))}
         onNextClick={() => setCurrentPage(page => Math.min(totalPages, page + 1))}
         onSubmitClick={isFullTest ? () => void goToPartTwo().catch(() => undefined) : () => setShowSubmitModal(true)}
-        submitLabel={isFullTest ? ui("Next Part") : submitting ? ui("Submitting…") : ui("Submit")}
+        submitLabel={isFullTest ? ui("Next Part") : submitting ? ui("Submitting…") : (submitLabel ?? ui("Submit"))}
         submitDisabled={submitting || timeExpired || saveStatus === 'conflict' || saveStatus === 'error'}
         hasPrev={currentPage > 1}
         hasNext={currentPage < totalPages}
       />
-      <SubmitModal isOpen={showSubmitModal} onBack={() => setShowSubmitModal(false)} onNext={confirmSubmit} busy={submitting} />
+      <SubmitModal title={submitLabel} confirmLabel={submitLabel} message={submitMessage} isOpen={showSubmitModal} onBack={() => setShowSubmitModal(false)} onNext={confirmSubmit} busy={submitting} />
     </div>
   );
 }

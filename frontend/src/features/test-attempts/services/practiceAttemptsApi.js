@@ -14,8 +14,8 @@ export const practiceAttemptsApi = {
   abandon: attemptId => api.post(API_ENDPOINTS.practiceAttempts.abandon(attemptId), undefined, silent).then(response => response.data),
   result: (attemptId, signal) => api.get(API_ENDPOINTS.practiceAttempts.result(attemptId), { ...silent, signal }).then(response => response.data),
   partResult: (attemptId, partNumber, signal) => api.get(API_ENDPOINTS.practiceAttempts.partResult(attemptId, partNumber), { ...silent, signal }).then(response => response.data),
-  history: ({ page = 1, pageSize = 10, component, mode, search, sort, signal } = {}) => api.get(API_ENDPOINTS.practiceAttempts.history, {
-    ...silent, signal, params: { page, pageSize, ...(component ? { component } : {}),
+  history: ({ page = 1, pageSize = 10, component, mode, search, sort, includeChildren, source, state, signal } = {}) => api.get(API_ENDPOINTS.practiceAttempts.history, {
+    ...silent, signal, params: { page, pageSize, includeChildren, source, state, ...(component ? { component } : {}),
       ...(mode && mode !== 'all' ? { mode } : {}), ...(search?.trim() ? { search: search.trim() } : {}), ...(sort ? { sort } : {}) },
   }).then(response => response.data),
   states: (testIds, signal) => api.get(API_ENDPOINTS.practiceAttempts.states, {

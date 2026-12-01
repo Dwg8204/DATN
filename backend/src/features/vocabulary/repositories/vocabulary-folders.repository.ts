@@ -64,7 +64,7 @@ export class VocabularyFoldersRepository {
   }
 
   async archive(id: string, ownerId: string): Promise<boolean> {
-    const result = await this.dataSource.query<{ affected?: number }>(
+    await this.dataSource.query<{ affected?: number }>(
       `UPDATE vocabulary_folders
        SET archived_at = now(), updated_at = now()
        WHERE id = $1 AND owner_id = $2 AND archived_at IS NULL`,

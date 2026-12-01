@@ -55,7 +55,7 @@ export class WritingGradingJobsRepository {
       [attempt.id, attempt.assessment_revision, inputHash]);
     const priorCache = prior?.stage_results as WritingStageResults | undefined;
     const inherited = priorCache?.version === 1 && priorCache.inputHash === inputHash
-      ? { version: 1, inputHash, parts: priorCache.parts } : {};
+      ? { version: 1, inputHash, parts: priorCache.parts, ratings: priorCache.ratings } : {};
     await manager.query(
       `INSERT INTO writing_grading_jobs(attempt_id,assessment_revision,input_hash,config_snapshot,stage_results,last_validation_failure)
       VALUES($1,$2,$3,$4::jsonb,$5::jsonb,$6::jsonb)`,
@@ -148,9 +148,9 @@ export class WritingGradingJobsRepository {
     await this.db.transaction(async (manager) => {
       if (!(await this.ownedLease(manager, job))) return;
       await manager.query(
-        `UPDATE test_attempts SET grading_status='COMPLETED',result=$2::jsonb,score=NULL,max_score=NULL,
+        `UPDATE test_attempts SET grading_status='COMPLETED',result=$2::jsonb,score=$4,max_score=$5,
         estimated_cefr=$3,result_source='AUTOMATIC',completed_at=now(),updated_at=now() WHERE id=$1 AND component='WRITING'`,
-        [job.attempt_id, JSON.stringify(result), result.writing?.cefr.level ?? null],
+        [job.attempt_id, JSON.stringify(result), result.writing?.cefr.level ?? null, result.score, result.maxScore],
       );
       await manager.query(
         `UPDATE writing_grading_jobs SET status='COMPLETED',error_code=NULL,lease_token=NULL,lease_expires_at=NULL,

@@ -15,7 +15,7 @@ async function main() {
     console.log({ ...counts, apply: process.argv.includes('--apply') });
     if (!process.argv.includes('--apply')) return;
     await db.query(`INSERT INTO question_embedding_jobs(test_id)
-   SELECT id FROM tests WHERE status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL
+   SELECT id FROM tests WHERE component<>'FULL_TEST' AND status='PUBLISHED' AND archived_at IS NULL AND published_snapshot_id IS NOT NULL
    ON CONFLICT(test_id) DO NOTHING`);
     if (process.argv.includes('--refresh-completed')) {
       await db.query(`UPDATE question_embedding_jobs j SET completed_at=NULL,requested_at=now(),next_retry_at=now(),retry_count=0,error_code=NULL

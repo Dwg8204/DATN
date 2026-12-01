@@ -69,7 +69,7 @@ describe('Speaking CEFR result boundaries', () => {
         items: [], paper: {}, partNumber: 1,
       };
       jest.spyOn(service, 'details').mockResolvedValue(detail);
-      const query = jest.fn(async () => [attempt]);
+      const query = jest.fn(async (sql: string) => sql.includes('count(*)::int completed') ? [{completed:0,latest:null}] : [attempt]);
       const chatbot = new ChatbotContext(
         { query } as unknown as DataSource,
         exams,

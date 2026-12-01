@@ -38,10 +38,10 @@ export class CommentsService {
     if (!this.ai.enabled) return false;
     const [state] = await this.db.query<{ needed: boolean }[]>(
       `SELECT EXISTS(
-      SELECT 1 FROM test_attempts WHERE student_id=$1 AND status='SUBMITTED' AND submitted_at<=$2 AND result->>'method' IN ('OBJECTIVE','AI'))
+      SELECT 1 FROM test_attempts WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' AND submitted_at<=$2 AND result->>'method' IN ('OBJECTIVE','AI'))
       AND NOT EXISTS(SELECT 1 FROM learning_insights WHERE user_id=$1 AND kind='COMMENT' AND period_key=($2::timestamptz AT TIME ZONE (SELECT timezone FROM users WHERE id=$1))::date::text)
       AND COALESCE((SELECT snapshot->>'gradingFingerprint' FROM learning_insights WHERE user_id=$1 AND kind='COMMENT' ORDER BY created_at DESC,id DESC LIMIT 1),'') IS DISTINCT FROM
-      (SELECT md5(string_agg(id::text || ':' || md5(COALESCE(result::text,'')) || ':' || COALESCE(score::text,'') || ':' || COALESCE(max_score::text,'') || ':' || COALESCE(estimated_cefr,''),',' ORDER BY submitted_at DESC,id ASC)) FROM (SELECT * FROM test_attempts WHERE student_id=$1 AND status='SUBMITTED' AND submitted_at<=$2 ORDER BY submitted_at DESC,id ASC LIMIT 20) scored WHERE result->>'method' IN ('OBJECTIVE','AI')) needed`,
+      (SELECT md5(string_agg(id::text || ':' || md5(COALESCE(result::text,'')) || ':' || COALESCE(score::text,'') || ':' || COALESCE(max_score::text,'') || ':' || COALESCE(estimated_cefr,''),',' ORDER BY submitted_at DESC,id ASC)) FROM (SELECT * FROM test_attempts WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' AND submitted_at<=$2 ORDER BY submitted_at DESC,id ASC LIMIT 20) scored WHERE result->>'method' IN ('OBJECTIVE','AI')) needed`,
       [actor.id, this.clock.now()],
     );
     return state.needed;
@@ -69,7 +69,7 @@ export class CommentsService {
     >(
       `SELECT count(*)::int count,md5(string_agg(id::text || ':' || md5(COALESCE(result::text,'')) || ':' || COALESCE(score::text,'') || ':' || COALESCE(max_score::text,'') || ':' || COALESCE(estimated_cefr,''),',' ORDER BY submitted_at DESC,id ASC)) fingerprint
         FROM (SELECT id,result,score,max_score,estimated_cefr,submitted_at FROM test_attempts
-          WHERE student_id=$1 AND status='SUBMITTED' AND submitted_at<=$2
+          WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' AND submitted_at<=$2
           ORDER BY submitted_at DESC,id ASC LIMIT 20) scored WHERE result->>'method' IN ('OBJECTIVE','AI')`,
       [actor.id, now],
     );

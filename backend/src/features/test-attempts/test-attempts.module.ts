@@ -7,7 +7,6 @@ import { ObjectiveGraderService } from './assessments/objective-grader.service';
 import { TestAttemptsController } from './controllers/test-attempts.controller';
 import { TestAttemptsRepository } from './repositories/test-attempts.repository';
 import { TestAttemptsService } from './services/test-attempts.service';
-import { AttemptExpiryWorker } from './workers/attempt-expiry.worker';
 import { PracticeAttemptsController } from './controllers/practice-attempts.controller';
 import { PracticeAttemptsService } from './services/practice-attempts.service';
 import { StudentDashboardService } from './services/student-dashboard.service';
@@ -25,9 +24,9 @@ import { ReferenceAssessmentController } from '../reference-assessment/reference
 @Module({
   imports: [AuthModule, WritingAssessmentModule, PersonalizationProgressModule],
   controllers: [TestAttemptsController, PracticeAttemptsController, SpeakingGradingController, ReferenceAssessmentController],
-  providers: [AssessmentPaperFactory, ObjectiveGraderService, TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService, StudentDashboardService, AttemptExpiryWorker,
+  providers: [AssessmentPaperFactory, ObjectiveGraderService, TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService, StudentDashboardService,
     SpeakingGradingRepository, SpeakingAiConfig, SpeakingAudioService, SpeakingAiProvider, SpeakingGradingWorker,
     SharedSpeakingTranscript, GroqReferenceProvider, ReferenceAssessmentService],
-  exports: [TestAttemptsService, PracticeAttemptsService],
+  exports: [TestAttemptsRepository, TestAttemptsService, PracticeAttemptsService],
 })
 export class TestAttemptsModule {}

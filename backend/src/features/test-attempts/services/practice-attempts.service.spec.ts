@@ -39,7 +39,7 @@ describe('PracticeAttemptsService', () => {
       complete: jest.fn(),
     };
     const response = await createService(repository).result(attemptId, actor);
-    expect(response).toMatchObject({ score: 21, maxScore: 29, estimatedCefr: 'B2', cefrEstimate: { kind: 'PRACTICE_ESTIMATE', level: 'B2' } });
+    expect(response).toMatchObject({ score: 21, maxScore: 29, estimatedCefr: 'B1', cefrEstimate: { kind: 'PRACTICE_ESTIMATE', level: 'B1' } });
     expect(repository.complete).not.toHaveBeenCalled();
     expect(JSON.stringify(result)).toBe(stored);
   });

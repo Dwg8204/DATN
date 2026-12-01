@@ -18,6 +18,8 @@
     "ai:writing:survey": "ts-node scripts/writing-gemini-survey.ts",
     "ai:writing:backfill": "ts-node scripts/writing-ai-backfill.ts",
     "test:writing": "jest --runInBand --testPathPattern \"writing-assessment|common/ai\"",
+    "test:full-test:sessions": "ts-node test/integration/full-test-sessions.ts",
+    "test:full-test:db": "ts-node test/integration/full-test-foundation.ts",
     "test:writing:db": "ts-node test/integration/writing-assessment.ts",
     "test:writing:localdb": "ts-node scripts/writing-local-db-test.ts",
     "test:vocabulary:db": "ts-node test/integration/vocabulary-database.ts",

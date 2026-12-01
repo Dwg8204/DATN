@@ -32,7 +32,7 @@ async function main() {
     await runner.query(`SET LOCAL search_path TO "${schema}", public`);
     // Minimal isolated tables exercise the migration and real repository SQL.
     await runner.query(`CREATE TABLE test_snapshots(id uuid PRIMARY KEY, test_id uuid, version int, snapshot jsonb);
-      CREATE TABLE test_attempts(id uuid PRIMARY KEY, student_id uuid, snapshot_id uuid, component text,
+      CREATE TABLE test_attempts(id uuid PRIMARY KEY,full_test_attempt_id uuid, student_id uuid, snapshot_id uuid, component text,
         purpose text, scope text, part_number int, status text DEFAULT 'SUBMITTED', grading_status text DEFAULT 'COMPLETED',
         score numeric DEFAULT 37.5, max_score numeric DEFAULT 50, estimated_cefr text, result jsonb,
         assessment_revision int NOT NULL DEFAULT 1, started_at timestamptz DEFAULT now(),
@@ -143,17 +143,13 @@ async function main() {
     await runner.query(
       "UPDATE test_attempts SET purpose='PRACTICE' WHERE scope='PART'",
     );
-    const history = await repository.history(
-      student,
-      'SPEAKING',
-      1,
-      20,
-      undefined,
-      undefined,
-      'desc',
-      'PRACTICE',
-    );
+    const history = await repository.history({studentId:student,component:'SPEAKING',page:1,pageSize:20,sort:'desc',purpose:'PRACTICE'});
     assert.equal(history.rows.length, 7);
+    assert.ok(history.rows.every(row=>row.score===37.5 && row.maxScore===50));
+    const writingHistory=await repository.history({studentId:student,component:'WRITING',page:1,pageSize:20,sort:'desc',purpose:'PRACTICE'});
+    assert.equal(writingHistory.rows.length,1);
+    assert.equal(writingHistory.rows[0].score,37.5);
+    assert.equal((await repository.dashboardAttempts(student))[0].score,37.5);
     assert.ok(history.rows.every((row) => row.estimatedCefr === null));
 
     const migration = new RemoveSpeakingPartCefr1760000016000();

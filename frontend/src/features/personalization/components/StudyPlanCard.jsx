@@ -41,6 +41,11 @@ export default function StudyPlanCard({ data, loadError = false }) {
       navigate(`/profile/mistakes?itemId=${item.id}`);
       return;
     }
+    if(item.component==='FULL_TEST') {
+      if(item.completedAt && item.reviewAttempt) navigate('/full-test/result/'+item.reviewAttempt.id);
+      else if(item.available) navigate('/full-test/tests?set='+item.testId);
+      return;
+    }
     const skill = routes[item.component];
     if (item.completedAt) {
       if (skill && item.reviewAttempt) {
@@ -81,7 +86,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
       <span>
         {item.activityType === 'TOPIC_REVIEW' && `${item.topicName ?? ''} · `}
         {['TEST', 'TOPIC_REVIEW'].includes(item.activityType)
-          ? `${item.title} · ${t(`personalization.skills.${item.component}`)}${item.partNumber ? ` · Part ${item.partNumber}` : ''}`
+          ? `${item.title} · ${(item.component==='FULL_TEST'?[t('nav.fullTest'),item.durationMinutes && `${item.durationMinutes} ${t('fullTest.min')}`].filter(Boolean).join(' · '):t(`personalization.skills.${item.component}`))}${item.partNumber ? ` · Part ${item.partNumber}` : ''}`
           : t(`personalization.activities.${item.activityType}`, {
               count: item.questionCount ?? item.targetCount,
             })}

@@ -1,3 +1,4 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +37,12 @@ export default function WritingResultPage() {
         <section className={styles.panel}>
           <h2>{t('writingAi.testSummary')}</h2>
           <dl className={styles.summaryList}>
+            {data.result.score != null && (
+              <div>
+                <dt>{t('writingAi.estimatedScore')}</dt>
+                <dd>{data.result.score}/{data.result.maxScore}{data.scope === 'PART' && writing?.taskRatings?.[0]?.hasLanguage && ` (${writing.taskRatings[0].ratingDescriptorLevel})`}</dd>
+              </div>
+            )}
             <div>
               <dt>{t('writingAi.time')}</dt>
               <dd>{duration}</dd>
@@ -70,7 +77,7 @@ export default function WritingResultPage() {
           >
             {t('writingAi.detail')}
           </button>
-          <ResultBackButton to={isPractice ? '/writing/practice' : '/writing/tests'} />
+          <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/writing/practice' : '/writing/tests')} />
         </div>
       </main>
     </div>

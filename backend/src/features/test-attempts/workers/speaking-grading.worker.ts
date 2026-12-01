@@ -1,3 +1,4 @@
+import { taskDescriptors, TaskRating } from '../policies/aptis-productive-scale';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { Injectable, Logger, Optional, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { SpeakingGradingRepository, SpeakingJob } from '../repositories/speaking-grading.repository';
@@ -41,7 +42,9 @@ export class SpeakingGradingWorker implements OnModuleInit, OnModuleDestroy {
         return answer?.kind === 'AUDIO' && answer.mediaKey.trim() ? [{ key: item.key, mediaKey: answer.mediaKey }] : [];
       });
       const assessed = recordings.length ? await this.provider.assess(job, paper, recordings)
-        : { responses: [], estimatedCefr: null, cefrReason: 'Không có bản ghi âm; không đủ dữ liệu để ước lượng CEFR.' };
+        : { taskRatings: [...new Set(paper.items.map(item => item.partNumber as TaskRating['partNumber']))].map(partNumber => ({
+            partNumber, taskRating: 0, ratingDescriptorLevel: taskDescriptors('SPEAKING', partNumber)[0], hasLanguage: false,
+          })), responses: [], estimatedCefr: null, cefrReason: 'Không có bản ghi âm; không đủ dữ liệu để ước lượng CEFR.' };
       const result = finalizeSpeaking(paper, job.responses, assessed, this.config.model, attempt.result as AssessmentResult);
       await this.jobs.finish(job, result, result.speaking?.estimatedCefr ?? null);
       await this.personalization?.afterLearning(attempt.student_id);

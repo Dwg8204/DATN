@@ -1,3 +1,4 @@
+import {FullTestSessionsRepository} from '../../full-tests/repositories/full-test-sessions.repository';
 import { RedisCacheService } from '../../../common/cache/redis-cache.service';
 import { AbilityProfile, buildAbilityProfile } from '../../ai-shared/ability-profile';
 import { readAbilityProfile } from '../../ai-shared/ability-profile.repository';
@@ -114,12 +115,16 @@ export class StudentDashboardService {
     const timezone = state.timezone ?? 'UTC';
     const load = async () => {
       const profile = await readAbilityProfile(this.repository.dataSource.manager, actor.id, now);
-      return buildStudentDashboard(await this.repository.dashboardAttempts(actor.id), query, now, timezone, profile);
+      const sessions = await FullTestSessionsRepository.dashboardSessions(this.repository.dataSource.manager,actor.id,timezone,!query.range || query.range==='all'?null:Number(query.range),now);
+      const levels=['A1','A2','B1','B2','C'];
+      const trend=sessions.filter(s=>s.status==='SUBMITTED' && s.cefr && levels.includes(s.cefr))
+        .map(s=>({date:s.date,fullTest:levels.indexOf(s.cefr!)+1}));
+      return {...buildStudentDashboard(await this.repository.dashboardAttempts(actor.id), query, now, timezone, profile),fullTests:{started:sessions.length,completed:sessions.filter(s=>s.status==='SUBMITTED').length,latest:trend.length?levels[trend[trend.length-1].fullTest-1]:null,trend}};
     };
     // A post-submit/grade revision gets a new key even before TTL expiry. Old in-flight
     // reads cannot populate the new revision. Day/timezone also affect streak and charts.
     const key = JSON.stringify([actor.id, state.revision, timezone, localDay(now, timezone),
       query.skill ?? 'all', query.part ?? 'all', query.range ?? 'all']);
-    return this.cache ? this.cache.getOrLoad('student-dashboard:v1', key, 45, load) : load();
+    return this.cache ? this.cache.getOrLoad('student-dashboard:v2', key, 45, load) : load();
   }
 }

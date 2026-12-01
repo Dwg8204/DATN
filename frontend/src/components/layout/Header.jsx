@@ -1,8 +1,9 @@
+import SkillSheet from './SkillSheet';
 import useLogoutConfirmation from '../common/useLogoutConfirmation';
 import { useUiTranslation } from "../../i18n/useUiTranslation.jsx";
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { AudioLines, BookOpen, ChevronDown, Headphones, Home, Languages, Mic, PenLine, User, LogOut, Bell, LayoutDashboard, History } from 'lucide-react';
+import { LayoutGrid, AudioLines, BookOpen, ChevronDown, Headphones, Home, Languages, Mic, PenLine, User, LogOut, Bell, LayoutDashboard, History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import styles from './Header.module.css';
 import { useAuth } from '../../context/AuthContext';
@@ -83,6 +84,7 @@ const navItems = [
       { label: 'Grammar & Vocab Test', to: '/grammar-vocab/tests' },
     ],
   },
+  {key:'fullTest',label:'Full Test',to:'/full-test/overview',MobileIcon:BookOpen, dropdown:['overview','practice','tests'].map(section=>({label:section,to:'/full-test/'+section}))},
   {
     key: 'dictation',
     label: 'DICTATION',
@@ -117,6 +119,7 @@ export default function Header() {
   const dashboardPath = canAccessAdminPath(user?.role) ? '/admin/dashboard' : '/profile/dashboard';
   const { theme } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [skillsOpen,setSkillsOpen]=useState(false);
   const userMenuRef = useRef(null);
 
   useEffect(() => {
@@ -137,7 +140,7 @@ export default function Header() {
       <div className={styles.logoWrap}>
         <Link to="/">
           <img
-            src={theme === 'dark' ? LOGO_DARK : LOGO_LIGHT}
+            src={theme === 'dark' ? LOGO_DARK : LOGO_LIGHT} onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/favicon.svg'}}
             alt={ui("AptiMate Logo")}
             className={styles.logo}
           />
@@ -185,7 +188,7 @@ export default function Header() {
                 }
               }}
             >
-              <img src={user?.avatar?.url || user?.avatar || 'https://placehold.co/32x32'} alt={ui("User")} className={styles.userAvatar} />
+              {user?.avatar ? <img src={user.avatar.url || user.avatar} alt={ui("User")} className={styles.userAvatar}/> : <User size={24} aria-label={ui("User")}/ >}
               <span className={styles.userName}>{user?.fullName || user?.name || [user?.firstName, user?.lastName].filter(Boolean).join(' ')}</span>
               <ChevronDown className={styles.navIcon} aria-hidden="true" />
             </div>
@@ -225,7 +228,8 @@ export default function Header() {
           <Home className={styles.mobileNavIcon} aria-hidden="true" />
           <span>{t('nav.home')}</span>
         </NavLink>
-        {navItems.map((item) => {
+        <button className={styles.mobileNavItem} aria-controls="mobile-skill-sheet" aria-expanded={skillsOpen} onClick={()=>setSkillsOpen(true)}><LayoutGrid className={styles.mobileNavIcon}/><span>{t('fullTest.skills')}</span></button>
+        {navItems.filter(item=>['fullTest','dictation'].includes(item.key)).map((item) => {
           const MobileIcon = item.MobileIcon;
           return (
             <NavLink
@@ -239,6 +243,7 @@ export default function Header() {
           );
         })}
       </nav>
+    {skillsOpen && <SkillSheet items={navItems.filter(item=>!['fullTest','dictation'].includes(item.key))} close={()=>setSkillsOpen(false)}/>}
     {logoutDialog}
     </header>
   );

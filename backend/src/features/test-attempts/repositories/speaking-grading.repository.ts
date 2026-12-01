@@ -53,6 +53,24 @@ export class SpeakingGradingRepository {
     });
   }
 
+  async retryFullTest(attemptId: string, userId: string, policy: string) {
+    return this.db.transaction(async manager => {
+      // The job lock follows the same order as claim/fail. One extra run preserves the retry budget.
+      const rows = await manager.query(`WITH retried AS (
+        UPDATE speaking_grading_jobs j SET status='QUEUED',failures=2,next_run_at=now(),error_code=NULL,updated_at=now()
+        FROM test_attempts a JOIN test_attempts parent ON parent.id=a.full_test_attempt_id
+        JOIN speaking_ai_consents c ON c.attempt_id=a.id
+        WHERE a.id=$1 AND a.student_id=$2 AND c.policy_version=$3 AND parent.status='SUBMITTED'
+        AND a.component='SPEAKING' AND a.grading_status='FAILED' AND a.result->>'method'='PENDING_AI'
+        AND NOT (a.result ? 'manualRetryUsed') AND j.attempt_id=a.id AND j.status='FAILED'
+        RETURNING j.attempt_id)
+        , attempt AS (UPDATE test_attempts SET grading_status='QUEUED',assessment_revision=assessment_revision+1,
+          result=result || '{"manualRetryUsed":true}'::jsonb FROM retried WHERE id=retried.attempt_id RETURNING id) SELECT id FROM attempt`,[attemptId,userId,policy]);
+      if (!rows.length) throw new ApplicationError('RETRY_UNAVAILABLE','Retry unavailable.',409);
+      return { status:'QUEUED' };
+    });
+  }
+
   async renew(job: SpeakingJob): Promise<void> {
     const rows = await this.db.query(`UPDATE speaking_grading_jobs SET lease_until=now()+interval '10 minutes'
       WHERE attempt_id=$1 AND lease_token=$2 AND status='PROCESSING' RETURNING attempt_id`, [job.attempt_id, job.lease_token]);
@@ -108,8 +126,8 @@ export class SpeakingGradingRepository {
         WHERE attempt_id=$1 AND lease_token=$2 AND status='PROCESSING' RETURNING attempt_id`, [job.attempt_id, job.lease_token]);
       firstMutationRow(rows);
       await manager.query(`UPDATE test_attempts SET grading_status='COMPLETED',assessment_revision=assessment_revision+1,
-        result=$2::jsonb,score=$3,max_score=50,estimated_cefr=$4,result_source='AUTOMATIC',completed_at=now(),updated_at=now()
-        WHERE id=$1 AND result->>'method'='PENDING_AI'`, [job.attempt_id, JSON.stringify(result), result.score, cefr]);
+        result=$2::jsonb,score=$3,max_score=$5,estimated_cefr=$4,result_source='AUTOMATIC',completed_at=now(),updated_at=now()
+        WHERE id=$1 AND result->>'method'='PENDING_AI'`, [job.attempt_id, JSON.stringify(result), result.score, cefr, result.maxScore]);
     });
   }
 

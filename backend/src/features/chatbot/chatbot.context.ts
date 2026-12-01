@@ -1,3 +1,5 @@
+import {fullTestSummary} from '../full-tests/repositories/full-test-sessions.repository';
+import { childResultVisible } from '../full-tests/result-visibility';
 import { Injectable, Optional } from '@nestjs/common';
 import { SnapshotService } from '../personalization/services/snapshot.service';
 import { InsightContextService } from '../personalization/services/insight-context.service';
@@ -25,7 +27,7 @@ export class ChatbotContext {
   }
   async review(actor: AuthUser, attemptId: string, questionKey?: string) {
     const [a] = await this.db.query(
-      `SELECT id,purpose,part_number,assessment_revision,status FROM test_attempts WHERE id=$1 AND student_id=$2`,
+      `SELECT id,purpose,part_number,assessment_revision,status FROM test_attempts WHERE id=$1 AND student_id=$2 AND ${childResultVisible()} AND component<>'FULL_TEST'`,
       [attemptId, actor.id],
     );
     if (!a || a.status !== 'SUBMITTED')
@@ -83,19 +85,20 @@ export class ChatbotContext {
         this.snapshots.build(actor, null, { kind: 'COMMENT' }),
         this.snapshots.current(actor),
       ]);
-      return { ...comment.statistics, goal: current.snapshot?.goal ?? null,
+      return { ...comment.statistics,fullTests:comment.fullTests, goal: current.snapshot?.goal ?? null,
         band: comment.band, habit: current.snapshot?.habit ?? comment.habit,
         limitation: comment.limitation };
     }
     const rows = await this.db.query<LearningAttempt[]>(
       `SELECT id,component,purpose,scope,part_number,score,max_score,submitted_at,result FROM test_attempts
-      WHERE student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
+      WHERE ${childResultVisible()} AND component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED' ORDER BY submitted_at DESC,id DESC LIMIT 20`,
       [actor.id],
     );
-    return learningStats(
+    const fullTests=await fullTestSummary(this.db,actor.id);
+    return {fullTests,...learningStats(
       rows,
       'Chỉ mô tả tối đa 20 bài đã nộp gần nhất; không gộp điểm khác kỹ năng/chế độ/phạm vi hoặc suy CEFR tổng thể.',
-    );
+    )};
   }
 }
 function redactMedia(value: any): any {

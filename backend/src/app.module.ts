@@ -24,6 +24,7 @@ import { AccountThrottlerGuard } from './common/guards/account-throttler.guard';
 import { ReadingModule } from './features/reading/reading.module';
 import { NotificationsModule } from './features/notifications/notifications.module';
 import { VocabularyModule } from './features/vocabulary/vocabulary.module';
+import { FullTestsModule } from './features/full-tests/full-tests.module';
 import { ReadingTestsModule } from './features/reading-tests/reading-tests.module';
 import { DictionaryModule } from './features/dictionary/dictionary.module';
 import { CommentsModule } from './features/comments/comments.module';
@@ -51,6 +52,7 @@ import { PersonalizationModule } from './features/personalization/personalizatio
     StorageModule,
     ProfileModule,
     TestAttemptsModule,
+    FullTestsModule,
     ReadingTestsModule,
     DictionaryModule,
     CommentsModule,

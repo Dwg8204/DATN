@@ -1,3 +1,4 @@
+import { SKILLS } from '../../../constants/skills';
 import {commentPollDelay} from '../../personalization/services/commentPolling';
 import { personalizationApi } from '../../personalization/services/personalizationApi';
 import AbilityAssessmentCard from '../../personalization/components/AbilityAssessmentCard';
@@ -16,18 +17,12 @@ import useUrlQueryState, { queryParam } from '../../../hooks/useUrlQueryState';
 import { useTranslation } from 'react-i18next';
 
 const DASHBOARD_QUERY_SCHEMA = {
-  skillFilter: { ...queryParam.enum(['all', 'listening', 'reading', 'writing', 'speaking', 'grammar'], 'all'), param: 'skill' },
+  skillFilter: { ...queryParam.enum(['all', 'listening', 'reading', 'writing', 'speaking', 'grammar','fullTest'], 'all'), param: 'skill' },
   partFilter: { ...queryParam.enum(['all', 'full', 'part1', 'part2', 'part3', 'part4'], 'all'), param: 'part' },
   dateFilter: { ...queryParam.enum(['all', '7', '30', '90'], 'all'), param: 'range' },
 };
 
-const SKILL_COLORS = {
-  listening: '#4e79a7',
-  reading: '#f28e2c',
-  writing: '#e15759',
-  speaking: '#76b7b2',
-  grammar: '#59a14f'
-};
+const SKILL_COLORS = Object.fromEntries(Object.values(SKILLS).filter(skill=>skill.minutes).map(skill=>[skill.key,skill.color]));
 
 export default function DashboardPage() {
   const ui = useUiTranslation();
@@ -247,10 +242,11 @@ export default function DashboardPage() {
                 >
                   {t('nav.grammar')} ({skillCounts.grammar})
                 </button>
+                <button className={`${styles.filterBtn} ${skillFilter === 'fullTest' ? styles.active : ''}`} aria-pressed={skillFilter==='fullTest'} onClick={()=>setSkillFilter('fullTest')}>{t('nav.fullTest')} ({dashboard?.fullTests?.completed ?? 0})</button>
               </div>
             </div>
 
-            {skillFilter !== 'all' && (
+            {skillFilter !== 'all' && skillFilter !== 'fullTest' && (
               <div className={styles.filterRow}>
                 <span className={styles.filterLabel}>{t('dashboard.part')}:</span>
                 <div className={styles.filterBtnGroup}>
@@ -310,26 +306,28 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className={styles.chartsSection}>
+          {dashboard?.fullTests && <section className={styles.chartContainerFull}><h3>{t('nav.fullTest')}</h3>
+            <div className={styles.kpiGrid}>{[['started',dashboard.fullTests.started],['SUBMITTED',dashboard.fullTests.completed],['latest',dashboard.fullTests.latest??'…']].map(([key,value])=><div className={styles.kpiCard} key={key}><div><span>{t('fullHistory.'+key)}</span><strong className={styles.kpiValue}>{value}</strong></div></div>)}</div></section>}
+          <div className={styles.chartsSection} style={skillFilter==='fullTest'?{gridTemplateColumns:'minmax(0,1fr)'}:undefined}>
             <div className={styles.chartContainerFull}>
-              <h3>{t('dashboard.scoreOverTime')}</h3>
+              <h3>{t(skillFilter==='fullTest'?'fullHistory.trend':'dashboard.scoreOverTime')}</h3>
               <div className={styles.chartWrapper}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={scoreOverTimeData}>
+                  <LineChart data={skillFilter==='fullTest' ? dashboard?.fullTests?.trend : scoreOverTimeData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="date" />
-                    <YAxis domain={[0, 100]} />
-                    <Tooltip />
+                    {skillFilter==='fullTest'?<YAxis domain={[1,5]} ticks={[1,2,3,4,5]} tickFormatter={n=>['','A1','A2','B1','B2','C'][n]}/>:<YAxis domain={[0,100]}/>}
+                    <Tooltip formatter={skillFilter === 'fullTest' ? value => [['', 'A1', 'A2', 'B1', 'B2', 'C'][value], t('nav.fullTest')] : undefined} />
                     <Legend formatter={value => t(`nav.${value}`, { defaultValue: value })} />
                     {(skillFilter === 'all' ? Object.keys(SKILL_COLORS) : [skillFilter]).map(skill => (
-                      <Line key={skill} type="monotone" dataKey={skill} stroke={SKILL_COLORS[skill]} strokeWidth={2} activeDot={{ r: 8 }} connectNulls />
+                      <Line key={skill} type="monotone" dataKey={skill} stroke={SKILL_COLORS[skill] ?? SKILLS.FULL_TEST.color} strokeWidth={2} activeDot={{ r: 8 }} connectNulls />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className={styles.chartContainerFull}>
+            {skillFilter !== 'fullTest' && <div className={styles.chartContainerFull}>
               <h3>{t('dashboard.skillDistribution')}</h3>
               <div className={styles.chartWrapper}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -344,7 +342,7 @@ export default function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </div>}
           </div>
 
         </div>

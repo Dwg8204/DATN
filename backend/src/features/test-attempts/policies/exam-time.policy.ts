@@ -1,7 +1,7 @@
 import { SkillComponent } from '../types/attempt.type';
 
 // Exam timing is fixed per skill. Practice does not use an exam deadline.
-const LIMIT_MINUTES: Partial<Record<SkillComponent, number>> = {
+export const DURATION_MINUTES: Record<SkillComponent, number> = {
   GRAMMAR_VOCAB: 25,
   READING: 35,
   LISTENING: 40,
@@ -10,5 +10,5 @@ const LIMIT_MINUTES: Partial<Record<SkillComponent, number>> = {
 };
 
 export function examDurationMinutes(component: SkillComponent): number | null {
-  return LIMIT_MINUTES[component] ?? null;
+  return DURATION_MINUTES[component] ?? null;
 }

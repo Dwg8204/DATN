@@ -23,6 +23,7 @@ export default function TestFooter({
   submitDisabled = false,
 }) {
   const ui = useUiTranslation();
+
   const questionListRef = useRef(null);
   const questionNodeRefs = useRef(new Map());
   const [selectedKey, setSelectedKey] = useState(null);

@@ -5,6 +5,7 @@ import styles from '../AdminDashboardPage.module.css';
 
 export default function DashboardMetricCard({ id, title, metric }) {
   const ui = useUiTranslation();
+  if (metric.trend == null) return <article className={styles.metricCard} style={{minHeight:0,display:'block'}}><h3>{title}</h3><div className={styles.metricValueRow}><strong>{formatCount(metric.value)}</strong><span>{metric.changeLabel}</span></div></article>;
   const changeClass = metric.changePercent > 0
     ? styles.positive
     : metric.changePercent < 0 ? styles.negative : styles.neutral;

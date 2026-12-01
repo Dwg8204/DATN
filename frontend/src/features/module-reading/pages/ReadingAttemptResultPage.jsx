@@ -1,3 +1,5 @@
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
+import SkillResultLayout from '../../test-attempts/components/SkillResultLayout';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import ResultBackButton from '../../../components/common/ResultBackButton.jsx';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -41,8 +43,7 @@ export default function ReadingAttemptResultPage() {
   const overviewColumns = readingOverviewColumns(view, { compact: isFullResult, splitPartTwo: false });
   const hasCefrEstimate = data.cefrEstimate?.kind === 'PRACTICE_ESTIMATE' && !!data.cefrEstimate.level;
   const showCefr = !isPractice || isFullResult;
-  return <div className={styles.page}><main className={styles.contentWrap}>
-    <header className={styles.pageHeading}><span>{isPractice ? ui("READING PRACTICE") : ui("READING TEST")}</span><h1>{data.title || ui("Reading result")}</h1></header>
+  return <SkillResultLayout label={isPractice ? ui("READING PRACTICE") : ui("READING TEST")} title={data.title || ui("Reading result")}>
     {!isPractice && (params.get('timedOut') === 'true' || data.submittedAfterExpiry) && <div className={styles.notice}>{ui("Time's up! Your answers have been automatically submitted.")}</div>}
     {isPractice && assistance > 0 && <div className={styles.notice}>{ ui("Answers were revealed for") + ' ' }{assistance}{ ' ' + ui("question(s). This is an assisted practice result.") }</div>}
     <div className={styles.topSection}>
@@ -78,6 +79,6 @@ export default function ReadingAttemptResultPage() {
         <div className={styles.statName}>{ ui("Part") + ' ' }{part.partNumber}</div><strong>{part.score}/{part.maxScore}</strong></div>)}
     </div></section>
     <div className={styles.actionRow}><button className={styles.tryAgainBtn} onClick={() => navigate(detailHref)}>{ui("View detail result")}</button>
-      <ResultBackButton to={isPractice ? '/reading/practice' : '/reading/tests'} /></div>
-  </main></div>;
+      <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/reading/practice' : '/reading/tests')} /></div>
+  </SkillResultLayout>;
 }

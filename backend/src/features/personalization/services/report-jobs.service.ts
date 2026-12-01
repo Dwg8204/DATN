@@ -176,7 +176,7 @@ export class ReportJobsService {
     const actor = { id: goal.user_id, role: 'STUDENT' } as AuthUser;
     const full = await this.snapshots.build(actor, historicalGoal, week ? { kind: kind as 'WEEKLY' | 'MIDTERM', from, to } : { kind: 'GOAL' }, asOf, manager);
     const [periodCount] = await manager.query<Array<{ count: number }>>(
-      `SELECT count(*)::int count FROM test_attempts WHERE student_id=$1 AND status='SUBMITTED'
+      `SELECT count(*)::int count FROM test_attempts WHERE component<>'FULL_TEST' AND student_id=$1 AND status='SUBMITTED'
        AND submitted_at>=($2::date::timestamp AT TIME ZONE $4)
        AND submitted_at<(($3::date+1)::timestamp AT TIME ZONE $4) AND submitted_at<=$5`, [goal.user_id, from, to, goal.timezone, asOf],
     );

@@ -106,6 +106,7 @@ export function validateExplanation(
       typeof text !== 'string' ||
       !text.trim() ||
       text.length > max ||
+      // eslint-disable-next-line no-control-regex -- Generated feedback must exclude control characters.
       /<[^>]*>|https?:\/\/|www\.|\[[^\]]*\]\(|[\u0000-\u0008]/iu.test(text)
     )
       issues.push(key.toUpperCase());

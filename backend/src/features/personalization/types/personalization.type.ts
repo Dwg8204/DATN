@@ -92,7 +92,7 @@ export interface StudyPlanItemRow {
   scheduled_on: string;
   sort_order: number;
   activity_type: PlanActivity;
-  component: SkillComponent | null;
+  component: SkillComponent | 'FULL_TEST' | null;
   part_number: number | null;
   test_id: string | null;
   topic_id: string | null;
@@ -180,7 +180,7 @@ export type CreatePlanItemInput = {
 } & (
   | {
       activityType: 'TEST';
-      component: SkillComponent;
+      component: SkillComponent | 'FULL_TEST';
       partNumber?: number;
       testId?: string;
     }

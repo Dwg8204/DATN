@@ -1,12 +1,6 @@
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
-import { TestPurpose } from '../../../common/tests/test-purpose';
+import { IsIn, IsOptional } from 'class-validator';
+import { ListTestsQueryDto } from '../../../common/tests/list-tests-query.dto';
 
-export class ListReadingTestsQueryDto {
-  @IsOptional() @IsIn(['EXAM', 'PRACTICE']) purpose?: TestPurpose;
-  @IsOptional() @IsString() search?: string;
+export class ListReadingTestsQueryDto extends ListTestsQueryDto {
   @IsOptional() @IsIn(['part1', 'part2', 'part3', 'part4', 'full']) mode?: string;
-  @IsOptional() @IsIn(['DRAFT', 'PUBLISHED', 'ARCHIVED']) status?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page = 1;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize = 10;
 }
