@@ -1,6 +1,12 @@
 @import "tailwindcss";
+@import "./assets/fonts/inter/fonts.css";
+
+@theme inline {
+  --font-sans: var(--font-ui);
+}
 
 :root {
+  --font-ui: "Inter Variable", sans-serif;
   --button-primary: #DA1E21;
   --primary-color: #e53e3e;
   --secondary-color: #dd6b20;
@@ -11,7 +17,7 @@
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-ui);
 }
 
 /* 3D Flip Flashcard Utilities */
@@ -29,4 +35,8 @@ body {
 
 .rotate-y-180 {
   transform: rotateY(180deg);
+}
+
+button, input, select, textarea, optgroup {
+  font-family: inherit;
 }

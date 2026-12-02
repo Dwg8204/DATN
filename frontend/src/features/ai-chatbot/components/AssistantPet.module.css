@@ -7,7 +7,7 @@
 .hand { transform-origin: 90px 88px; animation: wave 6s ease-in-out infinite; }
 .beacon { animation: glow 3.6s ease-in-out infinite; }
 .spark { opacity: 0; transition: opacity .2s; }
-.hint { position: absolute; right: calc(100% + 8px); top: 36%; padding: 9px 12px; border: 1px solid #efcdd0; border-radius: 12px 12px 3px 12px; background: #fff8f2; color: #842331; font: 600 12px/1.4 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 4px 16px #59132712; opacity: 0; transform: translateX(5px); transition: opacity .18s, transform .18s; pointer-events: none; }
+.hint { position: absolute; right: calc(100% + 8px); top: 36%; padding: 9px 12px; border: 1px solid #efcdd0; border-radius: 12px 12px 3px 12px; background: #fff8f2; color: #842331; font: 600 12px/1.4 var(--font-ui); white-space: nowrap; box-shadow: 0 4px 16px #59132712; opacity: 0; transform: translateX(5px); transition: opacity .18s, transform .18s; pointer-events: none; }
 :global(button:hover) > .pet .hint, :global(button:focus-visible) > .pet .hint { opacity: 1; transform: translateX(0); }
 :global(button:hover) > .pet .head, :global(button:focus-visible) > .pet .head { transform: rotate(-7deg); }
 :global(button:hover) > .pet .hand, :global(button:focus-visible) > .pet .hand { animation: hello .65s ease-in-out infinite; }

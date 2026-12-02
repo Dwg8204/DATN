@@ -3,7 +3,7 @@
   --accent:#ad1826; --ink:#251f20; --muted:#625b5b; --rule:#dcd5d1;
   --warm:#faf1ea; --tint:#fff3ef; --stripe:#faf7f4;
   background:var(--bg-surface-warm); color:var(--ink);
-  padding:46px clamp(20px,5vw,80px) 42px; font-family:Arial,sans-serif;
+  padding:46px clamp(20px,5vw,80px) 42px; font-family:var(--font-ui);
 }
 :global([data-theme="dark"]) .page {
   --accent:#ff9ea5; --ink:var(--text-primary); --muted:var(--text-secondary);

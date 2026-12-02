@@ -1,4 +1,4 @@
-.overlay { position: fixed; z-index: 1000; inset: 0; overflow: auto; background: #fff; color: #111; font-family: Arial, sans-serif; }
+.overlay { position: fixed; z-index: 1000; inset: 0; overflow: auto; background: #fff; color: #111; font-family: var(--font-ui); }
 .close { position: absolute; top: 34px; left: 42px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
 .close:hover { background: #f3f3f3; }
 .close svg { width: 24px; }
@@ -9,7 +9,7 @@
 .richField { margin-top: 34px; display: grid; }
 .richField > b, .memberList h3, .emailSection > h3 { margin: 0 0 9px 10px; color: #ad1830; font-size: 17px; }
 .rich { border: 1px solid #777; border-radius: 6px; background: #fff; }
-.rich textarea { width: 100%; height: 170px; padding: 22px 24px; box-sizing: border-box; resize: vertical; border: 0; border-radius: 6px; outline: 0; background: transparent; font: 600 15px/1.65 Arial; }
+.rich textarea { width: 100%; height: 170px; padding: 22px 24px; box-sizing: border-box; resize: vertical; border: 0; border-radius: 6px; outline: 0; background: transparent; font: 600 15px/1.65 var(--font-ui); }
 .essay .rich textarea { height: 300px; font-weight: 400; }
 .questions { margin-top: 34px; }
 .questions h3 { margin: 0 0 14px 10px; color: #ad1830; font-size: 20px; }
@@ -17,7 +17,7 @@
 .questionEditor { padding: 20px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(220px, .65fr); gap: 18px; border: 1px solid #eadbd2; border-radius: 7px; background: #fff; }
 .questions label, .memberList label { display: grid; gap: 9px; }
 .questions label b, .memberList label b { color: #777; font-size: 11px; letter-spacing: .11em; }
-.questions input, .memberList input, .memberList textarea { width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 5px; outline: 0; font: 14px Arial; }
+.questions input, .memberList input, .memberList textarea { width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 5px; outline: 0; font: 14px var(--font-ui); }
 .questions input, .memberList input { height: 48px; padding: 0 14px; }
 .memberList textarea { min-height: 110px; padding: 14px; resize: vertical; line-height: 1.55; }
 .questions input:focus, .memberList input:focus, .memberList textarea:focus { border-color: #d84b5d; box-shadow: 0 0 0 2px rgba(216, 75, 93, .09); }

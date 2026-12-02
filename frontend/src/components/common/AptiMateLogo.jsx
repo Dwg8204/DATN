@@ -35,7 +35,7 @@ const AptiMateLogo = ({ height = "h-9", className = "" }) => {
           fill="#000000" 
           fontSize="38" 
           fontWeight="bold" 
-          fontFamily="Inter, system-ui, -apple-system, sans-serif" 
+          fontFamily="var(--font-ui)"
           letterSpacing="-1"
         >
           ptiMate
