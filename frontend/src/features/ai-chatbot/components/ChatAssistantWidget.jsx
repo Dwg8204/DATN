@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link,useLocation } from 'react-router-dom';
+import { Link,useLocation,useNavigationType } from 'react-router-dom';
 import { Check,Clipboard,History,MessageCircle,Plus,Send,Sparkles,Trash2,X,Pencil,ThumbsUp,ThumbsDown } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { chatRequest } from '../services/chatApi';
@@ -10,12 +10,14 @@ import AssistantPet from './AssistantPet';
 
 export default function ChatAssistantWidget() {
   const {user}=useAuth();const location=useLocation();
+  const navigationType=useNavigationType();
   if(!user||!chatAllowed(location.pathname))return null;
   const context = resultContext(location.pathname,location.search);
   const autoOpen = (location.pathname === '/profile/mistakes' || context?.insightId || context?.attemptId) && new URLSearchParams(location.search).get('chat') === '1';
-  return <ChatWidget key={user.id + (autoOpen ? location.pathname + location.search : '')} autoOpen={!!autoOpen} context={context}/>;
+  const prompt = autoOpen && context && navigationType !== 'POP' ? location.state?.assistantPrompt : null;
+  return <ChatWidget key={user.id + (autoOpen ? location.key : '')} autoOpen={!!autoOpen} context={context} initialPrompt={prompt}/>;
 }
-function ChatWidget({context,autoOpen = false}) {
+function ChatWidget({context,autoOpen = false,initialPrompt}) {
   const {t,i18n}=useTranslation();const tr=key=>t(`chat.${key}`);
   const [open,setOpen]=useState(autoOpen),[history,setHistory]=useState(false),[sessions,setSessions]=useState([]);
   const [active,setActive]=useState(null),[messages,setMessages]=useState([]),[draft,setDraft]=useState('');
@@ -26,6 +28,7 @@ function ChatWidget({context,autoOpen = false}) {
   const activeContext = active ? sessions.find(session => session.id === active) : context;
   const alive=useRef(true),activeRef=useRef(null),version=useRef(0),requests=useRef(new Set()),mutating=useRef(false),pendingSend=useRef(null);
   const scroller=useRef(null),follow=useRef(true);
+  const initialQuestion=useRef(initialPrompt);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;requests.current.forEach(c=>c.abort());};},[]);
   const request=useCallback(async(method,path,data)=>{
     const controller=new AbortController();requests.current.add(controller);
@@ -59,8 +62,8 @@ function ChatWidget({context,autoOpen = false}) {
     if(mutating.current)return;mutating.current=true;setBusy(true);setError('');if(isReply)setReplyingTo(activeRef.current);
     try{await fn();}catch(e){failure(e);}finally{mutating.current=false;if(alive.current){setBusy(false);if(isReply)setReplyingTo(undefined);}}
   };
-  const send=event=>{
-    event?.preventDefault();const content=draft.trim();if(!content||!enabled||hasPending||loading||mutating.current)return;
+  const sendContent=text=>{
+    const content=text.trim();if(!content||!enabled||hasPending||loading||mutating.current)return;
     const previous=pendingSend.current;
     const clientMessageId=previous?.content===content?previous.clientMessageId:crypto.randomUUID();
     const temporaryId=`sending-${clientMessageId}`;
@@ -97,6 +100,13 @@ function ChatWidget({context,autoOpen = false}) {
       }
     },true);
   };
+  useEffect(()=>{
+    if(!initialQuestion.current || !open || !enabled || loading || hasPending || mutating.current)return;
+    const question=initialQuestion.current;
+    initialQuestion.current=null;
+    sendContent(question);
+  });
+  const send=event=>{event?.preventDefault();sendContent(draft);};
   const retryMessage=id=>mutate(async()=>{const session=activeRef.current;await request('POST',`/sessions/${session}/messages/${id}/retry`);if(alive.current&&activeRef.current===session)await load(session);},true);
   const feedback=(message,value)=>mutate(async()=>{const id=activeRef.current;await request('PATCH',`/sessions/${id}/messages/${message.id}/feedback`,{feedback:message.feedback===value?0:value});if(alive.current&&activeRef.current===id)setMessages(prev=>prev.map(m=>m.id===message.id?{...m,feedback:m.feedback===value?null:value}:m));});
   const remove=session=>mutate(async()=>{await request('DELETE',`/sessions/${session.id}`);if(!alive.current)return;setSessions(prev=>prev.filter(s=>s.id!==session.id));if(activeRef.current===session.id){activeRef.current=null;version.current++;setActive(null);setMessages([]);setDraft('');pendingSend.current=null;}});
@@ -130,7 +140,7 @@ function ChatWidget({context,autoOpen = false}) {
       </div>:<div className={styles.messages} ref={scroller} onScroll={()=>{const el=scroller.current;follow.current=el.scrollHeight-el.scrollTop-el.clientHeight<60;}}>
         {older&&<button disabled={busy} onClick={()=>{follow.current=false;load(active,messagePage+1).catch(failure);}}>{tr('older')}</button>}
         {activeContext?.insightId && <p>{tr('reportContext')} <Link to={`/profile/reports/${activeContext.insightId}`}>{tr('openReport')}</Link></p>}
-        {!messages.length&&!loading&&<div className={styles.welcome}><span><Sparkles size={22}/></span><h2>{tr('welcome')}</h2><p>{tr(activeContext?.insightId?'reportIntro':activeContext?.attemptId?'resultContext':'intro')}</p><div className={styles.suggestions}>{(activeContext?.insightId?['reportQuestion','reportNextSteps']:['grammar','stats','features']).map(k=><button key={k} onClick={()=>setDraft(tr(k))}>{tr(k)}</button>)}</div></div>}
+        {!messages.length&&!loading&&<div className={styles.welcome}><span><Sparkles size={22}/></span><h2>{tr('welcome')}</h2><p>{tr(activeContext?.insightId?'reportIntro':activeContext?.attemptId?'resultContext':'intro')}</p><div className={styles.suggestions}>{(activeContext?.insightId?['reportQuestion','reportNextSteps']:['grammar','stats','features']).map(k=><button key={k} disabled={!enabled||busy} onClick={()=>sendContent(tr(k))}>{tr(k)}</button>)}</div></div>}
         {loading&&<p role="status">{tr('loading')}</p>}
         {messages.map(m=><ChatMessage key={m.id} message={m} tr={tr} disabled={busy} onFeedback={v=>feedback(m,v)} onRetry={()=>retryMessage(m.id)} canRetry={m.id===messages.at(-1)?.id}/>)}
         {replyingTo!==undefined&&replyingTo===active&&!hasPending&&<TypingBubble label={tr('thinking')}/>}

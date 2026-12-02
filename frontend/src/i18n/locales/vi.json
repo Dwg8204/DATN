@@ -2423,6 +2423,8 @@
     "reportContext": "Đang hỏi về báo cáo đã lưu.",
     "openReport": "Xem báo cáo",
     "reportIntro": "Mình sẽ dựa vào số liệu trong báo cáo này để giải thích và gợi ý ôn tập.",
+    "mistakeQuestion": "Hãy giải thích câu {{number}} giúp tôi. Đáp án đúng là gì và vì sao? Nếu tôi đã chọn sai, hãy chỉ ra chỗ nhầm và cách tránh lỗi này.",
+    "skillResultQuestion": "Hãy giải thích kết quả phần {{skill}} của tôi trong bài Fulltest này và gợi ý nội dung tôi nên ôn tiếp.",
     "reportQuestion": "Giải thích tiến độ trong báo cáo này.",
     "reportNextSteps": "Theo báo cáo này, tôi nên ôn gì tiếp?"
   },

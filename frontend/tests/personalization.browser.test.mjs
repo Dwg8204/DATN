@@ -359,18 +359,19 @@ test(
         waitUntil: 'domcontentloaded',
       });
       await second.page
-        .getByRole('heading', { name: 'Today’s activities' })
+        .getByRole('heading', { name: 'Today’s plan' })
         .waitFor();
-      await second.page.getByText('Missing: Writing', {exact:true}).waitFor();
-      await second.page.getByText('B1 · Preliminary', {exact:true}).waitFor();
+      await second.page.locator('dl > div').filter({has: second.page.getByText('Writing', {exact:true})}).getByText('N/A', {exact:true}).waitFor();
+      await second.page.locator('dl > div').filter({has: second.page.getByText('Reading', {exact:true})}).getByText('B1', {exact:true}).waitFor();
       await second.page.getByText('Preparing your feedback…', { exact: false }).waitFor();
       commentStatus = 'READY';
       await second.page.getByText('Keep practicing consistently.').waitFor();
       for (const status of ['HIDDEN', 'ERROR']) {
         commentStatus = status;
         await second.page.reload();
-        await second.page.getByRole('heading', { name: 'Today’s activities' }).waitFor();
-        assert.equal(await second.page.getByRole('heading', { name: 'AptiMate’s feedback' }).count(), 0);
+        await second.page.getByRole('heading', { name: 'Today’s plan' }).waitFor();
+        await second.page.getByRole('heading', { name: 'Personal feedback' }).waitFor();
+        assert.equal(await second.page.getByText('Keep practicing consistently.').count(), 0);
       }
       await second.page
         .getByText('Published reading', { exact: false })
@@ -408,10 +409,11 @@ test(
       await second.page.getByRole('link', { name: 'Goal summary', exact: true }).click();
       await second.page.getByText('Test count target reached.', { exact: true }).waitFor();
       await second.page.getByText('Not enough data to assess the target band.', { exact: true }).waitFor();
+      const nextChatMessage = () => second.page.waitForRequest(req =>
+        req.method() === 'POST' && /\/chatbot\/sessions\/[^/]+\/messages$/.test(req.url()));
+      const reportMessage = nextChatMessage();
       await second.page.getByRole('button', { name: 'Ask AptiMate about this report', exact: true }).click();
-      await second.page.getByRole('textbox', { name: 'Type a question…' }).fill('Explain this report');
-      await second.page.getByRole('button', { name: 'Send', exact: true }).click();
-      await second.page.waitForFunction(() => document.querySelector('textarea')?.value === '');
+      assert.equal((await reportMessage).postDataJSON().content, 'Explain the progress in this report.');
       assert.equal(chatPayload?.insightId, reportId);
       assert.equal(chatPayload?.attemptId, undefined);
       await second.page.getByRole('button', { name: 'Close', exact: true }).and(second.page.locator('[aria-expanded="true"]')).click();
@@ -452,22 +454,17 @@ test(
         .getByRole('button', { name: 'Mark as reviewed', exact: true })
         .click();
       await second.page
-        .getByRole('heading', { name: 'Today’s activities' })
+        .getByRole('heading', { name: 'Today’s plan' })
         .waitFor();
       assert.equal(new URL(second.page.url()).pathname, '/profile/dashboard');
       await second.page.getByRole('status').filter({ hasText: 'Mistake review completed.' }).waitFor();
       assert.equal(done, true);
       await second.page.goto(`${origin}/profile/mistakes?itemId=${itemId}`, { waitUntil: 'domcontentloaded' });
+      const mistakeMessage = nextChatMessage();
       await second.page
         .getByRole('button', { name: 'Ask AptiMate about this question' })
         .click();
-      await second.page.locator('textarea').fill('Explain this answer');
-      await second.page
-        .getByRole('button', { name: 'Send', exact: true })
-        .click();
-      await second.page.waitForFunction(
-        () => document.querySelector('textarea')?.value === '',
-      );
+      assert.match((await mistakeMessage).postDataJSON().content, /explain question 1/i);
       assert.equal(chatPayload?.attemptId, attemptId);
       assert.equal(chatPayload?.questionKey, 'p2:s1');
       assert.deepEqual(errors, []);

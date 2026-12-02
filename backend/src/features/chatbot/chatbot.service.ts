@@ -128,7 +128,7 @@ FAQ chính thức của ứng dụng (không phải kỳ thi):\n`+readFileSync(r
     if(name==='getMyLearningStats')return this.context.stats(actor);
     if(name==='getMyAttemptReview') {
       if(typeof args.attemptId!=='string'||!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(args.attemptId)
-        ||(args.questionKey!==undefined&&(typeof args.questionKey!=='string'||!/^p[1-4]:q\d{1,3}$/.test(args.questionKey))))throw chatError('CHAT_TOOL_ARGUMENTS',400);
+        ||(args.questionKey!==undefined&&(typeof args.questionKey!=='string'||!/^p[1-4]:[qs]\d{1,3}$/.test(args.questionKey))))throw chatError('CHAT_TOOL_ARGUMENTS',400);
       return this.context.review(actor,args.attemptId,args.questionKey);
     }
     if(name==='lookupWord') {
