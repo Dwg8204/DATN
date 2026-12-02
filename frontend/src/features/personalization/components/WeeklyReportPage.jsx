@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useAskAssistant } from "../../ai-chatbot/services/useAskAssistant";
 import { useTranslation } from "react-i18next";
 import ui from "./StudyReview.module.css";
 import { personalizationApi } from "../services/personalizationApi";
@@ -13,7 +14,7 @@ export default function WeeklyReportPage() {
 }
 
 function ReportDetail({ id }) {
-  const [, setSearchParams] = useSearchParams();
+  const askAssistant = useAskAssistant();
   const { t } = useTranslation();
   const [report, setReport] = useState(null);
   const [error, setError] = useState(false);
@@ -73,17 +74,7 @@ function ReportDetail({ id }) {
             {report && (
               <button
                 className={ui.primary}
-                onClick={() =>
-                  setSearchParams(
-                    (previous) => {
-                      const next = new URLSearchParams(previous);
-                      next.set("chat", "1");
-                      next.set("chatRequest", crypto.randomUUID());
-                      return next;
-                    },
-                    { replace: true },
-                  )
-                }
+                onClick={() => askAssistant(t("chat.reportQuestion"))}
               >
                 {t("personalization.askReport")}
               </button>

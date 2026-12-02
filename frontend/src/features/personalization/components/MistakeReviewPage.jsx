@@ -10,12 +10,14 @@ import { mistakeSections } from "../services/mistakePresentation";
 
 import { useToast } from "../../../context/ToastContext";
 import MistakeExplanation from "./MistakeExplanation";
+import { useAskAssistant } from "../../ai-chatbot/services/useAskAssistant";
 
 export default function MistakeReviewPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const askAssistant = useAskAssistant();
   const itemId = params.get("itemId");
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
@@ -53,14 +55,9 @@ export default function MistakeReviewPage() {
       setBusy(false);
     }
   };
-  const ask = (key) =>
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.set("attemptId", current.attemptId);
-      next.set("questionKey", key);
-      next.set("chat", "1");
-      return next;
-    });
+  const ask = (row) => askAssistant(t("chat.mistakeQuestion", { number: row.number }), {
+    attemptId: current.attemptId, questionKey: row.key,
+  });
   let number = 0;
   const parts = (current?.details ?? []).map((detail) => ({
     partNumber: detail.partNumber,
@@ -143,7 +140,7 @@ export default function MistakeReviewPage() {
                       }
                     />
                     <div className={ui.help}>
-                      <button onClick={() => ask(row.key)}>
+                      <button onClick={() => ask(row)}>
                         {t("personalization.ask")}
                       </button>
                       {current.ragEnabled &&

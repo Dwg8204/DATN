@@ -9,7 +9,8 @@ test('chat sessions, feedback, retry, ownership boundary and exam visibility',as
     import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter,useNavigate,useLocation} from 'react-router-dom';
     import i18n from './src/i18n/index.js';import Chat from './src/features/ai-chatbot/components/ChatAssistantWidget.jsx';
     i18n.changeLanguage('en');window.chatUser={id:'alice'};
-    function App(){const[n,setN]=useState(0);window.rerender=()=>setN(n+1);window.go=useNavigate();window.chatPath=useLocation().pathname+useLocation().search;return <Chat/>;}
+    import {useAskAssistant} from './src/features/ai-chatbot/services/useAskAssistant.js';
+    function App(){const[n,setN]=useState(0);window.rerender=()=>setN(n+1);window.go=useNavigate();window.askAssistant=useAskAssistant();window.chatPath=useLocation().pathname+useLocation().search;return <Chat/>;}
     createRoot(document.getElementById('root')).render(<MemoryRouter><App/></MemoryRouter>);`},
     plugins:[{name:'auth',setup(b){b.onLoad({filter:/[\\/]context[\\/]AuthContext.jsx$/},()=>({contents:'export const useAuth=()=>({user:window.chatUser});',loader:'js'}));}}],
     bundle:true,write:false,outfile:'chat.js',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"','import.meta.env':'{}'}});
@@ -122,6 +123,17 @@ test('chat sessions, feedback, retry, ownership boundary and exam visibility',as
     assert.equal(await page.getByRole('link',{name:'View report',exact:true}).getAttribute('href'),`/profile/reports/${reportA}`);
     await ask('Follow up on A');await page.getByText('Answer: Follow up on A',{exact:true}).waitFor();
     assert.equal(messages.get(sessionA).at(-1).content,'Answer: Follow up on A');
+    const beforeAuto = sentIds.length;
+    await page.evaluate(id=>window.askAssistant('Explain my Listening result',{href:'/listening/result?attemptId='+id+'&practice=true'}),reportA);
+    await page.getByText('Answer: Explain my Listening result',{exact:true}).waitFor();
+    assert.equal(sessions[0].attemptId,reportA);
+    await page.getByRole('button',{name:'Close',exact:true}).first().click();
+    await launcher.click();
+    await page.getByText('Answer: Explain my Listening result',{exact:true}).waitFor();
+    assert.equal(sentIds.length,beforeAuto+1);
+    await page.getByRole('button',{name:'New conversation',exact:true}).click();
+    await page.getByRole('button',{name:'Explain the difference between since and for'}).click();
+    await page.getByText('Answer: Explain the difference between since and for',{exact:true}).waitFor();
     await page.evaluate(()=>{window.chatUser=null;window.rerender();});assert.equal(await page.getByRole('button',{name:'AptiMate Assistant',exact:true}).count(),0);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}

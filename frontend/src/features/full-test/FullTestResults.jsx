@@ -1,5 +1,6 @@
 import {FileText,MessageCircle} from 'lucide-react';
 import InfoTooltip from '../../components/common/InfoTooltip';
+import { useAskAssistant } from '../ai-chatbot/services/useAskAssistant';
 import SkillIcon from '../../components/common/SkillIcon';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -20,6 +21,7 @@ const resultApi = {
   result: async (id, signal) => (await api.get('/full-tests/sessions/' + id + '/result', { signal })).data,
 };
 export default function FullTestResults() {
+  const askAssistant = useAskAssistant();
   const { id } = useParams(),
     { t, i18n } = useTranslation(),
     { skill, label } = useLabels();
@@ -133,7 +135,7 @@ export default function FullTestResults() {
                 {row.adjustedByCore && <span>{tr('adjusted')} <InfoTooltip label={tr('adjusted')} text={tr('explain')}/></span>}
               </p>
               <div className={layout.actions}>
-                <Link to={href}><FileText size={14}/> {label('result')}</Link><Link to={href + '&chat=1'}><MessageCircle size={14}/> {tr('chat')}</Link>
+                <Link to={href}><FileText size={14}/> {label('result')}</Link><button type="button" onClick={() => askAssistant(t('chat.skillResultQuestion', { skill: skill(key) }), { href })}><MessageCircle size={14}/> {tr('chat')}</button>
                 {reason === 'AI_FAILED' && row.canRetry && (
                   <button disabled={Boolean(retrying)} onClick={() => retry(row)}>
                     {tr('retry')}

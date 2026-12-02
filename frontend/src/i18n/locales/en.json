@@ -2423,6 +2423,8 @@
     "reportContext": "Discussing a saved report.",
     "openReport": "View report",
     "reportIntro": "I will use this report’s saved statistics to explain your progress and suggest practice.",
+    "mistakeQuestion": "Please explain question {{number}}. What is the correct answer and why? If I chose a wrong answer, show me where I went wrong and how to avoid that mistake.",
+    "skillResultQuestion": "Please explain my {{skill}} result in this Fulltest and suggest what I should practise next.",
     "reportQuestion": "Explain the progress in this report.",
     "reportNextSteps": "Based on this report, what should I practice next?"
   },
