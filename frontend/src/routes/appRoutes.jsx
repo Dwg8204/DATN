@@ -1,5 +1,6 @@
 import FullTestResults from '../features/full-test/FullTestResults';
-import Catalog, { Overview as FullTestOverview } from '../features/full-test/Catalog';
+import Catalog from '../features/full-test/Catalog';
+import FullTestOverview from '../features/full-test/Overview';
 import SessionPage from '../features/full-test/SessionPage';
 import MainLayout from '../components/layout/MainLayout';
 import TestLayout from '../components/layout/TestLayout';

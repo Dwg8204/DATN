@@ -1,1 +1,4 @@
 .filters,.results button{display:flex;align-items:center;gap:8px}.filters>*{min-width:0;padding:8px;border:1px solid var(--border);border-radius:8px;color:var(--text-primary);background:var(--bg-surface)}.filters input{flex:1}.results{display:grid;margin:12px 0}.results button{justify-content:space-between;text-align:start;padding:12px;background:var(--bg-surface);border:0;border-bottom:1px solid var(--border);color:var(--text-primary);cursor:pointer}.results button:hover,.results button[aria-pressed=true]{background:var(--brand-subtle)}.results button:focus-visible{outline:2px solid var(--brand)}
+.filters {display:grid;grid-template-columns:minmax(0,1fr) auto;}
+.filters input:only-child {grid-column:1/-1;}
+.filters select {width:auto;max-width:min(38vw,160px);}

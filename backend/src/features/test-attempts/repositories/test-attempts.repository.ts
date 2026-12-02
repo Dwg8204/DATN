@@ -221,7 +221,12 @@ export class TestAttemptsRepository {
     return this.dataSource.query<Array<Record<string, unknown>>>(
       `SELECT DISTINCT ON (s.test_id)
               a.id AS "attemptId",s.test_id AS "testId",a.status,a.grading_status AS "gradingStatus",a.score::float8 AS score,
-              a.max_score::float8 AS "maxScore",a.started_at AS "startedAt",a.submitted_at AS "submittedAt"
+              a.component,a.scope,a.max_score::float8 AS "maxScore",
+              CASE WHEN a.component='SPEAKING' AND a.scope='PART' THEN NULL ELSE a.estimated_cefr END AS "estimatedCefr",
+              CASE WHEN a.component='READING' THEN jsonb_build_object('method',a.result->>'method',
+                'parts',a.result->'parts','counts',a.result->'counts') END AS "readingGrade",
+              count(*) FILTER (WHERE a.status='SUBMITTED') OVER (PARTITION BY s.test_id)::int AS attempts,
+              a.started_at AS "startedAt",a.submitted_at AS "submittedAt"
        FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
        WHERE a.full_test_attempt_id IS NULL AND a.component<>'FULL_TEST' AND a.student_id=$1 AND s.test_id=ANY($2::uuid[]) AND a.purpose=$3
        ORDER BY s.test_id,a.started_at DESC,a.id DESC`,

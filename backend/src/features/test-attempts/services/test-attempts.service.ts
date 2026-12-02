@@ -209,7 +209,7 @@ export class TestAttemptsService {
     if (!testIds.length || testIds.length > 100 || testIds.some(id => !uuid.test(id))) {
       throw new ApplicationError('ATTEMPT_INVALID_TEST_IDS', 'Choose between 1 and 100 valid tests.', 400);
     }
-    return { data: await this.repository.states(actor.id, testIds, 'EXAM') };
+    return { data: presentHistoryRows(await this.repository.states(actor.id, testIds, 'EXAM')) };
   }
 
   async finalizeExpiredBatch(limit = 25): Promise<number> {

@@ -43,6 +43,8 @@ export class FullTestCatalogService {
         sessionId: last?.id,
         lastResult: last?.attempts ? last.latest_result : null,
         cefr: last?.estimated_cefr,
+        startedAt: last?.attempts ? last.latest_started_at : null,
+        submittedAt: last?.attempts ? last.latest_submitted_at : null,
         state:
           last?.status === 'IN_PROGRESS'
             ? 'active'

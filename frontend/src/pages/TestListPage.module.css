@@ -186,7 +186,7 @@
 }
 
 .cardTop {
-  height: 137px;
+  min-height: 137px;
   padding: 0 12px;
   display: flex;
   flex-direction: column;
@@ -273,6 +273,7 @@
 }
 
 .cardActions {
+  margin-top: auto;
   display: flex;
   align-items: flex-start;
   gap: 32px;

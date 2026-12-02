@@ -1,5 +1,5 @@
 import SkillIcon from '../../components/common/SkillIcon';
-import { Lock, Unlock } from 'lucide-react';
+import Pagination from '../../components/common/Pagination';
 import {SKILLS} from '../../constants/skills';
 import { useEffect, useState } from "react";
 import TestPickerDialog from "../../components/common/TestPickerDialog";
@@ -20,8 +20,8 @@ function Picker({ component, purpose, choose, close, selected }) {
   const { label, skill } = useLabels(),
     [search, setSearch] = useState(""),
     [state, setState] = useState(""),
-    [page, setPage] = useState(1),
-    pageSize = 5;
+    [page, setPage] = useState(1);
+  const pageSize = 5;
   const { data, error, loading } = useResource("candidates", {
     purpose,
     component,
@@ -34,7 +34,8 @@ function Picker({ component, purpose, choose, close, selected }) {
     <TestPickerDialog title={label("choose")+" · "+skill(component)} onClose={close} search={search} searchLabel={label("search")} onSearch={v=>{setSearch(v);setPage(1)}}
       selected={data?.items.find(c=>c.testId===selected)?.snapshotId} items={(data?.items??[]).map(c=>({...c,statusLabel:label(c.state)}))} onChoose={choose}
       filter={<select aria-label={label("status")} value={state} onChange={e=>{setState(e.target.value);setPage(1)}}>{["","done","notDone"].map(v=><option key={v} value={v}>{label(v||"all")}</option>)}</select>}
-      footer={data?.total>pageSize && <><button aria-label={label("backList")} disabled={page===1} onClick={()=>setPage(page-1)}>‹</button>{page}<button aria-label={label("continue")} disabled={page*pageSize>=data.total} onClick={()=>setPage(page+1)}>›</button></>}>
+      footer={data?.total > 0 && <Pagination compact page={page} pageSize={pageSize} totalItems={data.total}
+        onPageChange={setPage} /> }>
       {loading&&<PageLoader/>}{error&&<p role="alert">{error}</p>}{data&&!data.total&&<p>{label("none")}</p>}
     </TestPickerDialog>
   );
@@ -47,7 +48,6 @@ export default function Builder({ purpose, manual, change, confirm }) {
     );
   const [rolled, setRolled] = useState(false);
   const [parts, setParts] = useState(() => readDraft(key)),
-    [locks, setLocks] = useState({}),
     [picker, setPicker] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""), [missing, setMissing] = useState([]);
@@ -59,7 +59,7 @@ export default function Builder({ purpose, manual, change, confirm }) {
     try {
       const keep = Object.fromEntries(
         order
-          .filter((s) => parts[s] && (only ? s !== only : locks[s]))
+          .filter((s) => parts[s] && only && s !== only)
           .map((s) => [s, parts[s].testId]),
       );
       const { items } = await post("random-preview", { purpose, keep });
@@ -89,9 +89,9 @@ export default function Builder({ purpose, manual, change, confirm }) {
       </div>
       </header><div className={styles.tools}>
         <span>{label("selected", { count: picked.length })} · {picked.reduce((sum,key)=>sum+parts[key].durationMinutes,0)} {label("min")}</span>
-        {!manual && (
+        {!manual && picked.length === 0 && (
           <button className={styles.primary} disabled={busy} onClick={() => roll()}>
-            {label(picked.length ? "reroll" : "generate")}
+            {label("generate")}
           </button>
         )}
       </div>
@@ -112,8 +112,7 @@ export default function Builder({ purpose, manual, change, confirm }) {
               </button>
             ) : (
               <div className={styles.actions}>
-                <button aria-pressed={!!locks[s]} disabled={!parts[s]||busy} onClick={()=>setLocks({...locks,[s]:!locks[s]})}>{locks[s]?<Lock size={16}/>:<Unlock size={16}/>} {label("keep")}</button>
-                <button disabled={busy || locks[s]} onClick={() => roll(s)}>
+                <button disabled={busy} onClick={() => roll(s)}>
                   {label("rerollOne")}
                 </button>
               </div>
