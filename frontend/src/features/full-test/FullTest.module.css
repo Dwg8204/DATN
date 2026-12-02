@@ -209,3 +209,20 @@
 .chips details[data-invalid="true"] summary{color:var(--brand);border-color:currentColor}
 .page,.page h1,.builder,.builderHead h2,.builder input,.builder select,.randomCard h2 {font-family:var(--font-ui);}
 .builderHead .actions button[aria-selected="true"] {background:var(--brand);border-color:var(--brand);color:white;font-weight:700;}
+
+.randomCard {
+  container-type: inline-size;
+}
+
+.randomCard .actions {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+.randomCard .actions button {
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: clamp(4px, 3cqi, 16px);
+  font-size: clamp(12px, 4.5cqi, 16px);
+  white-space: nowrap;
+}
