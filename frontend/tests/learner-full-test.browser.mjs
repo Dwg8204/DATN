@@ -27,14 +27,19 @@ const set = {
   title: "Published fixture",
   order,
   components,
-  state: "notDone",
-  attempts: 0,
+  state: "done",
+  attempts: 3,
+  lastResult: "submitted-attempt",
+  cefr: "B2",
+  startedAt: "2026-10-01T10:00:00Z",
+  submittedAt: "2026-10-01T12:00:00Z",
 };
 try {
   for (const [width, lang, theme] of [1280,768,390].flatMap(width=>['vi','en'].map(lang=>[width,lang,width===390?'dark':'light']))) {
-    const strings = JSON.parse(
+    const locale = JSON.parse(
       readFileSync("./src/i18n/locales/" + lang + ".json", "utf8"),
-    ).fullTest;
+    );
+    const strings = locale.fullTest;
     const context = await browser.newContext({
       viewport: { width, height: 900 },
       permissions: ["microphone"],
@@ -142,7 +147,13 @@ try {
       });
     });
     const shot=async name=>{if(process.env.FULL_TEST_SHOTS){assert.equal(await page.getByText('Unexpected Application Error!').count(),0,name);await page.screenshot({path:join(process.env.FULL_TEST_SHOTS,width+'-'+lang+'-'+name+'.png')});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow '+await page.evaluate(()=>Array.from(document.querySelectorAll('body *')).filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(el=>el.className).join(',')))}};
-    await page.goto(origin+'/full-test/overview');await page.locator('h1').waitFor();await shot('overview');
+    await page.goto(origin+'/full-test/overview');await page.getByRole('heading',{name:locale.fullTestOverview.title,exact:true}).waitFor();
+    const comments = page.getByRole('region', {name:locale.comments.title, exact:true});
+    assert.equal(await comments.count(), 0);
+    assert.equal(await page.getByRole('table', {name:locale.fullTestOverview.bands}).getByRole('row').count(), 5);
+    assert.ok(await page.getByText(locale.fullTestOverview.exampleTotal, {exact:true}).isVisible());
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await shot('overview');
     const button = (name, scope = page) =>
       scope.getByRole("button", { name, exact: true });
     for (purpose of ["EXAM", "PRACTICE"])
@@ -155,7 +166,10 @@ try {
           name: strings.random, exact:true,
         });
         await custom.waitFor();
+        await comments.waitFor();
         await button(strings.start).waitFor();
+        await page.getByText('B2', {exact:true}).waitFor();
+        await page.getByText('02:00:00', {exact:true}).waitFor();
         assert.ok(
           (await custom.boundingBox()).y <=
             (await button(strings.start).boundingBox()).y,

@@ -4,7 +4,7 @@ import { getPagination, isValidPageInput, MAX_PAGE_SIZE, pageNumbers } from './p
 import styles from './Pagination.module.css';
 import { useTranslation } from 'react-i18next';
 
-export default function Pagination({ page, totalItems, pageSize, onPageChange, onPageSizeChange }) {
+export default function Pagination({ page, totalItems, pageSize, onPageChange, onPageSizeChange, compact = false }) {
   const { t } = useTranslation();
   const sizesId = useId();
   const { total, current } = getPagination(totalItems, page, pageSize);
@@ -26,8 +26,8 @@ export default function Pagination({ page, totalItems, pageSize, onPageChange, o
   };
 
   return (
-    <div className={styles.pagination}>
-      <form onSubmit={changeSize}>
+    <div className={styles.pagination} data-compact={compact || undefined}>
+      {!compact && <form onSubmit={changeSize}>
         <label>
           {t('common.rowsPerPage')}
           <input
@@ -45,7 +45,7 @@ export default function Pagination({ page, totalItems, pageSize, onPageChange, o
           {[5, 10, 20, 50, 100].map(number => <option key={number} value={number} />)}
         </datalist>
         <button type="submit" disabled={!validSize}>{t('common.apply')}</button>
-      </form>
+      </form>}
 
       <nav aria-label={t('common.pagination')}>
         <button type="button" aria-label={t('common.previousPage')} disabled={current === 1} onClick={() => onPageChange(current - 1)}>
@@ -60,14 +60,14 @@ export default function Pagination({ page, totalItems, pageSize, onPageChange, o
         </button>
       </nav>
 
-      <form onSubmit={goToPage}>
+      {!compact && <form onSubmit={goToPage}>
         <label>
           {t('common.goToPage')}
           <input aria-label={t('common.goToPage')} type="number" min="1" max={total} required value={target} onChange={event => setTarget(event.target.value)} />
         </label>
         <span>{t('common.ofPages', { total })}</span>
         <button type="submit" disabled={!validPage}>{t('common.go')}</button>
-      </form>
+      </form>}
     </div>
   );
 }

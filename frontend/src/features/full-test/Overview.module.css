@@ -1,0 +1,76 @@
+/* goddesign | extension of existing system */
+.page {
+  --accent:#ad1826; --ink:#251f20; --muted:#625b5b; --rule:#dcd5d1;
+  --warm:#faf1ea; --tint:#fff3ef; --stripe:#faf7f4;
+  background:var(--bg-surface-warm); color:var(--ink);
+  padding:46px clamp(20px,5vw,80px) 42px; font-family:Arial,sans-serif;
+}
+:global([data-theme="dark"]) .page {
+  --accent:#ff9ea5; --ink:var(--text-primary); --muted:var(--text-secondary);
+  --rule:var(--border); --warm:var(--warning-bg); --tint:var(--brand-active-bg); --stripe:var(--bg-hover);
+}
+.page h1,.page h2,.page h3,.page h4,.page p,.page dl,.page dd,.page ul {margin:0;}
+.page h1,.scoring h2 {text-transform:uppercase; font-size:27px; line-height:1.25; color:var(--accent);}
+.page h1 {padding-bottom:14px; border-bottom:1px solid var(--ink);}
+.page p {color:var(--muted); line-height:1.55;}
+.page > section {margin-top:32px;}
+.page > section > h2 {color:var(--accent); font-size:25px; margin-bottom:16px;}
+.intro {display:flex; align-items:center; justify-content:space-between; gap:28px; margin-top:24px;}
+.intro h2 {font-size:37px; line-height:1.15;}
+.intro p {font-size:19px; margin-top:12px;}
+.intro dl {flex:0 0 min(34%,440px); display:grid; grid-template-columns:1fr 1fr; border-radius:10px; background:var(--warm); padding:14px 0;}
+.intro dl div {display:flex; flex-direction:column-reverse; padding:0 18px;}
+.intro dl div + div {border-left:1px solid var(--rule);}
+.intro dt {font-size:14px; color:var(--muted);}
+.intro dd {font-weight:700; font-size:33px;}
+.intro dl div:first-child dd {color:var(--accent);}
+.skills {list-style:none; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px;}
+.skills li,.modes > section {padding:15px; background:var(--bg-surface); border:1px solid var(--rule); border-radius:9px;}
+.skills li {display:grid; grid-template-columns:1fr auto; gap:6px; align-content:start; align-items:center; min-height:144px;}
+.icon {width:36px; height:36px; display:grid; place-items:center; border-radius:9px; background:var(--stripe);}
+.skills b {grid-area:1/2; color:var(--skill-color); font-size:14px;}
+.skills strong,.skills p {grid-column:1/-1;}
+.skills strong {margin-top:7px; font-size:18px;}
+.skills p {font-size:14px;}
+.modes {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px;}
+.modes > section {padding:18px; border-radius:12px;}
+.modes > section:first-child,.example {background:var(--tint);}
+.modes h3 {font-size:23px;}
+.modes p {margin:6px 0 18px; max-width:48ch;}
+.links {display:flex; flex-wrap:wrap; align-items:center; gap:20px;}
+.links a,.scoring a {display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-weight:600; text-decoration:none;}
+.links a:first-child {border:1px solid var(--accent); padding:9px 14px; border-radius:8px;}
+.modes > section:first-child .links a:first-child {background:var(--accent); color:var(--bg-surface);}
+.page a:hover {text-decoration:underline;}
+.scoring {border-top:1px solid var(--rule); padding-top:28px;}
+.scoring h3 {margin-top:24px; font-size:22px;}
+.scoring p {margin:9px 0; max-width:110ch; font-size:17px;}
+.scoring table {width:100%; border-collapse:collapse; margin:14px 0; text-align:left;}
+.scoring th,.scoring td {padding:10px 22px; text-align:left;}
+.scoring thead {color:var(--accent); background:var(--warm);}
+.scoring tbody tr {background:var(--bg-surface);}
+.scoring tbody tr:nth-child(even) {background:var(--stripe);}
+.example {padding:18px; border-radius:10px; margin:16px 0 22px;}
+.example h4 {font-size:18px;color:var(--accent);}
+.scoring a {margin-top:10px;}
+@media(max-width:1000px) and (min-width:701px) {.skills {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:700px) {
+  .page {padding:26px 20px 36px;}
+  .page h1,.page > section > h2 {font-size:22px;}
+  .intro {display:block;}
+  .intro h2 {font-size:27px;}
+  .intro p {font-size:16px;}
+  .intro dl {margin-top:18px; padding:9px 0;}
+  .intro dd {font-size:24px;}
+  .skills,.modes {grid-template-columns:minmax(0,1fr);}
+  .skills {gap:8px;}
+  .skills li {min-height:74px; padding:10px; grid-template-columns:36px minmax(0,1fr) auto; gap:2px 10px; align-content:center;}
+  .skills .icon {grid-area:1/1/3/2;}
+  .skills strong {grid-area:1/2; margin:0; font-size:16px;}
+  .skills b {grid-area:1/3; font-size:12px;}
+  .skills p {grid-area:2/2/3/4; font-size:12px;}
+  .modes {gap:16px;}
+  .modes p,.scoring p,.scoring a,.scoring table {font-size:14px;}
+  .scoring h3 {font-size:18px;}
+  .scoring th,.scoring td {padding:10px 12px;}
+}

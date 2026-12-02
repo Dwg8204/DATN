@@ -1,23 +1,22 @@
-import PageLoader from '../../../components/common/PageLoader.jsx';
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
-import ProfileSidebar from '../../profile/components/ProfileSidebar';
-import RichTextContent from '../../../components/common/RichTextContent';
-import AnswerExplanation from '../../../components/common/AnswerExplanation';
-import { personalizationApi } from '../services/personalizationApi';
-import { mistakeSections } from '../services/mistakePresentation';
-import layout from '../../profile/pages/ProfilePage.module.css';
-import styles from './Personalization.module.css';
-import { useToast } from '../../../context/ToastContext';
-import MistakeExplanation from './MistakeExplanation';
+import PageLoader from "../../../components/common/PageLoader.jsx";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import ui from "./StudyReview.module.css";
+import RichTextContent from "../../../components/common/RichTextContent";
+import AnswerExplanation from "../../../components/common/AnswerExplanation";
+import { personalizationApi } from "../services/personalizationApi";
+import { mistakeSections } from "../services/mistakePresentation";
+
+import { useToast } from "../../../context/ToastContext";
+import MistakeExplanation from "./MistakeExplanation";
 
 export default function MistakeReviewPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { showSuccess, showError } = useToast();
   const [params, setParams] = useSearchParams();
-  const itemId = params.get('itemId');
+  const itemId = params.get("itemId");
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,11 +44,11 @@ export default function MistakeReviewPage() {
     setBusy(true);
     try {
       await personalizationApi.markReviewed(itemId);
-      showSuccess(t('personalization.reviewSaved'));
-      navigate('/profile/dashboard');
+      showSuccess(t("personalization.reviewSaved"));
+      navigate("/profile/dashboard");
     } catch {
       setError(true);
-      showError(t('personalization.reviewFailed'));
+      showError(t("personalization.reviewFailed"));
     } finally {
       setBusy(false);
     }
@@ -57,96 +56,126 @@ export default function MistakeReviewPage() {
   const ask = (key) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);
-      next.set('attemptId', current.attemptId);
-      next.set('questionKey', key);
-      next.set('chat', '1');
+      next.set("attemptId", current.attemptId);
+      next.set("questionKey", key);
+      next.set("chat", "1");
       return next;
     });
+  let number = 0;
+  const parts = (current?.details ?? []).map((detail) => ({
+    partNumber: detail.partNumber,
+    sections: mistakeSections(detail).map((section) => ({
+      ...section,
+      rows: section.rows.map((row) => ({ ...row, number: ++number })),
+    })),
+  }));
   return (
-    <div className={layout.page}>
-      <div className={layout.container}>
-        <ProfileSidebar activeTab="mistakes" />
-        <main className={layout.content}>
-          <section className={styles.card}>
-            <h1>{t('personalization.mistakesTitle')}</h1>
-            <Link to="/profile/dashboard">{t('personalization.backPlan')}</Link>
-            {error && (
-              <p role="alert" className={styles.error}>
-                {t('personalization.reviewFailed')}
-              </p>
-            )}
-            {!itemId && <p>{t('personalization.chooseReview')}</p>}
-            {itemId && !current && !error && (
-              <PageLoader />
-            )}
-            {current?.details.map((detail) => (
-              <section key={detail.partNumber}>
-                <h2>
-                  {t(`personalization.skills.${current.component}`)} · Part{' '}
-                  {detail.partNumber}
-                </h2>
-                {mistakeSections(detail).map((section) => (
-                  <section key={section.id}>
-                    {section.context && (
-                      <div className={styles.context}>
-                        <RichTextContent value={section.context} />
-                      </div>
+    <div className={ui.page}>
+      <div className={ui.wrap}>
+        <Link className={ui.back} to="/profile/dashboard">
+          ← {t("personalization.backPlan")}
+        </Link>
+        <h1>{t("personalization.mistakesTitle")}</h1>
+        {error && (
+          <p role="alert" className={ui.error}>
+            {t("personalization.reviewFailed")}
+          </p>
+        )}
+        {!itemId && <p>{t("personalization.chooseReview")}</p>}
+        {itemId && !current && !error && <PageLoader />}
+        {parts.map((detail) => (
+          <section key={detail.partNumber}>
+            <div className={ui.part}>
+              <h2>
+                {t(`personalization.skills.${current.component}`)} ·{" "}
+                {t("common.part", { number: detail.partNumber })}
+              </h2>
+              <span>
+                {t("personalization.reviewCount", {
+                  count: detail.sections.reduce(
+                    (sum, section) => sum + section.rows.length,
+                    0,
+                  ),
+                })}
+              </span>
+            </div>
+            {detail.sections.map((section) => (
+              <section key={section.id}>
+                {section.context && (
+                  <div className={ui.context}>
+                    <RichTextContent value={section.context} />
+                  </div>
+                )}
+                {section.audioUrl && (
+                  <audio controls preload="none" src={section.audioUrl} />
+                )}
+                {section.rows.map((row) => (
+                  <article className={ui.question} key={row.key}>
+                    <div className={ui.prompt}>
+                      <h3>{row.number}</h3>
+                      <RichTextContent value={row.prompt} />
+                    </div>
+                    {row.audioUrl && (
+                      <audio controls preload="none" src={row.audioUrl} />
                     )}
-                    {section.audioUrl && (
-                      <audio controls preload="none" src={section.audioUrl} />
-                    )}
-                    {section.rows.map((row) => (
-                      <article className={styles.question} key={row.key}>
-                        <h3>{row.key}</h3>
-                        <RichTextContent value={row.prompt} />
-                        {row.audioUrl && (
-                          <audio controls preload="none" src={row.audioUrl} />
-                        )}
-                        <p>{t('personalization.yourAnswer')}</p>
+                    <div className={ui.answers}>
+                      <div>
+                        <strong>×　{t("personalization.yourAnswer")}</strong>
                         <RichTextContent
-                          value={row.selected ?? t('personalization.noAnswer')}
+                          value={row.selected ?? t("personalization.noAnswer")}
                         />
-                        <p>{t('personalization.correctAnswer')}</p>
+                      </div>
+                      <div>
+                        <strong>✓　{t("personalization.correctAnswer")}</strong>
                         <RichTextContent
                           value={
                             row.correct ??
-                            t('personalization.answerUnavailable')
+                            t("personalization.answerUnavailable")
                           }
                         />
-                        <AnswerExplanation
-                          open
-                          text={
-                            row.outcome.explanation ||
-                            t('personalization.noExplanation')
-                          }
-                        />
-                        <button onClick={() => ask(row.key)}>
-                          {t('personalization.ask')}
-                        </button>
-                        {current.ragEnabled && ['INCORRECT', 'SKIPPED'].includes(row.outcome.outcome?.outcome) &&
-                          <MistakeExplanation attemptId={current.attemptId} questionKey={row.key} />}
-                      </article>
-                    ))}
-                  </section>
+                      </div>
+                    </div>
+                    <AnswerExplanation
+                      open
+                      text={
+                        row.outcome.explanation ||
+                        t("personalization.noExplanation")
+                      }
+                    />
+                    <div className={ui.help}>
+                      <button onClick={() => ask(row.key)}>
+                        {t("personalization.ask")}
+                      </button>
+                      {current.ragEnabled &&
+                        ["INCORRECT", "SKIPPED"].includes(
+                          row.outcome.outcome?.outcome,
+                        ) && (
+                          <MistakeExplanation
+                            attemptId={current.attemptId}
+                            questionKey={row.key}
+                          />
+                        )}
+                    </div>
+                  </article>
                 ))}
               </section>
             ))}
-            {current && (
-              <div className={styles.actions}>
-                <button
-                  disabled={busy || current.done || !current.canMarkDone}
-                  onClick={finish}
-                >
-                  {t(
-                    current.done
-                      ? 'personalization.reviewed'
-                      : 'personalization.markReviewed',
-                  )}
-                </button>
-              </div>
-            )}
           </section>
-        </main>
+        ))}
+        {current && (
+          <div className={ui.end}>
+            <button
+              disabled={busy || current.done || !current.canMarkDone}
+              onClick={finish}
+            >
+              {t(
+                current.done
+                  ? "personalization.reviewed"
+                  : "personalization.markReviewed",
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

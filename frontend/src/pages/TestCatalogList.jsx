@@ -10,7 +10,6 @@ export default function TestCatalogList({
   setActiveTab,
   query,
   setQuery,
-  skill,
   handleReviewTest,
   startTest,
   isAuthenticated,
@@ -114,31 +113,25 @@ export default function TestCatalogList({
                           alt={ui('Thumbnail')}
                         />
                       </div>
-                      {test.status === 'completed' && !test.hideStats ? (
+                      {test.status === 'completed' || test.canReview ? (
                         <div className={styles.cardDetails}>
                           <div className={styles.cardDesc}>{test.desc}</div>
                           <div className={styles.statsList}>
+                            {test.attempts != null && <div className={styles.statItem}>
+                              <span className={styles.statLabel}>{t('fullTestAdmin.attempts')}:</span>
+                              <span className={styles.statValue}>{test.attempts}</span>
+                            </div>}
                             <div className={styles.statItem}>
                               <span className={styles.statLabel}>{t('common.submitted')}:</span>
-                              <span className={styles.statValue}>{test.submitted}</span>
+                              <span className={styles.statValue}>{test.submitted ?? '—'}</span>
                             </div>
                             <div className={styles.statItem}>
                               <span className={styles.statLabel}>{t('common.duration')}:</span>
-                              <span className={styles.statValue}>{test.duration}</span>
+                              <span className={styles.statValue}>{test.duration ?? '—'}</span>
                             </div>
                             <div className={styles.statItem}>
-                              <span className={styles.statLabel}>
-                                {skill === 'writing'
-                                  ? ui('{{value0}}:', { value0: t('common.score') })
-                                  : ui('{{value0}}:', { value0: t('common.accuracy') })}
-                              </span>
-                              <span
-                                className={`${styles.statValue} ${test.accuracy == null ? '' : test.accuracy >= 80 ? styles.statValueSuccess : styles.statValueDanger}`}
-                              >
-                                {test.accuracy == null
-                                  ? t('common.awaitingScore')
-                                  : ui('{{value0}}%', { value0: test.accuracy })}
-                              </span>
+                              <span className={styles.statLabel}>{t('common.score')}:</span>
+                              <span className={styles.statValue}>{test.scoreLabel ?? t('common.awaitingScore')}</span>
                             </div>
                           </div>
                         </div>

@@ -212,7 +212,7 @@ export class PracticeAttemptsService {
 
   async states(rawTestIds: string, actor: AuthUser) {
     const ids = this.testIds(rawTestIds);
-    return { data: await this.repository.states(actor.id, ids, 'PRACTICE') };
+    return { data: presentHistoryRows(await this.repository.states(actor.id, ids, 'PRACTICE')) };
   }
 
   private async present(attempt: AttemptRow) {

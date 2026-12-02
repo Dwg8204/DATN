@@ -49,7 +49,7 @@ async function catalogSession(authenticated = false, itemCount = 1) {
   if(path.includes('/comments')) return respond({data:{comments:[],total:0,page:1,pageSize:20,hasMore:false}});
   if(path.includes('attempt')){
    if(request.method()==='POST')calls.start++;else calls.history++;
-   return respond({data:[{testId:'catalog-test',attemptId:'attempt-1',status:'SUBMITTED',submittedAt:'2026-10-01T10:00:00Z',score:8,maxScore:10}]});
+   return respond({data:[{testId:'catalog-test',attemptId:'attempt-1',status:'SUBMITTED',submittedAt:'2026-10-01T10:00:00Z',score:8,maxScore:10,estimatedCefr:'B2',attempts:3}]});
   }
   if(/(reading|listening|speaking|writing|grammar)-tests/.test(path)){
    const row={id:'catalog-test',title:'Public catalog test',name:'Public catalog test',mode:url.searchParams.get('mode')||'full',section:'Full Test',questionType:'Test'};
@@ -82,6 +82,17 @@ for(const skill of ['reading','listening','speaking','writing','grammar-vocab'])
    await page.goto(origin+'/'+skill+'/tests', { waitUntil: 'domcontentloaded' });
    await page.getByText('Public catalog test',{exact:true}).waitFor();
    await page.getByText(/^(Completed|Đã hoàn thành)$/i).waitFor();
+   await page.getByText(skill === 'grammar-vocab' ? '40/50' : 'B2',{exact:true}).waitFor();
+   if (skill === 'grammar-vocab') {
+    for (const width of [1280, 768, 390]) {
+     await page.setViewportSize({width,height:900});
+     const card = page.locator('[class*="testCard"]').filter({hasText:'40/50'});
+     await card.locator('[class*="cardTitle"]').evaluate(title => { title.textContent = 'Ngữ pháp và Từ vựng – Đề thi thử tổng hợp '.repeat(3); });
+     const score = await card.getByText('40/50',{exact:true}).boundingBox();
+     const actions = await card.locator('[class*="cardActions"]').boundingBox();
+     assert.ok(score.y + score.height < actions.y, `Score overlaps actions at ${width}px`);
+    }
+   }
    assert.ok(calls.history>0);assert.deepEqual(errors,[]);
   }finally{await context.close();}
  });

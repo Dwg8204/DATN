@@ -16,7 +16,7 @@ import { readingTestsApi } from '../features/admin/reading/services/readingTests
 import { getApiError } from '../services/apiError';
 import { testAttemptsApi } from '../features/test-attempts/services/testAttemptsApi';
 import { practiceAttemptsApi } from '../features/test-attempts/services/practiceAttemptsApi';
-import { formatDuration } from '../features/test-attempts/utils/attemptTime';
+import { catalogAttemptStats } from './catalogAttemptStats';
 import useUrlQueryState, { queryParam } from '../hooks/useUrlQueryState';
 import { useTranslation } from 'react-i18next';
 
@@ -118,9 +118,7 @@ export default function TestListPage({ purpose = 'EXAM' }) {
             tabId: test.mode,
             status: completed ? 'completed' : inProgress ? 'inProgress' : 'notStarted',
             attemptId: attempt?.attemptId,
-            submitted: completed ? new Date(attempt.submittedAt).toLocaleString('vi-VN') : undefined,
-            duration: completed && attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : undefined,
-            accuracy: completed && Number(attempt.maxScore) ? Math.round((Number(attempt.score) / Number(attempt.maxScore)) * 100) : undefined,
+            ...catalogAttemptStats(attempt, skill),
             apiManaged: true,
           }; }),
           totalItems: result.pagination?.totalItems ?? 0,
@@ -160,9 +158,7 @@ export default function TestListPage({ purpose = 'EXAM' }) {
                 tabId: test.mode,
                 status: completed ? 'completed' : inProgress ? 'inProgress' : 'notStarted',
                 attemptId: attempt?.attemptId,
-                submitted: completed && attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString('vi-VN') : undefined,
-                duration: completed && attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : undefined,
-                accuracy: completed && Number(attempt.maxScore) ? Math.round((Number(attempt.score) / Number(attempt.maxScore)) * 100) : null,
+                ...catalogAttemptStats(attempt, skill),
                 apiManaged: true,
               };
             }),
@@ -201,9 +197,7 @@ export default function TestListPage({ purpose = 'EXAM' }) {
               const completed = attempt?.status === 'SUBMITTED';
               return { ...test, title: test.title || test.name, desc: `AptiMate ${catalog.label} ${test.section}`,
                 part: test.section, tabId: test.mode, status: completed ? 'completed' : 'notStarted',
-                attemptId: attempt?.attemptId, submitted: completed && attempt.submittedAt ? new Date(attempt.submittedAt).toLocaleString('vi-VN') : undefined,
-                duration: completed && attempt.startedAt && attempt.submittedAt ? formatDuration(attempt.startedAt, attempt.submittedAt) : undefined,
-                accuracy: completed && Number(attempt.maxScore) ? Math.round((Number(attempt.score) / Number(attempt.maxScore)) * 100) : null,
+                attemptId: attempt?.attemptId, ...catalogAttemptStats(attempt, skill),
                 apiManaged: true };
             }),
             totalItems: result.pagination?.totalItems ?? rows.length, loading: false, error: '',

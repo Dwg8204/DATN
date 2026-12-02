@@ -1,6 +1,5 @@
 const heroImage = 'https://res.cloudinary.com/dkrisyrlh/image/upload/v1784771005/pexels-andy-barbour-6684265_dvbyxl.jpg';
-import { SKILLS } from '../../constants/skills';
-import { HOME_FEATURES } from '../../pages/homeFeatures';
+import { catalogAttemptStats } from '../../pages/catalogAttemptStats';
 import CommentSection from '../../components/shared/CommentSection/CommentSection';
 import RoleGuard from "../auth/components/RoleGuard";
 import { useState } from "react";
@@ -12,7 +11,6 @@ import listStyles from "../../pages/TestListPage.module.css";
 import { useAuth } from "../../context/AuthContext";
 import {
   listUrl,
-  order,
   totalMinutes,
   sessionUrl,
   useLabels,
@@ -22,7 +20,7 @@ import Builder from "./Builder";
 import Confirmation from "./Confirmation";
 import styles from "./FullTest.module.css";
 
-function Resume({ purpose }) {
+export function Resume({ purpose }) {
   const { label, skill } = useLabels(),
     { data } = useResource("sessions/active", { purpose });
   return data?.status === "IN_PROGRESS" ? (
@@ -38,30 +36,8 @@ function Resume({ purpose }) {
     </Link>
   ) : null;
 }
-export function Overview() {
-  const {data: settings} = useResource("settings");
-  const minutes = settings?.durationMinutes;
-  const { label, skill } = useLabels(),
-    { user } = useAuth();
-  return (
-    <section className={styles.page}>
-      <header className={styles.hero} style={{'--hero-image': 'url('+heroImage+')'}}>
-        <h1>{label("overview")}</h1><p>{label("intro",{minutes: minutes ? Object.values(minutes).reduce((a,b)=>a+b,0) : "…"})}</p>
-        <div className={styles.actions}>{["EXAM","PRACTICE"].map(p=><Link key={p} className={listStyles.doTestBtn} to={listUrl(p)}>{label(p)}</Link>)}</div>
-      </header>
-      {user && <div className={styles.modes}><Resume purpose="EXAM"/><Resume purpose="PRACTICE"/></div>}
-      <div className={styles.modes}>{["EXAM","PRACTICE"].map((p,i)=><section key={p}>
-        <img src={HOME_FEATURES[i?2:4].image} onError={e=>{e.currentTarget.style.display='none'}} alt=""/><h2>{label(p)}</h2><p>{label(i?"practiceRules":"examRules")}</p>
-        <div className={styles.actions}><Link to={listUrl(p)}>{label("view")}</Link><Link to={listUrl(p)+"?source=custom"}>{label("custom")}</Link></div>
-      </section>)}</div>
-      <ol className={styles.timeline}>{order.map(s=>{const Icon=SKILLS[s].icon;return <li key={s} style={{'--skill':SKILLS[s].color}}><Icon aria-hidden="true"/><strong>{skill(s)}</strong><span>{minutes?.[s] ?? SKILLS[s].minutes} {label("min")}</span></li>})}</ol>
-      <details className={styles.rules}><summary>{label("scoreRule")}</summary><p>{label("scoring")}</p><a target="_blank" rel="noreferrer" href="https://www.britishcouncil.org/exam/aptis/practice-materials">{label("source")}</a></details>
-      <CommentSection skill="full-test"/>
-    </section>
-  );
-}
 export default function Catalog({ purpose }) {
-  const { label, skill } = useLabels(),
+  const { label } = useLabels(),
     [params, setParams] = useSearchParams();
   const { user } = useAuth();
   const allowedRoles = purpose === "EXAM" ? ["STUDENT"] : ["STUDENT", "ADMIN"];
@@ -103,12 +79,13 @@ export default function Catalog({ purpose }) {
       ) : (
         <TestCatalogList title={label(purpose)} purpose={purpose} query={search}
           setQuery={value => {setSearch(value); setPage(1);}}
+          afterList={<div className={listStyles.commentSectionWrapper}><CommentSection skill="full-test" /></div>}
           beforeList={user && <Resume purpose={purpose}/>}
           firstCard={<section className={styles.randomCard}><Shuffle size={30}/><h2>{label("custom")}</h2><p>{label("customHelp")}</p><div className={styles.actions}>{["random","manual"].map(mode=><button key={mode} className={listStyles.reviewBtn} onClick={()=>setParams({source:"custom",custom:mode})}>{label(mode)}</button>)}</div></section>}
           tests={(list.data?.items ?? []).map(row => ({...row, part:label("meta",{minutes:totalMinutes(row.components)}), pictureUrl:row.cover?.pictureUrl || heroImage,
-            desc:<span className={styles.dots}>{row.order.map(key=><i key={key} title={skill(key)} style={{background:SKILLS[key].color}}>{row.completed?.includes(key)?"✓":""}</i>)} {row.cefr}</span>,
+            ...catalogAttemptStats({...row, estimatedCefr: row.cefr}),
             status:{active:"inProgress",done:"completed",notDone:"notStarted"}[row.state],
-            hideStats:true,canReview:Boolean(row.lastResult),actionLabel:label(row.state === "active" ? "resume" : "start")}))}
+            canReview:Boolean(row.lastResult),actionLabel:label(row.state === "active" ? "resume" : "start")}))}
           startTest={row => row.state === "active" ? navigate(sessionUrl(row.sessionId)) : setParams({set:row.id})}
           handleReviewTest={row => navigate(sessionUrl(row.lastResult))}
           isAuthenticated={Boolean(user)} loading={list.loading} error={list.error}

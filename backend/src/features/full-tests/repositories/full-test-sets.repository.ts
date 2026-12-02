@@ -66,9 +66,10 @@ export class FullTestSetsRepository {
     return manager.query(
       `SELECT DISTINCT ON(s.test_id) s.test_id,a.id,a.status,
       ARRAY(SELECT c.component::text FROM test_attempts c WHERE c.full_test_attempt_id=a.id AND c.status='SUBMITTED') AS completed,
+      first_value(a.started_at) OVER w AS latest_started_at, first_value(a.submitted_at) OVER w AS latest_submitted_at,
       first_value(a.id) OVER w AS latest_result,first_value(a.estimated_cefr) OVER w AS estimated_cefr,
       count(*) FILTER(WHERE a.status='SUBMITTED') OVER(PARTITION BY s.test_id)::int AS attempts FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id
-      WHERE a.student_id=$1 AND a.component='FULL_TEST' AND a.purpose=$2 WINDOW w AS (PARTITION BY s.test_id ORDER BY (a.status='SUBMITTED') DESC,a.started_at DESC) ORDER BY s.test_id,a.started_at DESC`,
+      WHERE a.student_id=$1 AND a.component='FULL_TEST' AND a.purpose=$2 WINDOW w AS (PARTITION BY s.test_id ORDER BY (a.status='SUBMITTED') DESC,a.submitted_at DESC NULLS LAST,a.started_at DESC,a.id DESC) ORDER BY s.test_id,a.started_at DESC`,
       [studentId, purpose],
     );
   }
