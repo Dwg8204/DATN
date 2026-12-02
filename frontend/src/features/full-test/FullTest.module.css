@@ -207,5 +207,5 @@
 .dots i{width:14px;height:14px;font-size:10px;line-height:14px;text-align:center;font-style:normal;color:white}.page>h1{font-size:clamp(1.4rem,2vw,2rem);font-weight:800;color:var(--brand);text-transform:uppercase}.resume progress{height:8px}.backLink{display:inline-flex;gap:8px;margin:12px 0}.builderHead h2{font-size:1.5rem;font-weight:800}.primary{cursor:pointer;border:0;font:inherit}
 
 .chips details[data-invalid="true"] summary{color:var(--brand);border-color:currentColor}
-.page,.page h1,.builder,.builderHead h2,.builder input,.builder select,.randomCard h2 {font-family:Arial,sans-serif;}
+.page,.page h1,.builder,.builderHead h2,.builder input,.builder select,.randomCard h2 {font-family:var(--font-ui);}
 .builderHead .actions button[aria-selected="true"] {background:var(--brand);border-color:var(--brand);color:white;font-weight:700;}

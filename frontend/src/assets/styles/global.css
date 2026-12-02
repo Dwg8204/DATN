@@ -1,6 +1,6 @@
 :root, [data-theme="light"] {
   color-scheme: light;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-ui);
   line-height: 1.5;
   font-weight: 400;
   color: var(--text-primary);

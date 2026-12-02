@@ -1,7 +1,7 @@
 .popover { --width: min(350px, calc(100vw - 24px)); position: fixed; z-index: 2500; left: clamp(12px, calc(var(--anchor-x) - 40px), calc(100vw - var(--width) - 12px)); top: clamp(12px, calc(var(--anchor-y) + 8px), calc(100vh - 520px)); width: var(--width); max-height: min(500px, calc(100vh - 24px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #262a30; border-radius: 14px; background: #101116; color: #f5f5f7; box-shadow: 0 18px 55px rgba(0,0,0,.4); }
 .popover header { display: flex; justify-content: space-between; gap: 12px; padding: 14px 14px 11px; background: #10211e; }
 .popover h2 { margin: 0; font-size: 19px; line-height: 1.2; }
-.popover header p { margin: 4px 0 0; color: #a9b2bb; font-family: "Segoe UI", "Noto Sans", "Arial Unicode MS", sans-serif; font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.popover header p { margin: 4px 0 0; color: #a9b2bb; font-family: var(--font-ui); font-size: 14px; font-weight: 400; letter-spacing: 0; }
 .headerActions { display: flex; align-items: flex-start; gap: 4px; }
 .headerActions button, .popover nav button, .folderToggle, .folders button { border: 0; color: inherit; background: transparent; cursor: pointer; }
 .headerActions button { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; }
