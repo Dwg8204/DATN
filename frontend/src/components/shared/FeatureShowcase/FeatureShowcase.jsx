@@ -1,91 +1,81 @@
-import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import PaginationDots from '../../common/PaginationDots';
-import styles from './FeatureShowcase.module.css';
+import { useTranslation } from 'react-i18next';
+import { HOME_FEATURES, REVIEW_IMAGES } from '../../../pages/homeFeatures';
+import './FeatureShowcase.css';
 
-export default function FeatureShowcase({
-  sectionTitle = 'Key Features',
-  featureTitle = 'Realistic Aptis Exam Experience',
-  featureImage = 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=1200&h=800&q=85',
-  featureDescription = 'AptiMate recreates the Aptis test format, question types, and timing so you can practise Listening, Reading, Writing, Speaking, Grammar, and Vocabulary with confidence. Study on desktop or mobile, receive instant results, review every answer, and focus your practice on the skills that need the most improvement.',
-  totalDots = 3,
-  activeDot = 0,
-  features,
-}) {
-  const ui = useUiTranslation();
-  const slides = useMemo(() => features || [
-    { title: featureTitle, description: featureDescription, image: featureImage },
-    {
-      title: 'Instant Results and Detailed Review',
-      description: 'See your result immediately, review every answer, and understand which areas should be prioritised in your next practice session.',
-      image: featureImage,
-    },
-    {
-      title: 'Practice Anywhere, On Any Device',
-      description: 'Continue your Aptis preparation smoothly on desktop, tablet, or mobile with the same familiar test experience.',
-      image: featureImage,
-    },
-  ], [features, featureDescription, featureImage, featureTitle]);
-  const [currentSlide, setCurrentSlide] = useState(activeDot);
-  const carouselRef = useRef(null);
-
-  const goToSlide = (index) => {
-    const next = (index + slides.length) % slides.length;
-    const carousel = carouselRef.current;
-    carousel?.scrollTo({ left: carousel.clientWidth * next, behavior: 'smooth' });
-    setCurrentSlide(next);
-  };
-
+function ReviewWall({ title, vi }) {
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width:700px)').matches);
+  const [selected, setSelected] = useState(null);
+  const dialog = useRef(null);
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setCurrentSlide((current) => {
-        const next = (current + 1) % slides.length;
-        const carousel = carouselRef.current;
-        carousel?.scrollTo({ left: carousel.clientWidth * next, behavior: 'smooth' });
-        return next;
-      });
-    }, 3000);
-    return () => window.clearInterval(timer);
-  }, [slides.length]);
-
-  const handleScroll = () => {
-    const carousel = carouselRef.current;
-    if (!carousel?.clientWidth) return;
-    setCurrentSlide(Math.round(carousel.scrollLeft / carousel.clientWidth));
-  };
-
+    const media = window.matchMedia('(max-width:700px)');
+    const resize = () => setMobile(media.matches);
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+  useEffect(() => {
+    if (selected !== null) dialog.current.showModal();
+  }, [selected]);
+  const columns = mobile ? 2 : 5;
+  const label = index => (vi ? 'Cảm nhận của người học ' : 'Learner review ') + (index + 1);
   return (
-    <div className={styles.section}>
-      <div className={styles.content}>
-        <span className={styles.sectionTitle}>{sectionTitle}</span>
-        <div className={styles.carouselFrame}>
-          <button type="button" className={`${styles.arrowButton} ${styles.arrowPrevious}`} aria-label={ui("Previous feature")} onClick={() => goToSlide(currentSlide - 1)}>
-            <ChevronLeft aria-hidden="true" />
-          </button>
-          <div ref={carouselRef} className={styles.carouselViewport} onScroll={handleScroll}>
-            {slides.map((slide) => {
-              const Slide = slide.to ? Link : 'div';
-              return (
-              <Slide key={slide.id ?? slide.title} to={slide.to} className={styles.showcase} draggable={false}>
-                <div className={styles.textWrap}>
-                  <span className={styles.featureTitle}>{ui(slide.title)}</span>
-                  <span className={styles.featureDescription}>{slide.description}</span>
-                </div>
-                <div className={styles.imageWrap}>
-                  <img src={slide.image} alt={slide.imageAlt ?? slide.title} className={styles.featureImage} loading="lazy" width={1200} height={800} />
-                </div>
-              </Slide>
-              );
-            })}
-          </div>
-          <button type="button" className={`${styles.arrowButton} ${styles.arrowNext}`} aria-label={ui("Next feature")} onClick={() => goToSlide(currentSlide + 1)}>
-            <ChevronRight aria-hidden="true" />
-          </button>
-        </div>
+    <section id="voices">
+      <h2>{title}</h2>
+      <div id="wall">
+        {Array.from({ length: columns }, (_, col) => {
+          const indexes = REVIEW_IMAGES.map((_, i) => i).filter(i => i % columns === col);
+          return <div className="track" key={col}>
+            {[...indexes, ...indexes].map((index, position) =>
+              <button type="button" className="shot" key={position} tabIndex={position < indexes.length ? 0 : -1}
+                onClick={() => setSelected(index)}>
+                <img src={REVIEW_IMAGES[index]} alt={label(index)} loading="lazy" />
+              </button>
+            )}
+          </div>;
+        })}
       </div>
-      <PaginationDots total={features ? slides.length : totalDots} active={currentSlide} />
-    </div>
+      <dialog ref={dialog} id="zoom" aria-label={selected === null ? title : label(selected)}
+        onClose={() => setSelected(null)} onClick={e => { if (e.target === dialog.current) dialog.current.close(); }}>
+        {selected !== null && <img src={REVIEW_IMAGES[selected]} alt={label(selected)} />}
+        <button type="button" aria-label={vi ? 'Đóng ảnh' : 'Close image'} onClick={() => dialog.current.close()}>×</button>
+      </dialog>
+    </section>
   );
+}
+
+export default function FeatureShowcase() {
+  const { t, i18n } = useTranslation();
+  const vi = i18n.language.startsWith('vi');
+  const [active, setActive] = useState(0);
+  const [focused, setFocused] = useState(false);
+  const count = HOME_FEATURES.length;
+  const slide = HOME_FEATURES[active];
+  useEffect(() => {
+    if (focused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => setActive((active + 1) % count), 5000);
+    return () => window.clearTimeout(timer);
+  }, [active, count, focused]);
+  return <>
+    <section id="showcase">
+      <h2>{t('home.keyFeatures')}</h2>
+      <div id="stage">
+        <button id="prev" className="step" aria-label={vi ? 'Ảnh trước' : 'Previous slide'} onClick={() => setActive((active + count - 1) % count)}>‹</button>
+        {HOME_FEATURES.map((item, index) => {
+          const distance = (index - active + count) % count;
+          const pos = distance === count - 1 ? -1 : distance;
+          return <Link key={item.id} className="paper" data-pos={pos} to={item.to} tabIndex={pos === 0 ? 0 : -1}
+            aria-hidden={Math.abs(pos) > 1} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+            <img src={item.image} alt={item.title + ' — ' + (vi ? item.vi : item.en)} width="1280" height="780" />
+          </Link>;
+        })}
+        <button id="next" className="step" aria-label={vi ? 'Ảnh sau' : 'Next slide'} onClick={() => setActive((active + 1) % count)}>›</button>
+      </div>
+      <h3 id="caption">{slide.title}</h3>
+      <p id="hint">{vi ? slide.vi : slide.en}</p>
+      <div id="dots">{HOME_FEATURES.map((item, i) => <button key={item.id} aria-label={item.title}
+        aria-current={i === active} onClick={() => setActive(i)} />)}</div>
+    </section>
+    <ReviewWall title={t('home.reviews')} vi={vi} />
+  </>;
 }
