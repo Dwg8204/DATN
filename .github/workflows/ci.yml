@@ -16,6 +16,8 @@ jobs:
       - name: Check release scripts and resolved Compose model
         env:
           POSTGRES_PASSWORD: ci_only
+          PGADMIN_DEFAULT_EMAIL: admin@example.org
+          PGADMIN_DEFAULT_PASSWORD: ci_only_pgadmin
           JWT_ACCESS_SECRET: ci_only_access
           JWT_REFRESH_SECRET: ci_only_refresh
           BACKEND_IMAGE: ghcr.io/example/backend:ci
