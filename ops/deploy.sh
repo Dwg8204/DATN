@@ -101,6 +101,14 @@ if grep -Fq '[ ]' <<< "$migrations"; then
   dc "$candidate" run --rm -T --no-deps backend "${orm[@]}" migration:run -d dist/database/data-source.js
 fi
 
+# Seed this catalog batch once per production installation. The database
+# transaction is idempotent if deployment stops before the marker is written.
+seed_marker="$state/seed-additional-full-tests-v1.done"
+if [[ ! -e "$seed_marker" ]]; then
+  dc "$candidate" run --rm -T --no-deps backend npm run db:seed:full-tests:additional
+  touch "$seed_marker"
+fi
+
 if ! activate "$candidate"; then
   dc "$candidate" ps -a >&2 || true
   if [[ ! -e "$candidate/migrated" ]]; then
