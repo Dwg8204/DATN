@@ -10,6 +10,7 @@ import { authHash, EnrollmentService, SocialIdentity } from './enrollment.servic
 import { PasswordService } from './password.service';
 
 export function safeOAuthReturn(value: unknown): string {
+  // eslint-disable-next-line no-control-regex -- Reject ASCII control characters in OAuth return paths.
   return typeof value === 'string' && /^\/(?!\/)/.test(value) && !/[\\\r\n\x00-\x20]/.test(value)
     && !/%(?:2f|5c|0[ad])/i.test(value) && !value.startsWith('/api/') ? value.slice(0, 1000) : '/';
 }
@@ -22,7 +23,7 @@ export function providerName(value: string): 'google' | 'facebook' {
 export class SocialAuthService {
   private certificates: { expires: number; keys: Record<string, string> } | null = null;
   constructor(private readonly db: DataSource, private readonly config: ConfigService, private readonly jwt: JwtService,
-    private readonly users: AuthRepository, private readonly passwords: PasswordService, private readonly enrollments: EnrollmentService) {}
+    private readonly users: AuthRepository, private readonly passwords: PasswordService, private readonly enrollments: EnrollmentService) { }
 
   enabled(provider: string) {
     return String(this.config.get(`${provider.toUpperCase()}_AUTH_ENABLED`, false)) === 'true';
@@ -37,7 +38,7 @@ export class SocialAuthService {
     const production = this.config.get('app.env') === 'production';
     if (url.username || url.password || url.search || url.hash || url.pathname !== `/${this.config.get('app.apiPrefix', 'api/v1')}/auth/${provider}/callback`
       || (production && (url.protocol !== 'https:' || url.origin !== this.config.get('app.frontendOrigin')))
-      || (!production && url.protocol !== 'https:' && !['localhost','127.0.0.1','[::1]'].includes(url.hostname)))
+      || (!production && url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
       throw new ApplicationError('OAUTH_CONFIGURATION_INVALID', 'Provider callback is not configured correctly.', 503);
     return { id, secret, redirect };
   }
@@ -55,10 +56,14 @@ export class SocialAuthService {
       [authHash(state), authHash(browser), provider, nonce, verifier, safeOAuthReturn(returnPath), user?.id ?? null, user?.authVersion ?? null]);
     const url = new URL(provider === 'google' ? 'https://accounts.google.com/o/oauth2/v2/auth'
       : `https://www.facebook.com/${this.config.getOrThrow<string>('FACEBOOK_GRAPH_API_VERSION')}/dialog/oauth`);
-    url.search = new URLSearchParams({ client_id: id, redirect_uri: redirect, response_type: 'code', state,
+    url.search = new URLSearchParams({
+      client_id: id, redirect_uri: redirect, response_type: 'code', state,
       scope: provider === 'google' ? 'openid email profile' : 'public_profile,email',
-      ...(provider === 'google' ? { nonce, code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-        code_challenge_method: 'S256', prompt: 'select_account' } : {}) }).toString();
+      ...(provider === 'google' ? {
+        nonce, code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+        code_challenge_method: 'S256', prompt: 'select_account'
+      } : {})
+    }).toString();
     return { url: url.href, browser };
   }
 
@@ -88,10 +93,10 @@ export class SocialAuthService {
           }
           await m.query(`INSERT INTO user_auth_identities(user_id,provider,provider_subject,provider_email)
             VALUES($1,$2,$3,$4)`, [user.id, provider, identity.subject, identity.email ?? null]);
-          await m.query(`INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,changes) VALUES($1,'AUTH_IDENTITY_LINKED','user',$1,$2)`, [user.id, JSON.stringify({provider})]);
+          await m.query(`INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,changes) VALUES($1,'AUTH_IDENTITY_LINKED','user',$1,$2)`, [user.id, JSON.stringify({ provider })]);
         });
       } catch (e) {
-        if ((e as {code?: string}).code === '23505') throw new ApplicationError('IDENTITY_ALREADY_LINKED', 'This provider account is already linked.', 409);
+        if ((e as { code?: string }).code === '23505') throw new ApplicationError('IDENTITY_ALREADY_LINKED', 'This provider account is already linked.', 409);
         throw e;
       }
       return { linked: true, returnPath: '/account/connections' };
@@ -116,8 +121,10 @@ export class SocialAuthService {
   }
   async identities(user: AuthUser) {
     const credential = await this.users.findCredentialByEmail(user.email);
-    return { hasPassword: Boolean(credential?.passwordHash), identities: await this.db.query(
-      'SELECT provider,created_at,last_login_at FROM user_auth_identities WHERE user_id=$1 ORDER BY provider', [user.id]) };
+    return {
+      hasPassword: Boolean(credential?.passwordHash), identities: await this.db.query(
+        'SELECT provider,created_at,last_login_at FROM user_auth_identities WHERE user_id=$1 ORDER BY provider', [user.id])
+    };
   }
   async unlink(user: AuthUser, provider: string) {
     providerName(provider);
@@ -127,7 +134,7 @@ export class SocialAuthService {
       if (!row.password_hash) throw new ApplicationError('SET_PASSWORD_REQUIRED', 'Set a password first.', 400);
       await m.query('DELETE FROM user_auth_identities WHERE user_id=$1 AND provider=$2', [user.id, provider]);
       await this.users.revokeAllRefreshTokens(user.id, m);
-      await m.query(`INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,changes) VALUES($1,'AUTH_IDENTITY_UNLINKED','user',$1,$2)`, [user.id, JSON.stringify({provider})]);
+      await m.query(`INSERT INTO audit_logs(actor_id,action,entity_type,entity_id,changes) VALUES($1,'AUTH_IDENTITY_UNLINKED','user',$1,$2)`, [user.id, JSON.stringify({ provider })]);
     });
   }
 
@@ -141,8 +148,10 @@ export class SocialAuthService {
   private async identity(provider: 'google' | 'facebook', code: string, verifier: string, nonce: string): Promise<SocialIdentity> {
     const { id, secret, redirect } = this.settings(provider);
     if (provider === 'google') {
-      const token = await this.json('https://oauth2.googleapis.com/token', { method: 'POST',
-        body: new URLSearchParams({ code, client_id: id, client_secret: secret, redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: verifier }) });
+      const token = await this.json('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        body: new URLSearchParams({ code, client_id: id, client_secret: secret, redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: verifier })
+      });
       if (typeof token.id_token !== 'string') throw new ApplicationError('OAUTH_TOKEN_INVALID', 'Invalid provider response.', 400);
       if (!this.certificates || this.certificates.expires < Date.now()) {
         this.certificates = { keys: await this.json('https://www.googleapis.com/oauth2/v1/certs'), expires: Date.now() + 300_000 };
@@ -152,24 +161,34 @@ export class SocialAuthService {
         let key = this.certificates.keys[header.kid];
         if (!key) { this.certificates = { keys: await this.json('https://www.googleapis.com/oauth2/v1/certs'), expires: Date.now() + 300_000 }; key = this.certificates.keys[header.kid]; }
         if (!key || header.alg !== 'RS256') throw new Error('Invalid key');
-        const claims = await this.jwt.verifyAsync(token.id_token, { publicKey: key, algorithms: ['RS256'], audience: id,
-          issuer: ['https://accounts.google.com', 'accounts.google.com'] });
+        const claims = await this.jwt.verifyAsync(token.id_token, {
+          publicKey: key, algorithms: ['RS256'], audience: id,
+          issuer: ['https://accounts.google.com', 'accounts.google.com']
+        });
         if (claims.nonce !== nonce || typeof claims.sub !== 'string' || !claims.sub || typeof claims.exp !== 'number' || (claims.azp && claims.azp !== id)) throw new Error('Invalid claims');
-        return { provider, subject: claims.sub, email: typeof claims.email === 'string' ? claims.email : undefined,
-          firstName: String(claims.given_name ?? '').slice(0, 100), lastName: String(claims.family_name ?? '').slice(0, 100) };
+        return {
+          provider, subject: claims.sub, email: typeof claims.email === 'string' ? claims.email : undefined,
+          firstName: String(claims.given_name ?? '').slice(0, 100), lastName: String(claims.family_name ?? '').slice(0, 100)
+        };
       } catch { throw new ApplicationError('OAUTH_TOKEN_INVALID', 'Invalid provider identity.', 400); }
     }
-    const token = await this.json(`${this.facebookBase()}/oauth/access_token`, { method: 'POST',
-      body: new URLSearchParams({ client_id: id, client_secret: secret, redirect_uri: redirect, code }) });
+    const token = await this.json(`${this.facebookBase()}/oauth/access_token`, {
+      method: 'POST',
+      body: new URLSearchParams({ client_id: id, client_secret: secret, redirect_uri: redirect, code })
+    });
     if (typeof token.access_token !== 'string') throw new ApplicationError('OAUTH_TOKEN_INVALID', 'Invalid provider response.', 400);
     const debug = await this.json(`${this.facebookBase()}/debug_token?${new URLSearchParams({ input_token: token.access_token })}`,
       { headers: { Authorization: `Bearer ${id}|${secret}` } });
-    if (!debug.data?.is_valid || debug.data.app_id !== id || typeof debug.data.user_id !== 'string' || !Number.isFinite(debug.data.expires_at) || debug.data.expires_at <= Date.now()/1000)
+    if (!debug.data?.is_valid || debug.data.app_id !== id || typeof debug.data.user_id !== 'string' || !Number.isFinite(debug.data.expires_at) || debug.data.expires_at <= Date.now() / 1000)
       throw new ApplicationError('OAUTH_TOKEN_INVALID', 'Invalid provider identity.', 400);
-    const profile = await this.json(`${this.facebookBase()}/me?${new URLSearchParams({ fields: 'id,email,first_name,last_name',
-      appsecret_proof: createHmac('sha256', secret).update(token.access_token).digest('hex') })}`, { headers: { Authorization: `Bearer ${token.access_token}` } });
+    const profile = await this.json(`${this.facebookBase()}/me?${new URLSearchParams({
+      fields: 'id,email,first_name,last_name',
+      appsecret_proof: createHmac('sha256', secret).update(token.access_token).digest('hex')
+    })}`, { headers: { Authorization: `Bearer ${token.access_token}` } });
     if (profile.id !== debug.data.user_id) throw new ApplicationError('OAUTH_TOKEN_INVALID', 'Invalid provider identity.', 400);
-    return { provider, subject: profile.id, email: typeof profile.email === 'string' ? profile.email : undefined,
-      firstName: String(profile.first_name ?? '').slice(0,100), lastName: String(profile.last_name ?? '').slice(0,100) };
+    return {
+      provider, subject: profile.id, email: typeof profile.email === 'string' ? profile.email : undefined,
+      firstName: String(profile.first_name ?? '').slice(0, 100), lastName: String(profile.last_name ?? '').slice(0, 100)
+    };
   }
 }
