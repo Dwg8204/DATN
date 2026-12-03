@@ -3,7 +3,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { AuthUser, RoleCode } from '../types/auth-user.type';
 
 export interface UserCredential extends AuthUser {
-  passwordHash: string;
+  passwordHash: string | null;
 }
 
 export interface StoredRefreshToken {
@@ -29,7 +29,7 @@ export interface PasswordResetChallenge {
 
 type UserRow = {
   id: string; email: string; first_name: string; last_name: string; role: RoleCode;
-  status: AuthUser['status']; password_hash: string; auth_version: number;
+  status: AuthUser['status']; password_hash: string | null; auth_version: number;
 };
 
 @Injectable()
@@ -59,20 +59,6 @@ export class AuthRepository {
          )) LIMIT 1`, [id, familyId ?? null],
     );
     return rows[0] ? this.toUser(rows[0]) : null;
-  }
-
-  async createStudent(input: { email: string; passwordHash: string; firstName: string; lastName: string }): Promise<AuthUser> {
-    return this.dataSource.transaction(async manager => {
-      const rows = await manager.query<UserRow[]>(
-        `INSERT INTO users(email, password_hash, first_name, last_name, role_id, status, email_verified_at)
-         SELECT $1, $2, $3, $4, id, 'ACTIVE', now() FROM roles WHERE code='STUDENT'
-         RETURNING id, email::text, first_name, last_name, status, password_hash, auth_version,
-           (SELECT code FROM roles WHERE id=users.role_id) AS role`,
-        [input.email, input.passwordHash, input.firstName, input.lastName],
-      );
-      if (!rows[0]) throw new Error('STUDENT role has not been seeded.');
-      return this.toUser(rows[0]);
-    });
   }
 
   async updateLastLogin(userId: string): Promise<void> {
@@ -204,7 +190,7 @@ export class AuthRepository {
          AND reset_grant_expires_at>now() AND used_at IS NULL AND revoked_at IS NULL FOR UPDATE`, [grantHash],
       );
       if (!rows[0]) return false;
-      await manager.query('UPDATE users SET password_hash=$1,password_changed_at=now(),updated_at=now() WHERE id=$2', [passwordHash, rows[0].user_id]);
+      await manager.query(`UPDATE users SET password_hash=$1,password_changed_at=now(),updated_at=now(),email_verified_at=now(),email_verification_source='EMAIL_OTP' WHERE id=$2`, [passwordHash, rows[0].user_id]);
       await manager.query('UPDATE password_reset_tokens SET used_at=now(),reset_grant_hash=NULL WHERE id=$1', [rows[0].id]);
       await this.revokePendingPasswordResets(manager, rows[0].user_id);
       await this.revokeAllRefreshTokens(rows[0].user_id, manager);

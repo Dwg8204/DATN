@@ -14,6 +14,7 @@ import { createValidationPipe } from './common/validation/create-validation.pipe
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   const config = app.get(ConfigService);
+  app.getHttpAdapter().getInstance().set('trust proxy', config.get<number>('TRUST_PROXY_HOPS', 0));
   app.enableShutdownHooks();
   const requestContext = new RequestContextMiddleware();
   app.use(requestContext.use.bind(requestContext));

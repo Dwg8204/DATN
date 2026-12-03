@@ -1,3 +1,5 @@
+import AuthPrivacyPage from '../features/auth/pages/AuthPrivacyPage';
+import { VerifyEmailPage, OAuthCompletePage, ConnectionsPage } from '../features/auth/pages/IdentityPages';
 import FullTestResults from '../features/full-test/FullTestResults';
 import Catalog from '../features/full-test/Catalog';
 import FullTestOverview from '../features/full-test/Overview';
@@ -40,6 +42,11 @@ export const appRoutes = [
     path: '/',
     element: <MainLayout />,
     children: [
+      { path: 'privacy', element: <AuthPrivacyPage /> },
+      { path: 'data-deletion', element: <AuthPrivacyPage deletion /> },
+      { path: 'auth/verify-email', element: <VerifyEmailPage /> },
+      { path: 'auth/complete', element: <OAuthCompletePage /> },
+      { path: 'account/connections', element: <RoleGuard allowedRoles={['ADMIN', 'STUDENT']}><ConnectionsPage /></RoleGuard> },
       {
         index: true,
         element: <HomePage />,
@@ -116,11 +123,11 @@ export const appRoutes = [
         path: ':skill/practice',
         element: <TestListPage purpose="PRACTICE" />,
       },
-      {path:'full-test/overview',element:<FullTestOverview/>},
-      {path:'full-test/tests',element:<Catalog key="exam" purpose="EXAM"/>},
-      {path:'full-test/practice',element:<Catalog key="practice" purpose="PRACTICE"/>},
-      {path:'full-test/result/:id',element:<RoleGuard allowedRoles={['STUDENT','ADMIN']}><FullTestResults/></RoleGuard>},
-      {path:'full-test/session/:id',element:<RoleGuard allowedRoles={['STUDENT','ADMIN']}><SessionPage/></RoleGuard>},
+      { path: 'full-test/overview', element: <FullTestOverview /> },
+      { path: 'full-test/tests', element: <Catalog key="exam" purpose="EXAM" /> },
+      { path: 'full-test/practice', element: <Catalog key="practice" purpose="PRACTICE" /> },
+      { path: 'full-test/result/:id', element: <RoleGuard allowedRoles={['STUDENT', 'ADMIN']}><FullTestResults /></RoleGuard> },
+      { path: 'full-test/session/:id', element: <RoleGuard allowedRoles={['STUDENT', 'ADMIN']}><SessionPage /></RoleGuard> },
       ...listeningMainRoutes,
       ...speakingMainRoutes,
       ...readingMainRoutes,

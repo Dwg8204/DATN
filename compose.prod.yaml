@@ -55,6 +55,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       API_PREFIX: api/v1
+      TRUST_PROXY_HOPS: 2
       FRONTEND_ORIGIN: https://aptimate.online
       DATABASE_URL: postgresql://aptimate:${POSTGRES_PASSWORD:?use a random hex password}@postgres:5432/aptimate
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?required}

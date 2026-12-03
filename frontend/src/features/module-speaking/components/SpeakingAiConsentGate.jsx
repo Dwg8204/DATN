@@ -1,4 +1,5 @@
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../../services/api.js';
@@ -10,16 +11,21 @@ export default function SpeakingAiConsentGate({ children, requireWhenDisabled = 
   const [params] = useSearchParams();
   const attemptId = params.get('attemptId');
   const [state, setState] = useState({ id: null, data: null, error: '' });
-  const [adult, setAdult] = useState(false);
+  const { i18n } = useTranslation();
   const [accepted, setAccepted] = useState(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
+    setAccepted(false);
     if (!attemptId) return undefined;
     const controller = new AbortController();
     api.get(`/speaking-grading/${attemptId}/consent`, { signal: controller.signal, notifyOnError: false })
       .then(response => setState({ id: attemptId, data: response.data, error: '' }))
-      .catch(error => { if (!controller.signal.aborted) setState({ id: attemptId, data: null,
-        error: normalizeApiError(error, ui("Unable to verify AI assessment consent.")).message }); });
+      .catch(error => {
+        if (!controller.signal.aborted) setState({
+          id: attemptId, data: null,
+          error: normalizeApiError(error, ui("Unable to verify AI assessment consent.")).message
+        });
+      });
     return () => controller.abort();
   }, [attemptId]);
   if (!attemptId) return children;
@@ -34,20 +40,23 @@ export default function SpeakingAiConsentGate({ children, requireWhenDisabled = 
     setSaving(true);
     try {
       const response = await api.post(`/speaking-grading/${attemptId}/consent`, {
-        confirmedAdult: adult, accepted, policyVersion: state.data.policyVersion,
+        confirmedAdult: accepted, accepted, policyVersion: state.data.policyVersion,
       }, { notifyOnError: false });
       setState({ id: attemptId, data: response.data, error: '' });
     } catch (error) { setState(previous => ({ ...previous, error: normalizeApiError(error, ui("Unable to save consent.")).message })); }
     finally { setSaving(false); }
   }
   return <section className={styles.panel} aria-label={ui("Consent to Speaking AI assessment")}>
-    <h2>{ui("Speaking AI assessment — ages 18 and over only")}</h2>
-    <p>{ui("Audio, questions and task images will be sent to Groq for transcription and Google Gemini for assessment. Transcripts and feedback are saved with the result. CEFR is an AI estimate, not a certification result; scores out of 50 are for internal practice only. Do not include sensitive personal information in your answers.")}</p>
-    <p>{ui("You can decline and return to the test list. For a timed exam, the timer starts when you open the test.")}</p>
-    {state.data.billingTier === 'FREE' && <p>{ ui("Google Gemini uses the Free tier: Google may use audio, submitted content and results to improve its products; reviewers may inspect the data. Even fictional answers can identify you through your real voice. Do not send personal, sensitive or confidential information. This feature is for adults aged 18 and over and is unavailable on the Free tier in the EEA, Switzerland or the UK. When quota runs out, requests wait or fail; they do not automatically switch to paid services.") + ' ' }<a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">{ui("Gemini API terms")}</a></p>}
-    <label><input type="checkbox" checked={adult} onChange={event => setAdult(event.target.checked)} />{ ' ' + ui("I confirm that I am at least 18 years old.") }</label>
-    <label><input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} />{ ' ' + ui("I consent to sending audio to Groq and Google Gemini for assessment.") }</label>
-    <button type="button" disabled={!adult || !accepted || saving} onClick={confirm}>{saving ? ui("Saving…") : ui("Agree and continue")}</button>
+    <p>{i18n.language.startsWith('vi')
+      ? 'Chúng tôi sẽ ghi âm và sử dụng giọng nói của bạn để đánh giá kết quả, hãy tích nếu bạn đồng ý.'
+      : 'We will record and use your voice to assess your performance. Tick the box if you are agree.'}</p>
+    <label><input type="checkbox" checked={accepted} disabled={saving}
+      onChange={event => setAccepted(event.target.checked)} />{' '}
+      {i18n.language.startsWith('vi')
+        ? 'Tôi đồng ý gửi bản ghi âm để chấm bài.'
+        : 'I agree to submit my recording for assessment.'}
+    </label>
+    <button type="button" disabled={!accepted || saving} onClick={confirm}>{saving ? ui("Saving…") : ui("Agree and continue")}</button>
     <a href={params.get('practice') === 'true' ? '/speaking/practice' : '/speaking/tests'}>{ui("Decline — go back")}</a>
   </section>;
 }

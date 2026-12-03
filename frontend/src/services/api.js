@@ -12,7 +12,7 @@ const api = axios.create({
 let refreshPromise = null;
 let sessionEpoch = 0;
 let logoutDepth = 0;
-const publicAuthPath = /\/auth\/(?:login|register|refresh|logout(?:-all)?|forgot-password\/[^/?]+)(?:[/?]|$)/;
+const publicAuthPath = /\/auth\/(?:login|register|registration(?:\/[^/?]+)?|providers|refresh|logout(?:-all)?|forgot-password\/[^/?]+)(?:[/?]|$)/;
 
 export async function runDuringLogout(operation) {
   sessionEpoch += 1;

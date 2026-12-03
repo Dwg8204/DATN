@@ -1,5 +1,9 @@
 # AptiMate
 
+## Đăng ký xác minh email và đăng nhập Google/Facebook
+
+Xem [hướng dẫn cấu hình, kiểm thử local bằng Mailpit và phát hành OAuth](docs/SOCIAL_AUTH_AND_EMAIL_VERIFICATION.md). Bản cập nhật yêu cầu migration `AddSocialAuthentication1760000028000`; tài khoản cũ tiếp tục đăng nhập như trước. Google/Facebook mặc định tắt cho đến khi có credentials và callback được cấu hình.
+
 ## Chạy toàn bộ hệ thống bằng Docker Desktop
 
 Cấu hình dành cho chạy local: PostgreSQL, Mailpit, NestJS backend và React frontend. Khi chạy từ thư mục gốc, Docker tự nạp `compose.override.yaml` để bật **tự cập nhật code**: NestJS chạy watch mode, frontend chạy Vite với hot reload. Không cần cài Node.js trên máy để chạy bằng Docker.

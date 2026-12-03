@@ -12,7 +12,11 @@ export default function MockAudioRecorder({ isRecording, isFinished, timeLeft, m
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
+  const cameraRequest = useRef(0);
+
   const stopCamera = () => {
+    cameraRequest.current++;
+    if (videoRef.current) videoRef.current.srcObject = null;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
@@ -21,8 +25,14 @@ export default function MockAudioRecorder({ isRecording, isFinished, timeLeft, m
   };
 
   const startCamera = async (notify = false) => {
+    const request = ++cameraRequest.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (request !== cameraRequest.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current?.getTracks().forEach(track => track.stop());
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -30,6 +40,7 @@ export default function MockAudioRecorder({ isRecording, isFinished, timeLeft, m
       setCameraPermission('granted');
       setCameraOn(true);
     } catch (err) {
+      if (request !== cameraRequest.current) return;
       setCameraPermission('denied');
       setCameraOn(false);
       if (notify) {

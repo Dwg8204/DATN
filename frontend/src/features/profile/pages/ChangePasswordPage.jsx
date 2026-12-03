@@ -1,6 +1,9 @@
+import api from '../../../services/api';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import InfoTooltip from '../../../components/common/InfoTooltip';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ProfileSidebar from '../components/ProfileSidebar';
 import styles from './ChangePasswordPage.module.css';
 import PasswordInput from '../../auth/components/PasswordInput';
@@ -14,6 +17,10 @@ import { validatePassword } from '../../auth/utils/passwordValidation';
 
 export default function ChangePasswordPage() {
   const ui = useUiTranslation();
+  const { i18n } = useTranslation();
+  const vi = i18n.language?.startsWith('vi');
+  const [hasPassword, setHasPassword] = useState(null);
+  useEffect(() => { let active = true; api.get('/auth/identities', { notifyOnError: false }).then(({data}) => { if(active) setHasPassword(data.hasPassword); }).catch(()=>{}); return()=>{active=false;}; }, []);
   const { logout } = useAuth();
   const navigate = useNavigate();
   const { showError, showSuccess, dismissToast } = useToast();
@@ -75,7 +82,7 @@ export default function ChangePasswordPage() {
         <div className={styles.content}>
           <h1 className={styles.title}>{ui("Change password")}</h1>
 
-          <form className={styles.form} onSubmit={handleFormSubmit} noValidate>
+          {hasPassword === false ? <p>{vi ? 'Tài khoản chưa có mật khẩu AptiMate.' : 'This account does not have an AptiMate password.'} <Link to="/forgot-password">{vi ? 'Xác minh email để thiết lập mật khẩu' : 'Verify email to set a password'}</Link></p> : <form className={styles.form} onSubmit={handleFormSubmit} noValidate>
             <div className={styles.inputCol}>
               <label htmlFor="change-current" className={styles.label}>{ui("Current password")} <span className={styles.requiredMark} aria-hidden="true">*</span></label>
               <PasswordInput
@@ -88,7 +95,7 @@ export default function ChangePasswordPage() {
             </div>
 
             <div className={styles.inputCol}>
-              <label htmlFor="change-new" className={styles.label}>{ui("New Password")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip label={ui("More information")} text={ui("Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.")} /></label>
+              <label htmlFor="change-new" className={styles.label}>{ui("New Password")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip compact label={ui("More information")} text={ui("Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.")} /></label>
               <PasswordInput
                 className={styles.input}
                 id="change-new"
@@ -110,10 +117,12 @@ export default function ChangePasswordPage() {
             </div>
 
             <div className={styles.actions}>
+              <button type="button" disabled={busy} className={styles.exitBtn} onClick={() => navigate('/profile')}>{vi ? 'Thoát' : 'Exit'}</button>
               <button type="submit" disabled={busy} className={styles.saveBtn}>{ui("Save changes")}</button>
             </div>
-          </form>
+          </form>}
 
+          {hasPassword === false && <button type="button" disabled={busy} className={styles.exitBtn} onClick={() => navigate('/profile')}>{vi ? 'Thoát' : 'Exit'}</button>}
           {showConfirm && (
             <ConfirmModal
               title={ui("Change password")}

@@ -1,3 +1,6 @@
+import { SocialAuthController } from './controllers/social-auth.controller';
+import { SocialAuthService } from './services/social-auth.service';
+import { EnrollmentService } from './services/enrollment.service';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -14,8 +17,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
   imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({})],
-  controllers: [AuthController],
-  providers: [AuthRepository, AuthService, PasswordService, TokenService, PasswordResetService, MailService, JwtStrategy, JwtAuthGuard, RolesGuard],
+  controllers: [AuthController, SocialAuthController],
+  providers: [EnrollmentService, SocialAuthService, AuthRepository, AuthService, PasswordService, TokenService, PasswordResetService, MailService, JwtStrategy, JwtAuthGuard, RolesGuard],
   exports: [JwtModule, JwtAuthGuard, RolesGuard, AuthRepository, PasswordService, MailService],
 })
 export class AuthModule {}

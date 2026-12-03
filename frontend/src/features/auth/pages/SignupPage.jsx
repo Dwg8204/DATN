@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import SocialButtons from '../components/SocialButtons';
 import InfoTooltip from '../../../components/common/InfoTooltip';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { validatePassword } from '../utils/passwordValidation';
@@ -5,14 +7,13 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
 import styles from './Auth.module.css';
-import { useAuth } from '../../../context/AuthContext';
 import { authApi, getApiError } from '../services/authApi';
 import { useToast } from '../../../context/ToastContext';
 import { validateEmail } from '../utils/emailValidation';
 
 export default function SignupPage() {
   const ui = useUiTranslation();
-  const { login } = useAuth();
+  const { i18n } = useTranslation();
   const navigate = useNavigate();
   const { showError, showSuccess, dismissToast } = useToast();
 
@@ -40,10 +41,9 @@ export default function SignupPage() {
 
     setBusy(true);
     try {
-      const result = await authApi.register({ firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), password, confirmPassword });
-      login(result);
-      showSuccess(ui("Your account has been created successfully."));
-      navigate('/');
+      await authApi.register({ firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), password, confirmPassword });
+      showSuccess(i18n.language?.startsWith('vi') ? 'Đã gửi mã xác minh. Vui lòng kiểm tra email.' : 'Verification code sent. Please check your email.');
+      navigate('/auth/verify-email');
     } catch (requestError) {
       showError(getApiError(requestError, ui("Unable to create your account. Please try again.")));
     } finally {
@@ -58,7 +58,7 @@ export default function SignupPage() {
           <div className={styles.signupFormGroup}>
             <div className={styles.inputRow}>
               <div className={styles.inputColMargin}>
-                <label htmlFor="signup-first-name" className={styles.label}>{ui("First name")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip label={ui("More information")} text={ui("First name and last name must each be at most 100 characters.")} /></label>
+                <label htmlFor="signup-first-name" className={styles.label}>{ui("First name")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip compact label={ui("More information")} text={ui("First name and last name must each be at most 100 characters.")} /></label>
                 <input
                   type="text"
                   className={`${styles.input} ${styles.inputHalf}`}
@@ -70,7 +70,7 @@ export default function SignupPage() {
                 />
               </div>
               <div className={styles.inputCol}>
-                <label htmlFor="signup-last-name" className={styles.label}>{ui("Last name")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip label={ui("More information")} text={ui("First name and last name must each be at most 100 characters.")} /></label>
+                <label htmlFor="signup-last-name" className={styles.label}>{ui("Last name")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip compact label={ui("More information")} text={ui("First name and last name must each be at most 100 characters.")} /></label>
                 <input
                   type="text"
                   className={`${styles.input} ${styles.inputHalf}`}
@@ -96,7 +96,7 @@ export default function SignupPage() {
               />
             </div>
             <div className={styles.inputCol}>
-              <label htmlFor="signup-password" className={styles.label}>{ui("Password")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip label={ui("More information")} text={ui("Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.")} /></label>
+              <label htmlFor="signup-password" className={styles.label}>{ui("Password")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip compact label={ui("More information")} text={ui("Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.")} /></label>
               <PasswordInput
                 className={`${styles.input} ${styles.inputFull}`}
                 autoComplete="new-password"
@@ -122,6 +122,7 @@ export default function SignupPage() {
             <span className={styles.submitBtnText}>{ui("SIGN UP")}</span>
           </button>
         </form>
+        <SocialButtons />
         <div className={styles.signupBottomLink}>
           <span className={styles.bottomText}>{ui("Already have account?")}</span>
           <Link to="/login" className={styles.bottomAction}>{ui("Sign in")}</Link>

@@ -6,3 +6,14 @@
 .panel button:disabled { opacity: .5; cursor: default; }
 .panel a { color: inherit; }
 .disabled { padding: 12px; background: var(--bg-surface, #fff); color: var(--text-primary, #111); }
+
+.panel[aria-label] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 32px);
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}

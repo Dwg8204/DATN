@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { ApplicationError } from '../../../common/errors/application.error';
 import { ChangePasswordDto } from '../dto/change-password.dto';
 import { LoginDto } from '../dto/login.dto';
-import { RegisterDto } from '../dto/register.dto';
 import { AuthRepository } from '../repositories/auth.repository';
 import { AuthUser } from '../types/auth-user.type';
 import { PasswordService } from './password.service';
@@ -14,17 +13,6 @@ export class AuthService {
     private readonly repository: AuthRepository, private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
   ) {}
-
-  async register(dto: RegisterDto, metadata: ClientMetadata): Promise<{ user: AuthUser; tokens: TokenPair }> {
-    this.passwords.assertConfirmation(dto.password, dto.confirmPassword);
-    const email = dto.email.trim().toLowerCase();
-    if (await this.repository.findCredentialByEmail(email)) throw new ApplicationError('EMAIL_ALREADY_EXISTS', 'Email already in use.', 409);
-    const user = await this.repository.createStudent({
-      email, passwordHash: await this.passwords.hash(dto.password),
-      firstName: dto.firstName.trim(), lastName: dto.lastName.trim(),
-    });
-    return { user, tokens: await this.tokens.issue(user, metadata) };
-  }
 
   async login(dto: LoginDto, metadata: ClientMetadata): Promise<{ user: AuthUser; tokens: TokenPair }> {
     const user = await this.repository.findCredentialByEmail(dto.email.trim().toLowerCase());
