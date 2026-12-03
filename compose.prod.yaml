@@ -3,7 +3,9 @@ services:
   proxy:
     image: caddy:2-alpine
     restart: unless-stopped
-    command: ["caddy", "reverse-proxy", "--from", "aptimate.online", "--to", "frontend:80"]
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
     ports:
       - "80:80"
       - "443:443"
@@ -12,6 +14,24 @@ services:
       - caddy_config:/config
     depends_on:
       - frontend
+
+  pgadmin:
+    image: dpage/pgadmin4:9.19
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:?set the pgAdmin administrator email}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?set a separate pgAdmin administrator password}
+      PGADMIN_CONFIG_SESSION_COOKIE_SECURE: "True"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    configs:
+      - source: pgadmin_servers
+        target: /pgadmin4/servers.json
+    healthcheck:
+      test: ["CMD", "/venv/bin/python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/misc/ping', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
 
   frontend:
     build:
@@ -76,7 +96,21 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
 
+configs:
+  caddyfile:
+    content: |
+      aptimate.online {
+        reverse_proxy frontend:80
+      }
+      db.aptimate.online {
+        reverse_proxy pgadmin:80
+      }
+  pgadmin_servers:
+    content: |
+      {"Servers":{"1":{"Name":"Aptimate Production","Group":"Servers","Host":"postgres","Port":5432,"MaintenanceDB":"aptimate","Username":"viewer","SSLMode":"prefer","Shared":true}}}
+
 volumes:
+  pgadmin_data:
   caddy_data:
   caddy_config:
   postgres_data:
