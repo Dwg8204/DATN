@@ -1,0 +1,112 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
+import { DataSource } from 'typeorm';
+import { ApplicationError } from '../../../common/errors/application.error';
+import { RegisterDto } from '../dto/register.dto';
+import { EnrollmentDetailsDto } from '../dto/social-auth.dto';
+import { AuthRepository } from '../repositories/auth.repository';
+import { PasswordService } from './password.service';
+import { MailService } from './mail.service';
+
+export const authHash = (value: string) => createHash('sha256').update(value).digest('hex');
+export type SocialIdentity = { provider: 'google' | 'facebook'; subject: string; email?: string; firstName: string; lastName: string };
+type Payload = { passwordHash?: string; identity?: SocialIdentity; firstName: string; lastName: string };
+
+@Injectable()
+export class EnrollmentService {
+  constructor(private readonly db: DataSource, private readonly config: ConfigService,
+    private readonly passwords: PasswordService, private readonly mail: MailService, private readonly users: AuthRepository) {}
+
+  async register(dto: RegisterDto) {
+    this.passwords.assertConfirmation(dto.password, dto.confirmPassword);
+    this.mail.assertConfigured();
+    const email = dto.email.trim().toLowerCase();
+    if (await this.users.findCredentialByEmail(email)) throw new ApplicationError('EMAIL_ALREADY_EXISTS', 'Email already in use.', 409);
+    const token = await this.create({ passwordHash: await this.passwords.hash(dto.password), firstName: dto.firstName, lastName: dto.lastName }, email);
+    await this.send(token, { email, firstName: dto.firstName, lastName: dto.lastName });
+    return token;
+  }
+
+  async create(payload: Payload, email?: string): Promise<string> {
+    const token = randomBytes(32).toString('base64url');
+    await this.db.query(`DELETE FROM auth_enrollments WHERE expires_at<now()-interval '1 day'`);
+    await this.db.query(`INSERT INTO auth_enrollments(token_hash,email,payload,expires_at) VALUES($1,$2,$3,now()+interval '30 minutes')`,
+      [authHash(token), email ?? null, JSON.stringify(payload)]);
+    return token;
+  }
+
+  async info(token: string) {
+    const [row] = await this.db.query(`SELECT email,payload,otp_hash FROM auth_enrollments WHERE token_hash=$1 AND expires_at>now()`, [authHash(token)]);
+    if (!row) throw new ApplicationError('ENROLLMENT_EXPIRED', 'Registration expired. Please start again.', 400);
+    return { email: row.email ?? '', firstName: row.payload.firstName, lastName: row.payload.lastName,
+      codeSent: Boolean(row.otp_hash), social: Boolean(row.payload.identity) };
+  }
+
+  async send(token: string, details: EnrollmentDetailsDto) {
+    this.mail.assertConfigured();
+    const email = details.email.trim().toLowerCase();
+    const otp = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    await this.db.transaction(async m => {
+      // Serialize sends to the same address across tabs, IPs and enrollment tokens.
+      await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`enroll:${email}`]);
+      const [row] = await m.query(`SELECT * FROM auth_enrollments WHERE token_hash=$1 AND expires_at>now() FOR UPDATE`, [authHash(token)]);
+      if (!row || row.failures >= 5) throw new ApplicationError('ENROLLMENT_EXPIRED', 'Registration expired. Please start again.', 400);
+      if ((!row.payload.identity || row.sends > 0) && row.email !== email) throw new ApplicationError('ENROLLMENT_EMAIL_MISMATCH', 'Start registration again to change email.', 400);
+      const [usage] = await m.query(`SELECT COALESCE(sum(sends),0)::int AS total,max(last_sent_at) AS recent
+        FROM auth_enrollments WHERE email=$1 AND created_at>now()-interval '1 hour'`, [email]);
+      if (row.sends >= 5 || usage.total >= 5 || (usage.recent && Date.now() - new Date(usage.recent).getTime() < 60_000))
+        throw new ApplicationError('VERIFICATION_RATE_LIMIT', 'Please wait before requesting another code.', 429);
+      const [existing] = await m.query('SELECT id FROM users WHERE email=$1', [email]);
+      if (existing) throw new ApplicationError('EMAIL_ALREADY_EXISTS', 'Sign in to your existing account to link this provider.', 409);
+      if (row.payload.identity) {
+        const password = details.password ?? '';
+        this.passwords.assertConfirmation(password, password);
+        row.payload.passwordHash = await this.passwords.hash(password);
+      }
+      await m.query(`UPDATE auth_enrollments SET email=$2,payload=$3,otp_hash=$4,
+        sends=sends+1,last_sent_at=now(),otp_expires_at=now()+interval '10 minutes' WHERE token_hash=$1`,
+        [authHash(token), email, JSON.stringify({ ...row.payload, firstName: details.firstName, lastName: details.lastName }), this.otpHash(token, otp)]);
+    });
+    await this.mail.sendRegistrationOtp(email, details.firstName, otp);
+  }
+
+  async verify(token: string, otp: string, password?: string) {
+    let userId: string | null = null;
+    try {
+      userId = await this.db.transaction(async m => {
+        const [row] = await m.query(`SELECT * FROM auth_enrollments WHERE token_hash=$1 AND expires_at>now() FOR UPDATE`, [authHash(token)]);
+        if (!row || !row.otp_hash || row.failures >= 5 || new Date(row.otp_expires_at) <= new Date()) return null;
+        if (row.otp_hash !== this.otpHash(token, otp)) {
+          await m.query('UPDATE auth_enrollments SET failures=failures+1 WHERE token_hash=$1', [authHash(token)]);
+          return null;
+        }
+        const payload = row.payload as Payload;
+        if (payload.identity) {
+          if (!password || !payload.passwordHash) return null;
+          this.passwords.assertConfirmation(password, password);
+          if (!await this.passwords.verify(password, payload.passwordHash)) return null;
+        }
+        const [user] = await m.query(`INSERT INTO users(email,password_hash,first_name,last_name,role_id,status,email_verified_at,email_verification_source)
+          SELECT $1,$2,$3,$4,id,'ACTIVE',now(),'EMAIL_OTP' FROM roles WHERE code='STUDENT' RETURNING id`,
+          [row.email, payload.passwordHash ?? null, payload.firstName, payload.lastName]);
+        if (!user) throw new Error('STUDENT role has not been seeded');
+        if (payload.identity) await m.query(`INSERT INTO user_auth_identities(user_id,provider,provider_subject,provider_email,last_login_at)
+          VALUES($1,$2,$3,$4,now())`, [user.id, payload.identity.provider, payload.identity.subject, payload.identity.email ?? null]);
+        await m.query('DELETE FROM auth_enrollments WHERE token_hash=$1', [authHash(token)]);
+        return user.id as string;
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === '23505') throw new ApplicationError('ACCOUNT_ALREADY_EXISTS', 'Account already exists. Please sign in.', 409);
+      throw error;
+    }
+    if (!userId) throw new ApplicationError('OTP_INVALID_OR_EXPIRED', 'The code is incorrect or expired.', 400);
+    const user = await this.users.findAuthUserById(userId);
+    if (!user) throw new Error('Registered account missing');
+    return user;
+  }
+
+  private otpHash(token: string, otp: string) {
+    return createHmac('sha256', this.config.getOrThrow<string>('auth.refreshSecret')).update(`${token}:${otp}`).digest('hex');
+  }
+}

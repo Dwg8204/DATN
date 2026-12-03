@@ -1,3 +1,4 @@
+import { EnrollmentService } from '../services/enrollment.service';
 import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { AuthController } from './auth.controller';
@@ -20,6 +21,7 @@ describe('AuthController cookies', () => {
       {} as TokenService,
       {} as PasswordResetService,
       new ConfigService({ app: { env: 'development', apiPrefix: 'api/v1' }, auth: { refreshTtlDays: 7 } }),
+      {} as EnrollmentService,
     );
 
     const result = await controller.login(

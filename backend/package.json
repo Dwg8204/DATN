@@ -38,6 +38,7 @@
     "db:seed:expanded": "ts-node src/database/seeds/seed-expanded-tests.ts",
     "seed:expanded:audio": "ts-node scripts/prepare-expanded-audio.ts",
     "test:seed:expanded:db": "ts-node test/integration/expanded-seed.ts",
+    "test:auth:db": "ts-node test/integration/social-auth.ts",
     "test:roles:db": "ts-node test/integration/account-roles.ts",
     "test:comments:db": "ts-node test/integration/comments-database.ts",
     "test:comments": "jest --runInBand --testPathPattern comments",

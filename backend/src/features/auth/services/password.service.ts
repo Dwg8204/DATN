@@ -14,8 +14,8 @@ export class PasswordService {
     return hash(password, this.config.get<number>('auth.passwordHashRounds', 12));
   }
 
-  verify(password: string, passwordHash: string): Promise<boolean> {
-    return compare(password, passwordHash);
+  verify(password: string, passwordHash: string | null): Promise<boolean> {
+    return passwordHash ? compare(password, passwordHash) : Promise.resolve(false);
   }
 
   assertConfirmation(password: string, confirmation: string): void {

@@ -360,3 +360,5 @@
 :global([data-theme="dark"]) .goalTileUnit { color: var(--text-muted); }
 :global([data-theme="dark"]) .loadingModal { background: var(--bg-surface); }
 :global([data-theme="dark"]) .loadingText { color: var(--text-primary); }
+
+.securityLinks { display: flex; flex-wrap: wrap; gap: 12px; }

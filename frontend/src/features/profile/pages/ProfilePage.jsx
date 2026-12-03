@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProfileSidebar from '../components/ProfileSidebar';
 import { useAuth } from '../../../context/AuthContext';
-import { Key, Plus } from 'lucide-react';
+import { Key, Link2, Plus } from 'lucide-react';
 import ConfirmModal from '../../../components/common/ConfirmModal';
 import ToastNotification from '../../../components/common/ToastNotification';
 import { addPersonalNotification } from '../../../utils/notificationStorage';
@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function ProfilePage() {
   const ui = useUiTranslation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, updateProfile } = useAuth();
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
@@ -170,6 +170,7 @@ export default function ProfilePage() {
             </div>
 
             <div className={styles.actions}>
+              <div className={styles.securityLinks}>
               <button
                 type="button"
                 className={styles.changePasswordBtn}
@@ -179,6 +180,11 @@ export default function ProfilePage() {
                 {t('account.changePassword')}
               </button>
 
+              <button type="button" className={styles.changePasswordBtn} onClick={() => navigate('/account/connections')}>
+                <Link2 size={16} style={{ marginRight: 8 }} />
+                {i18n.language?.startsWith('vi') ? 'Liên kết tài khoản' : 'Account connections'}
+              </button>
+              </div>
               <button type="submit" className={styles.saveBtn} disabled={isSaving}>
                 {t(isSaving ? 'account.saving' : 'account.saveChanges')}
               </button>

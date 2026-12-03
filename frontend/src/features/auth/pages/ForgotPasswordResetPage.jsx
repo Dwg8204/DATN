@@ -47,7 +47,7 @@ export default function ForgotPasswordResetPage() {
           <div className={styles.formGroup}>
             <div className={styles.signupFormGroup}>
               <div className={styles.inputCol}>
-                <label htmlFor="reset-new" className={styles.label} style={{ alignSelf: 'flex-start' }}>{ui("New Password")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip label={ui("More information")} text={ui("Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.")} /></label>
+                <label htmlFor="reset-new" className={styles.label} style={{ alignSelf: 'flex-start' }}>{ui("New Password")} <span className={styles.requiredMark} aria-hidden="true">*</span> <InfoTooltip compact label={ui("More information")} text={ui("Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.")} /></label>
                 <PasswordInput
                   className={`${styles.input} ${styles.inputFull}`}
                   id="reset-new" aria-describedby="reset-new-rules"

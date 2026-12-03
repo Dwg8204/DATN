@@ -1,3 +1,4 @@
+import SocialButtons from '../components/SocialButtons';
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
@@ -79,19 +80,7 @@ export default function LoginPage() {
               <span className={styles.submitBtnText}>{busy ? t('auth.loggingIn') : t('auth.login')}</span>
             </button>
           </div>
-          <span className={styles.orText}>{t('auth.or')}</span>
-          <div className={styles.socialRow}>
-            <img
-              src="https://storage.googleapis.com/tagjs-prod.appspot.com/v1/YiUdaz83Xp/h1uwe8ii_expires_30_days.png"
-              alt="Google"
-              className={styles.socialIcon}
-            />
-            <img
-              src="https://storage.googleapis.com/tagjs-prod.appspot.com/v1/YiUdaz83Xp/wsv6okme_expires_30_days.png"
-              alt="Facebook"
-              className={styles.socialIcon}
-            />
-          </div>
+          <SocialButtons />
         </form>
         <div className={styles.verifyBottomLink}>
           <span className={styles.bottomText}>{t('auth.noAccount')}</span>

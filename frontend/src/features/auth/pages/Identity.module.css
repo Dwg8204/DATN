@@ -1,0 +1,19 @@
+.card { max-width: 620px; margin: 2rem auto; padding: 1.5rem; border: 1px solid #94a3b8; border-radius: 12px; color: inherit; }
+.card h1 { color: #e41e2b; font-size: 1.5rem; margin-bottom: 1rem; }
+.card form, .fields { display: grid; gap: 1rem; }
+.card label { display: grid; gap: .4rem; }
+.card input { width: 100%; min-width: 0; box-sizing: border-box; padding: .7rem; border: 1px solid #94a3b8; border-radius: 6px; background: transparent; color: inherit; }
+.card button { cursor: pointer; padding: .65rem 1rem; border-radius: 8px; border: 1px solid #e41e2b; background: transparent; color: inherit; }
+.card button:disabled, .social button:disabled { opacity: .5; cursor: wait; }
+.card a { color: #e41e2b; text-decoration: underline; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.error { color: #e41e2b; line-height: 1.5; }
+.notice { padding: .75rem 0; line-height: 1.5; }
+.identity { border-top: 1px solid #94a3b8; padding: 1rem 0; }
+
+.social { display: grid; justify-items: center; gap: .75rem; margin: 1rem 0; }
+.social p { margin: 0; text-align: center; }
+.socialIcons { display: flex; gap: 12px; }
+.socialIcons button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--border, #ccc); border-radius: 50%; background: white; cursor: pointer; }
+.socialIcons button:hover, .socialIcons button:focus-visible { outline: 2px solid var(--brand-hover, #b21e35); outline-offset: 2px; }
+.socialIcons img { display: block; object-fit: contain; }

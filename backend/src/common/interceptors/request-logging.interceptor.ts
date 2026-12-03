@@ -11,7 +11,7 @@ export class RequestLoggingInterceptor implements NestInterceptor {
     const response = context.switchToHttp().getResponse<Response>();
     const startedAt = Date.now();
     return next.handle().pipe(tap({
-      finalize: () => this.logger.log(`${request.headers['x-request-id']} ${request.method} ${request.originalUrl} ${response.statusCode} ${Date.now() - startedAt}ms`),
+      finalize: () => this.logger.log(`${request.headers['x-request-id']} ${request.method} ${request.originalUrl.split('?')[0]} ${response.statusCode} ${Date.now() - startedAt}ms`),
     }));
   }
 }

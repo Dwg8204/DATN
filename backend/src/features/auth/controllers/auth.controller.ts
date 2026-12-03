@@ -13,6 +13,9 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { AuthService } from '../services/auth.service';
 import { PasswordResetService } from '../services/password-reset.service';
 import { TokenPair, TokenService } from '../services/token.service';
+import { EnrollmentService } from '../services/enrollment.service';
+import { requireAuthOrigin, temporaryAuthCookie } from './social-auth.controller';
+import { setSessionCookies } from '../services/auth-session-cookie';
 import { AuthUser } from '../types/auth-user.type';
 
 const REFRESH_COOKIE = 'aptimate_refresh_token';
@@ -25,14 +28,16 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService, private readonly tokens: TokenService,
     private readonly passwordReset: PasswordResetService, private readonly config: ConfigService,
+    private readonly enrollments: EnrollmentService,
   ) {}
 
   @Post('register')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async register(@Body() dto: RegisterDto, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    const result = await this.auth.register(dto, this.metadata(request));
-    this.setAuthCookies(response, result.tokens);
-    return this.authResponse(result.user, result.tokens);
+    requireAuthOrigin(request, this.config);
+    const token = await this.enrollments.register(dto);
+    temporaryAuthCookie(response, this.config, 'aptimate_enrollment', token);
+    return { verificationRequired: true };
   }
 
   @Post('login')
@@ -133,17 +138,7 @@ export class AuthController {
   }
 
   private setAuthCookies(response: Response, pair: TokenPair): void {
-    const apiPath = `/${this.config.get<string>('app.apiPrefix', 'api/v1')}`;
-    const sharedOptions = {
-      httpOnly: true, secure: this.config.get<string>('app.env') === 'production', sameSite: 'lax',
-    } as const;
-    response.cookie(ACCESS_COOKIE, pair.accessToken, {
-      ...sharedOptions, path: apiPath, maxAge: pair.expiresIn * 1000,
-    });
-    response.cookie(REFRESH_COOKIE, pair.refreshToken, {
-      ...sharedOptions, path: `${apiPath}/auth`,
-      maxAge: this.config.get<number>('auth.refreshTtlDays', 7) * 86_400_000,
-    });
+    setSessionCookies(response, this.config, pair);
   }
 
   private clearAuthCookies(response: Response): void {

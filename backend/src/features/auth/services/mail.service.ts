@@ -37,6 +37,18 @@ export class MailService {
     if (!this.transporter) throw new ApplicationError('EMAIL_SERVICE_DISABLED', 'Email delivery is not configured. Please contact an administrator.', 503);
   }
 
+  async sendRegistrationOtp(to: string, firstName: string, otp: string): Promise<void> {
+    this.assertConfigured();
+    try {
+      await this.transporter!.sendMail({ from: this.config.getOrThrow<string>('smtp.from'), to,
+        subject: 'AptiMate — Verify your email / Xác minh email',
+        text: `Hello ${firstName}, your AptiMate registration code is ${otp}. It expires in 10 minutes.\nMã xác minh đăng ký AptiMate của bạn: ${otp}. Có hiệu lực 10 phút. Nếu không yêu cầu, hãy bỏ qua thư này.` });
+    } catch {
+      this.logger.error('Registration email delivery failed.');
+      throw new ApplicationError('EMAIL_DELIVERY_FAILED', 'Unable to send verification email. Please try again later.', 503);
+    }
+  }
+
   async sendPasswordResetOtp(to: string, firstName: string, otp: string, ttlMinutes: number): Promise<void> {
     this.assertConfigured();
     const transporter = this.transporter;
