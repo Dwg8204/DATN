@@ -88,9 +88,16 @@ scp $release ("root@{0}:/root/aptimate-release.tar.gz" -f $vpsIp)
   tar -xzf /root/aptimate-release.tar.gz
   umask 077
   if [ ! -e .env ]; then
-    for key in POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET; do
+    for key in POSTGRES_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET PGADMIN_DEFAULT_PASSWORD; do
       printf '%s=%s\n' "$key" "$(openssl rand -hex 32)"
     done > .env
+  fi
+  if ! grep -q '^PGADMIN_DEFAULT_PASSWORD=' .env; then
+    printf '\nPGADMIN_DEFAULT_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
+  fi
+  if ! grep -q '^PGADMIN_DEFAULT_EMAIL=' .env; then
+    read -rp 'Email quản trị pgAdmin: ' pgadmin_email
+    printf 'PGADMIN_DEFAULT_EMAIL=%s\n' "$pgadmin_email" >> .env
   fi
   touch /etc/aptimate/integrations.env
   chmod 600 .env /etc/aptimate/integrations.env

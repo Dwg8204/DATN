@@ -83,7 +83,7 @@ candidate=$(mktemp -d "$state/$sha.XXXXXX")
 cp "$bundle"/{compose.prod.yaml,compose.release.yaml,deploy.sh} "$candidate/"
 printf 'BACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\n' "$2" "$3" > "$candidate/images.env"
 dc "$candidate" config --quiet
-dc "$candidate" pull backend frontend
+dc "$candidate" pull backend frontend pgadmin
 
 orm=(node node_modules/typeorm/cli.js)
 migrations=$(dc "$candidate" run --rm -T --no-deps backend "${orm[@]}" migration:show -d dist/database/data-source.js)
@@ -108,6 +108,21 @@ if [[ ! -e "$seed_marker" ]]; then
   dc "$candidate" run --rm -T --no-deps backend npm run db:seed:full-tests:additional
   touch "$seed_marker"
 fi
+
+# Apply to the existing production volume as well as newly migrated databases.
+dc "$candidate" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U aptimate -d aptimate <<'SQL'
+BEGIN;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'aptimate_team_reader') THEN
+    CREATE ROLE aptimate_team_reader NOLOGIN;
+  END IF;
+END $$;
+GRANT CONNECT ON DATABASE aptimate TO aptimate_team_reader;
+GRANT USAGE ON SCHEMA public TO aptimate_team_reader;
+GRANT SELECT ON public.tests, public.questions, public.learning_topics, public.question_topics TO aptimate_team_reader;
+COMMIT;
+SQL
 
 if ! activate "$candidate"; then
   dc "$candidate" ps -a >&2 || true
