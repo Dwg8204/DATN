@@ -34,6 +34,18 @@ export class SocialAuthController {
     res.setHeader('Cache-Control', 'no-store');
     return this.enrollments.info(req.cookies?.aptimate_enrollment ?? '');
   }
+  @Post('registration/google')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async startGoogleRegistration(@Body('proof') proof: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    requireAuthOrigin(req, this.config);
+    if (typeof proof !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(proof))
+      throw new ApplicationError('GMAIL_LINK_INVALID', 'Invalid registration link.', 400);
+    const result = await this.social.start('google', '/', undefined, { token: req.cookies?.aptimate_enrollment ?? '', proof });
+    temporaryAuthCookie(res, this.config, 'aptimate_oauth_google', 'gmail.' + result.browser, 600_000);
+    res.setHeader('Cache-Control', 'no-store');
+    return { url: result.url };
+  }
+
   @Post('registration/send-code')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async send(@Body() dto: EnrollmentDetailsDto, @Req() req: Request) {
@@ -91,10 +103,12 @@ export class SocialAuthController {
     res.setHeader('Referrer-Policy', 'no-referrer');
     const browserCookie = req.cookies?.[`aptimate_oauth_${provider}`] ?? '';
     const linking = browserCookie.startsWith('link.');
+    const gmail = browserCookie.startsWith('gmail.');
     try {
       providerName(provider);
       const result = await this.social.callback(provider, typeof state === 'string' ? state : '',
-        linking ? browserCookie.slice(5) : browserCookie, typeof code === 'string' ? code : undefined);
+        gmail ? browserCookie.slice(6) : linking ? browserCookie.slice(5) : browserCookie,
+        typeof code === 'string' ? code : undefined, ...(gmail ? [req.cookies?.aptimate_enrollment ?? ''] : []));
       temporaryAuthCookie(res, this.config, `aptimate_oauth_${provider}`, '', 0);
       if (result.enrollment) temporaryAuthCookie(res, this.config, 'aptimate_enrollment', result.enrollment);
       if (result.user) {
