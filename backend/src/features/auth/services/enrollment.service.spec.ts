@@ -11,7 +11,7 @@ describe('Email enrollment validation',()=>{
   }
   it('commits failed OTP attempts instead of rolling them back',async()=>{
     const {service,query,db}=setup();
-    query.mockResolvedValueOnce([{otp_hash:'different',failures:0,otp_expires_at:new Date(Date.now()+60000)}]).mockResolvedValueOnce([]);
+    query.mockResolvedValueOnce([{email:'student@example.org',payload:{firstName:'Test',lastName:'Student'},otp_hash:'different',failures:0,otp_expires_at:new Date(Date.now()+60000)}]).mockResolvedValueOnce([]);
     await expect(service.verify('cookie','123456')).rejects.toMatchObject({code:'OTP_INVALID_OR_EXPIRED'});
     expect(query.mock.calls[1][0]).toContain('failures=failures+1');
     expect(db.transaction).toHaveReturned();
