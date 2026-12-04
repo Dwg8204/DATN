@@ -45,11 +45,12 @@ export class SocialAuthService {
   private facebookBase() {
     return `https://graph.facebook.com/${this.config.getOrThrow<string>('FACEBOOK_GRAPH_API_VERSION')}`;
   }
-  async start(rawProvider: string, returnPath: unknown, user?: AuthUser) {
+  async start(rawProvider: string, returnPath: unknown, user?: AuthUser, registration?: { token: string; proof: string }) {
     const provider = providerName(rawProvider);
     const { id, redirect } = this.settings(provider);
     const state = randomBytes(32).toString('base64url'), browser = randomBytes(32).toString('base64url');
-    const nonce = randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url');
+    const nonce = (registration ? 'gmail.' : '') + randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url');
+    if (registration) await this.enrollments.bindGoogleRegistration(registration.token, registration.proof, nonce);
     await this.db.query('DELETE FROM auth_oauth_transactions WHERE expires_at<now()');
     await this.db.query(`INSERT INTO auth_oauth_transactions(state_hash,browser_hash,provider,nonce,verifier,return_path,link_user_id,link_auth_version,expires_at)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '10 minutes')`,
@@ -67,7 +68,7 @@ export class SocialAuthService {
     return { url: url.href, browser };
   }
 
-  async callback(rawProvider: string, state: string, browser: string, code?: string) {
+  async callback(rawProvider: string, state: string, browser: string, code?: string, enrollmentToken = '') {
     const provider = providerName(rawProvider);
     this.settings(provider);
     if (!state || !browser) throw new ApplicationError('OAUTH_STATE_INVALID', 'Sign-in expired. Please start again.', 400);
@@ -76,6 +77,10 @@ export class SocialAuthService {
     if (!tx) throw new ApplicationError('OAUTH_STATE_INVALID', 'Sign-in expired. Please start again.', 400);
     if (!code) throw new ApplicationError('OAUTH_CANCELLED', 'Sign-in was cancelled.', 400);
     const identity = await this.identity(provider, code, tx.verifier, tx.nonce);
+    if (provider === 'google' && tx.nonce.startsWith('gmail.')) {
+      const user = await this.enrollments.verify(enrollmentToken, '', undefined, { nonce: tx.nonce, identity });
+      return { user, returnPath: '/' };
+    }
     if (tx.link_user_id) {
       const user = await this.users.findAuthUserById(tx.link_user_id);
       if (!user || user.status !== 'ACTIVE' || user.authVersion !== tx.link_auth_version)
@@ -167,7 +172,7 @@ export class SocialAuthService {
         });
         if (claims.nonce !== nonce || typeof claims.sub !== 'string' || !claims.sub || typeof claims.exp !== 'number' || (claims.azp && claims.azp !== id)) throw new Error('Invalid claims');
         return {
-          provider, subject: claims.sub, email: typeof claims.email === 'string' ? claims.email : undefined,
+          provider, subject: claims.sub, emailVerified: claims.email_verified === true, email: typeof claims.email === 'string' ? claims.email : undefined,
           firstName: String(claims.given_name ?? '').slice(0, 100), lastName: String(claims.family_name ?? '').slice(0, 100)
         };
       } catch { throw new ApplicationError('OAUTH_TOKEN_INVALID', 'Invalid provider identity.', 400); }

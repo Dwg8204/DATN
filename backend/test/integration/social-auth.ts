@@ -41,7 +41,8 @@ async function main() {
       GOOGLE_REDIRECT_URI:'https://aptimate.online/api/v1/auth/google/callback'});
     const passwords=new PasswordService(config); const repo=new AuthRepository(isolated as any);
     let lastOtp=''; let sends=0;
-    const mail={assertConfigured(){},async sendRegistrationOtp(_email:string,_name:string,otp:string){lastOtp=otp;sends++;}};
+    let emailLink = '';
+    const mail={async sendGoogleRegistrationLink(_email:string,url:string){emailLink=url;},assertConfigured(){},async sendRegistrationOtp(_email:string,_name:string,otp:string){lastOtp=otp;sends++;}};
     const enroll=new EnrollmentService(isolated as any,config,passwords,mail as any,repo);
     const dto={email:'new@example.invalid',firstName:'Test',lastName:'Learner',password:'ValidPassword1!',confirmPassword:'ValidPassword1!'};
     const token=await enroll.register(dto);
@@ -85,6 +86,27 @@ async function main() {
     assert.equal((await runner.query('SELECT count(*)::int AS n FROM audit_logs'))[0].n,2);
     assert.equal((await repo.findAuthUserById(user.id))!.authVersion,1);
     assert.equal(sends,3);
+    const gmail = 'aptimate-fixture@gmail.com';
+    const registration = await enroll.register({...dto, email:gmail});
+    const proof = new URLSearchParams(new URL(emailLink).hash.slice(1)).get('gmail')!;
+    assert.ok(proof);
+    await assert.rejects(enroll.verify(registration, proof));
+    await assert.rejects(oauth.start('google','/',undefined,{token:'other-browser',proof}));
+    const identity = {provider:'google', subject:'google-gmail', email:gmail, emailVerified:true, firstName:'Test',lastName:'User'};
+    const complete = async (email:string, verified:boolean) => {
+      const begin = await oauth.start('google','/',undefined,{token:registration,proof});
+      (oauth as any).identity = async () => ({...identity,email,emailVerified:verified});
+      return oauth.callback('google',new URL(begin.url).searchParams.get('state')!,begin.browser,'fixture',registration);
+    };
+    await assert.rejects(complete('other@gmail.com',true));
+    await assert.rejects(complete(gmail,false));
+    assert.equal(await repo.findCredentialByEmail(gmail),null);
+    const completed = await complete(gmail,true);
+    assert.ok(completed.user);
+    const [linked] = await runner.query('SELECT user_id FROM user_auth_identities WHERE provider_subject=$1',[identity.subject]);
+    assert.equal(linked.user_id,completed.user.id);
+    assert.ok(await passwords.verify(dto.password,(await repo.findCredentialByEmail(gmail))!.passwordHash));
+    await assert.rejects(complete(gmail,true));
     console.log('PASS: isolated migration, pending registration, hashed OTP/password, lockout, replay, duplicate email, social completion, no automatic linking, resend cooldown and rollback guard.');
   } finally {await runner.rollbackTransaction();await runner.release();await db.destroy();}
 }

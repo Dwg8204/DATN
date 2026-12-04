@@ -10,6 +10,8 @@ import { safeReturnPath } from '../utils/authorization';
 import styles from './Identity.module.css';
 
 const errors = {
+  GMAIL_LINK_INVALID: ['Liên kết hết hạn hoặc sai trình duyệt. Mở thư mới nhất trong trình duyệt đã đăng ký.', 'Open the latest email in the browser used to sign up.'],
+  GMAIL_ACCOUNT_MISMATCH: ['Hãy mở lại liên kết trong thư và chọn đúng tài khoản Gmail đã đăng ký.', 'Reopen the email link and choose the Gmail account used to sign up.'],
   EMAIL_ALREADY_EXISTS: ['Email đã có tài khoản. Hãy đăng nhập rồi mở Phương thức đăng nhập để liên kết.', 'This email already has an account. Sign in and open Sign-in methods to link it.'],
   ACCOUNT_ALREADY_EXISTS: ['Tài khoản đã tồn tại. Hãy đăng nhập.', 'Account already exists. Please sign in.'],
   OTP_INVALID_OR_EXPIRED: ['Mã không đúng hoặc đã hết hạn.', 'The code is incorrect or expired.'],
@@ -45,6 +47,7 @@ export function VerifyEmailPage() {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [failure, setFailure] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [password, setPassword] = useState('');
+  const [gmailProof] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('gmail'));
   const [passwordBound, setPasswordBound] = useState(false);
   const validPassword = !details?.social || !validatePassword(password, password);
   const [sentDetails, setSentDetails] = useState('');
@@ -58,8 +61,15 @@ export function VerifyEmailPage() {
   async function send() {
     setBusy(true); setFailure('');
     try { await api.post('/auth/registration/send-code', { email: details.email, firstName: details.firstName, lastName: details.lastName, ...(details.social && {password}) }, options);
-      setPasswordBound(true); setSentDetails(JSON.stringify([details.email,details.firstName,details.lastName])); setCooldown(60); setMessage(text('Đã gửi mã. Vui lòng kiểm tra email và thư rác.', 'Code sent. Please check your inbox and spam folder.'));
+      setPasswordBound(true); setSentDetails(JSON.stringify([details.email,details.firstName,details.lastName])); setCooldown(60); setMessage(details.googleRequired ? text('Đã gửi liên kết mới. Hãy mở thư mới nhất.', 'New link sent. Open the latest email.') : text('Đã gửi mã. Vui lòng kiểm tra email và thư rác.', 'Code sent. Please check your inbox and spam folder.'));
     } catch(e) { setFailure(error(e)); } finally { setBusy(false); }
+  }
+  async function confirmGoogle() {
+    setBusy(true); setFailure('');
+    try {
+      const {data} = await api.post('/auth/registration/google', { proof: gmailProof }, options);
+      window.location.assign(data.url);
+    } catch (e) { setFailure(error(e)); setBusy(false); }
   }
   async function verify(e) {
     e.preventDefault(); if (busy || (details.social && !passwordBound)) return; setBusy(true); setFailure('');
@@ -68,10 +78,15 @@ export function VerifyEmailPage() {
   }
   return <section className={styles.card}>
     <h1>{text('Xác minh email', 'Verify email')}</h1>
-    <p className={styles.notice}>{text('Tài khoản chỉ được tạo sau khi xác minh. Mã có hiệu lực 10 phút.', 'Your account is created only after verification. Codes expire in 10 minutes.')}</p>
+    {!details?.googleRequired && <p className={styles.notice}>{text('Tài khoản chỉ được tạo sau khi xác minh. Mã có hiệu lực 10 phút.', 'Your account is created only after verification. Codes expire in 10 minutes.')}</p>}
     {failure && <p role="alert" className={styles.error}>{failure}</p>}
     {message && <p role="status">{message}</p>}
-    {details && <>
+    {details?.googleRequired && <div className={styles.fields}>
+      <p>{text('Mở liên kết trong thư gửi tới', 'Open the link sent to')} <strong>{details.email}</strong> {text('trong trình duyệt này và chọn đúng tài khoản Google để hoàn tất đăng ký.', 'in this browser and choose the matching Google account to complete registration.')}</p>
+      {gmailProof && <button type="button" disabled={busy} onClick={confirmGoogle}>{text('Xác minh và liên kết Google', 'Verify and link Google')}</button>}
+      <button type="button" disabled={busy || cooldown > 0} onClick={send}>{text('Gửi lại thư xác minh', 'Resend verification email')}</button>
+    </div>}
+    {details && !details.googleRequired && <>
       <div className={styles.fields}>
         {[['firstName',text('Tên','First name')],['lastName',text('Họ','Last name')],['email','Email']].map(([key,label]) =>
           <label key={key}>{label} *<input type={key==='email'?'email':'text'} value={details[key]} required
