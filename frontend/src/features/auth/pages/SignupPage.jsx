@@ -24,16 +24,17 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const validationError = (!firstName.trim() && 'Please enter your first name.')
+      || (!lastName.trim() && 'Please enter your last name.')
+      || (([...firstName.trim()].length > 100 || [...lastName.trim()].length > 100) && 'First name and last name must each be at most 100 characters.')
+      || validateEmail(email)
+      || validatePassword(password, confirmPassword);
+
   const handleSignup = async (e) => {
     e.preventDefault();
     if (busy) return;
     dismissToast();
 
-    const validationError = (!firstName.trim() && 'Please enter your first name.')
-      || (!lastName.trim() && 'Please enter your last name.')
-      || (([...firstName.trim()].length > 100 || [...lastName.trim()].length > 100) && 'First name and last name must each be at most 100 characters.')
-      || validateEmail(email)
-      || validatePassword(password, confirmPassword);
     if (validationError) {
       showError(ui(validationError));
       return;
@@ -42,7 +43,7 @@ export default function SignupPage() {
     setBusy(true);
     try {
       await authApi.register({ firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), password, confirmPassword });
-      showSuccess(i18n.language?.startsWith('vi') ? 'Đã gửi mã xác minh. Vui lòng kiểm tra email.' : 'Verification code sent. Please check your email.');
+      showSuccess(i18n.language?.startsWith('vi') ? 'Đã gửi thư xác minh. Vui lòng kiểm tra email.' : 'Verification email sent. Please check your email.');
       navigate('/auth/verify-email');
     } catch (requestError) {
       showError(getApiError(requestError, ui("Unable to create your account. Please try again.")));
@@ -118,7 +119,7 @@ export default function SignupPage() {
               />
             </div>
           </div>
-          <button type="submit" disabled={busy} className={styles.submitBtnSignup}>
+          <button type="submit" disabled={busy || Boolean(validationError)} className={styles.submitBtnSignup}>
             <span className={styles.submitBtnText}>{ui("SIGN UP")}</span>
           </button>
         </form>

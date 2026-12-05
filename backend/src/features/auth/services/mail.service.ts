@@ -37,15 +37,15 @@ export class MailService {
     if (!this.transporter) throw new ApplicationError('EMAIL_SERVICE_DISABLED', 'Email delivery is not configured. Please contact an administrator.', 503);
   }
 
-  async sendGoogleRegistrationLink(to: string, link: string): Promise<void> {
+  async sendGoogleRegistrationLink(to: string, link: string, googleSocial = false): Promise<void> {
     this.assertConfigured();
-    const label = 'Xác minh email và liên kết Google';
+    const label = googleSocial ? 'Xác nhận' : 'Xác nhận email';
     try {
       await this.transporter!.sendMail({ from: this.config.getOrThrow<string>('smtp.from'), to,
         subject: 'AptiMate — ' + label,
         text: label + ': ' + link + '\nMở trong trình duyệt đã đăng ký trong vòng 10 phút. Nếu không yêu cầu, hãy bỏ qua thư.',
-        html: '<p>Mở liên kết trong trình duyệt đã đăng ký trong vòng 10 phút và chọn đúng Gmail của bạn.</p><p><a href="' +
-          this.escape(link) + '">' + label + '</a></p><p>Nếu không yêu cầu đăng ký, hãy bỏ qua thư này.</p>' });
+        html: '<p>Mở liên kết trong trình duyệt đã đăng ký trong vòng 10 phút.</p><p><a href="' +
+          this.escape(link) + '" style="display:inline-block;padding:12px 20px;background:#bc1934;color:white;border-radius:6px">' + label + '</a></p><p>Nếu không yêu cầu đăng ký, hãy bỏ qua thư này.</p>' });
     } catch {
       throw new ApplicationError('EMAIL_DELIVERY_FAILED', 'Unable to send verification email.', 503);
     }

@@ -50,7 +50,7 @@ export class SocialAuthService {
     const { id, redirect } = this.settings(provider);
     const state = randomBytes(32).toString('base64url'), browser = randomBytes(32).toString('base64url');
     const nonce = (registration ? 'gmail.' : '') + randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url');
-    if (registration) await this.enrollments.bindGoogleRegistration(registration.token, registration.proof, nonce);
+    const loginHint = registration ? await this.enrollments.bindGoogleRegistration(registration.token, registration.proof, nonce) : undefined;
     await this.db.query('DELETE FROM auth_oauth_transactions WHERE expires_at<now()');
     await this.db.query(`INSERT INTO auth_oauth_transactions(state_hash,browser_hash,provider,nonce,verifier,return_path,link_user_id,link_auth_version,expires_at)
       VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+interval '10 minutes')`,
@@ -62,7 +62,7 @@ export class SocialAuthService {
       scope: provider === 'google' ? 'openid email profile' : 'public_profile,email',
       ...(provider === 'google' ? {
         nonce, code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-        code_challenge_method: 'S256', prompt: 'select_account'
+        code_challenge_method: 'S256', ...(loginHint ? { login_hint: loginHint, prompt: 'consent' } : { prompt: 'select_account' })
       } : {})
     }).toString();
     return { url: url.href, browser };

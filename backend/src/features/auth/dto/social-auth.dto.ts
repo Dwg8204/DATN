@@ -1,4 +1,4 @@
-import { IsOptional, IsEmail, IsString, Length, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class EnrollmentDetailsDto {
@@ -11,7 +11,7 @@ export class EnrollmentDetailsDto {
 }
 export class VerifyEnrollmentDto {
   @IsOptional() @IsString() @MaxLength(128) password?: string;
-  @IsString() @Length(6, 6) otp!: string;
+  @IsString() @Matches(/^(?:[0-9]{6}|[A-Za-z0-9_-]{43})$/) otp!: string;
 }
 export class IdentityPasswordDto {
   @IsString() @MinLength(1) @MaxLength(128) currentPassword!: string;
