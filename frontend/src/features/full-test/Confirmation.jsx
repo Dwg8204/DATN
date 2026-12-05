@@ -158,7 +158,7 @@ export default function Confirmation({ purpose, selection, close }) {
   return (
     <dialog ref={dialog} aria-label={label(devices ? 'devices' : 'confirm')} className={styles.screen}
       onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
-      <TestHeader testTakerId="" showTimer={false} onExit={busy ? () => {} : close} />
+      <TestHeader showTimer={false} onExit={busy ? () => {} : close} />
       <main className={styles.main}>
         {!devices ? <div className={styles.overview}>
           <section className={styles.card}>

@@ -36,14 +36,14 @@
 }
 
 .name {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #000000;
   line-height: 32px;
 }
 
 .email {
-  font-size: 16px;
+  font-size: 18px;
   color: #4F4F4F;
   line-height: 28px;
 }
@@ -71,7 +71,7 @@
 }
 
 .goalTileTitle {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   font-weight: 700;
   color: #94a3b8;
@@ -80,19 +80,19 @@
 }
 
 .goalTileValuePrimary {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
   color: #bd1f36;
 }
 
 .goalTileValue {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 800;
   color: #0f172a;
 }
 
 .goalTileUnit {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: #64748b;
   font-family: var(--font-ui);
@@ -107,7 +107,7 @@
   border: none;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -131,7 +131,7 @@
   padding: 0 12px;
   cursor: pointer;
   color: #4F4F4F;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   text-align: left;
 }
@@ -177,7 +177,7 @@
     margin-bottom: 16px;
   }
   .mobileTitle {
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 700;
     color: #111827;
   }
@@ -224,7 +224,7 @@
     border: none;
     background: transparent;
     text-align: left;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 500;
     color: #4b5563;
     cursor: pointer;

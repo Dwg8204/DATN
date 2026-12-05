@@ -15,7 +15,7 @@ function formatRemainingTime(totalSeconds) {
   return `${minutes}:${seconds}`;
 }
 
-export default function TestHeader({ testTakerId = 'Test taker ID', timeRemaining, controlledTimer = false,
+export default function TestHeader({ timeRemaining, controlledTimer = false,
   progressSlot, onExit, onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
   const ui = useUiTranslation();
   const { theme } = useTheme();
@@ -92,9 +92,6 @@ export default function TestHeader({ testTakerId = 'Test taker ID', timeRemainin
               className={styles.logo}
             />
           </button>
-          <div className={styles.testTakerInfo}>
-            <span className={styles.testTakerLabel}>{ui(testTakerId)}</span>
-          </div>
         </div>
 
         <div className={styles.rightSide}>

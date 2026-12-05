@@ -120,7 +120,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
     </div>}
     <TestLayout headerProps={{
       timeRemaining: secondsLeft == null ? undefined : formatRemainingTime(secondsLeft),
-      progressSlot:presentation?.progressSlot, testTakerId:presentation?.testTakerId, exitMessage, exitLabel:presentation?.exitLabel,
+      progressSlot:presentation?.progressSlot, exitMessage, exitLabel:presentation?.exitLabel,
       controlledTimer: true,
       showTimer: !isPractice,
       onConfirmExit: confirmHeaderExit,

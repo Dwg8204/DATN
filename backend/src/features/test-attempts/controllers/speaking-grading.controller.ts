@@ -14,6 +14,10 @@ import { ApplicationError } from '../../../common/errors/application.error';
 @Roles('STUDENT','ADMIN')
 export class SpeakingGradingController {
   constructor(private readonly jobs: SpeakingGradingRepository, private readonly config: SpeakingAiConfig) {}
+  @Get('consent-policy')
+  policy() {
+    return { enabled: this.config.enabled, policyVersion: this.config.policyVersion };
+  }
   @Get('budget')
   @Roles('ADMIN')
   async budget() {

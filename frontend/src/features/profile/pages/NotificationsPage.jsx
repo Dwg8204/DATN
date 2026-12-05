@@ -2,7 +2,6 @@ import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import { useEffect, useMemo, useState } from 'react';
 import { Bell, BellRing, CheckCheck, Clock3, Download, Eye, Mail, Paperclip, Trash2, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import ProfileSidebar from '../components/ProfileSidebar';
 import { formatNotificationDate } from '../../../utils/notificationStorage';
 import { mapUserNotification, userNotificationsApi } from '../services/userNotificationsApi';
 import { subscribeToRealtimeNotifications } from '../services/notificationSocket';
@@ -93,7 +92,6 @@ export default function NotificationsPage() {
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        <ProfileSidebar activeTab="notifications" />
         <main className={styles.content}>
           <header className={styles.header}>
             <div><span>{t('notifications.accountCentre')}</span><h1>{t('notifications.title')}</h1><p>{t('notifications.description')}</p></div>

@@ -26,7 +26,7 @@
 
 .partLabel {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
 }
@@ -79,7 +79,7 @@
 }
 
 .questionNodeText {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
   color: inherit;
@@ -148,7 +148,7 @@
 
 .submitBtnText {
   color: white;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -180,7 +180,7 @@
 
   .partLabel {
     flex: 0 0 auto;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 20px;
     white-space: nowrap;
   }
@@ -198,7 +198,7 @@
   }
 
   .questionNodeText {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 16px;
   }
 
@@ -232,7 +232,7 @@
   }
 
   .submitBtnText {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 18px;
   }
 }

@@ -28,13 +28,13 @@
 }
 
 .partTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .skillTitle {
-  font-size: 16px;
+  font-size: 18px;
   color: #000;
 }
 
@@ -52,13 +52,13 @@
 }
 
 .instructionTitle {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #000;
 }
 
 .instructionText {
-  font-size: 16px;
+  font-size: 18px;
   color: #000;
 }
 
@@ -89,7 +89,7 @@
 }
 
 .targetWordText {
-  font-size: 16px;
+  font-size: 18px;
   line-height: 24px;
   color: #000;
   min-width: 0;
@@ -111,7 +111,7 @@
   cursor: pointer;
   background: #fff;
   user-select: none;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .dropdownTrigger:hover {
@@ -152,7 +152,7 @@
 .dropdownItem {
   padding: 10px 16px;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 18px;
   border-bottom: 1px solid #eee;
 }
 
@@ -185,7 +185,7 @@
 
   .partTitle,
   .skillTitle {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -217,7 +217,7 @@
     width: auto;
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 20px;
   }
 

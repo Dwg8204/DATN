@@ -33,19 +33,19 @@
 
 .cefrLabel {
   color: #A11D33;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: bold;
 }
 
 .cefrValue {
   color: #A11D33;
-  font-size: 40px;
+  font-size: 42px;
   font-weight: bold;
 }
 
 .scoreText {
   color: #000;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: bold;
 }
 
@@ -62,7 +62,7 @@
 
 .resultLabel {
   color: #A11D33;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: bold;
 }
 
@@ -87,7 +87,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 400;
 }
 
@@ -100,7 +100,7 @@
 .statRow {
   display: flex;
   gap: 100px;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .statLabel {
@@ -165,7 +165,7 @@
 }
 
 .partTitle {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: bold;
 }
 
@@ -176,13 +176,13 @@
 }
 
 .qId {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   width: 30px;
 }
 
 .userAns {
-  font-size: 16px;
+  font-size: 18px;
   flex: 1;
   white-space: nowrap;
   overflow: hidden;
@@ -209,12 +209,12 @@
 
 .feedbackLabel {
   color: #A11D33;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: bold;
 }
 
 .feedbackText {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .statsBox {
@@ -229,7 +229,7 @@
 
 .statsLabel {
   color: #A11D33;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: bold;
 }
 
@@ -262,12 +262,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
 }
 
 .statName {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .actionRow {
@@ -283,7 +283,7 @@
   padding: 12px 28px;
   border-radius: 8px;
   font-weight: bold;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -294,7 +294,7 @@
   padding: 12px 28px;
   border-radius: 8px;
   font-weight: bold;
-  font-size: 14px;
+  font-size: 16px;
   cursor: pointer;
 }
 
@@ -447,10 +447,10 @@
 
 .contentWrap { box-sizing: border-box; padding-inline: 20px; }
 .pageHeading span { color: #a11d33; font-weight: 700; }
-.pageHeading h1 { margin: 8px 0 0; font-size: clamp(24px, 4vw, 32px); }
+.pageHeading h1 { margin: 8px 0 0; font-size: calc(clamp(24px, 4vw, 32px) + 2px); }
 .page h2, .page h3, .page p, .statsGrid { margin: 0; }
 .statsGrid dd { margin: 0; }
-.cefrValue { font-size: clamp(28px, 3vw, 40px); }
+.cefrValue { font-size: calc(clamp(28px, 3vw, 40px) + 2px); }
 .resultContent { gap: 32px; justify-content: space-between; }
 .statRow { gap: 20px; justify-content: space-between; }
 .columnsWrapper { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 24px; }
@@ -462,7 +462,7 @@
 .sentenceColumn { grid-column: 1 / -1; min-width: 0; }
 .sentenceColumn .userAns { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .sentenceColumn .qId, .sentenceColumn .iconWrap { flex-shrink: 0; }
-.statusLabel { font-size: 14px; flex-shrink: 0; }
+.statusLabel { font-size: 16px; flex-shrink: 0; }
 .sentenceColumn .answerRow { align-items: flex-start; }
 .notice { padding: 12px 16px; border: 1px solid #f5a623; border-radius: 8px; background: var(--warning-bg, #fff9f1); }
 @media (max-width: 640px) { .columnsWrapper { grid-template-columns: repeat(2, minmax(0, 1fr)); } .statsGrid { width: 100%; } }
@@ -473,7 +473,7 @@
   align-items: start;
 }
 .fullPracticeOverview .partColumn { min-width: 0; gap: 8px; }
-.fullPracticeOverview .partTitle { font-size: 18px; margin-bottom: 4px; }
+.fullPracticeOverview .partTitle { font-size: 20px; margin-bottom: 4px; }
 .fullPracticeOverview .answerRow {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 16px;
@@ -482,7 +482,7 @@
   align-items: start;
 }
 .fullPracticeOverview .qId,
-.fullPracticeOverview .userAns { font-size: 13px; line-height: 1.5; }
+.fullPracticeOverview .userAns { font-size: 15px; line-height: 1.5; }
 .fullPracticeOverview .qId { width: auto; font-weight: 500; }
 .fullPracticeOverview .userAns { white-space: normal; overflow-wrap: anywhere; }
 .fullPracticeOverview .iconWrap { width: 16px; height: 20px; }

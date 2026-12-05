@@ -1,6 +1,6 @@
 .panel { width: 100%; box-sizing: border-box; padding: 22px; border: 1px solid var(--border, #ddd); border-radius: 14px; background: var(--bg-surface, #fff); color: var(--text-primary, #262626); display: grid; gap: 14px; }
 .heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.heading span { color: var(--brand, #a11d33); font-size: 24px; font-weight: 700; }
+.heading span { color: var(--brand, #a11d33); font-size: 26px; font-weight: 700; }
 .track { height: 12px; background: var(--border, #eee); border-radius: 20px; overflow: hidden; }
 .fill { height: 100%; background: var(--brand, #a11d33); border-radius: inherit; transition: width .5s ease; }
 .panel p { margin: 0; overflow-wrap: anywhere; }

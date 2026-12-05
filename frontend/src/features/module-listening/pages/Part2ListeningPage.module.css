@@ -27,13 +27,13 @@
 }
 
 .partTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .skillTitle {
-  font-size: 16px;
+  font-size: 18px;
   color: #000;
 }
 
@@ -49,13 +49,13 @@
 }
 
 .instructionTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .instructionText {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #000;
 }
@@ -98,7 +98,7 @@
 }
 
 .speakerText {
-  font-size: 16px;
+  font-size: 18px;
   min-width: 100px;
   font-weight: bold;
 }
@@ -113,7 +113,7 @@
   padding: 12px 24px;
   border: 1px solid #418FC6;
   border-radius: 4px;
-  font-size: 16px;
+  font-size: 18px;
   background: #FFF;
   cursor: pointer;
   display: flex;
@@ -148,7 +148,7 @@
 .dropdownItem {
   padding: 12px 16px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 16px;
   border-bottom: 1px solid #F0F0F0;
 }
 
@@ -198,7 +198,7 @@
 }
 
 .audioTime {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -251,7 +251,7 @@
 }
 
 .speedControl {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
   border: 1px solid #000;
   border-radius: 4px;
@@ -274,7 +274,7 @@
 
   .partTitle,
   .skillTitle {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -284,7 +284,7 @@
   }
   
   .instructionTitle, .instructionText {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .mainArea {
@@ -322,7 +322,7 @@
   }
 
   .speakerText {
-    font-size: 14px;
+    font-size: 16px;
     min-width: auto;
   }
 
@@ -332,7 +332,7 @@
 
   .dropdownTrigger {
     padding: 10px 16px;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   :global([data-theme="dark"]) .questionItem {

@@ -22,7 +22,7 @@
 
 .partTitle {
   color: #131927;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 28px;
 }
@@ -33,7 +33,7 @@
   border-radius: 8px;
   padding: 12px 24px;
   color: #131927;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -42,7 +42,7 @@
 
 .thinkingTime {
   color: #DA1E21;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
 }
 
@@ -95,13 +95,13 @@
 
 .questionNumber {
   color: #131927;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .questionText {
   color: #131927;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 32px;
   padding-top: 2px;

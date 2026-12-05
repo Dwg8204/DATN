@@ -358,11 +358,11 @@ export default function NotificationPage() {
                     );
                   })
                 ) : (
-                  <div style={{ padding: '12px', textAlign: 'center', color: '#888', fontSize: '12px' }}>{ui("No matching recipients found")}</div>
+                  <div style={{ padding: '12px', textAlign: 'center', color: '#888', fontSize: '14px' }}>{ui("No matching recipients found")}</div>
                 )}
               </div>
 
-              <div style={{ marginTop: '10px', fontSize: '12px', color: '#157347', fontWeight: 600 }}>
+              <div style={{ marginTop: '10px', fontSize: '14px', color: '#157347', fontWeight: 600 }}>
                 {selectedRecipients.length}{ ' ' + ui("recipient") }{selectedRecipients.length === 1 ? '' : 's'}{' '}{ ui("selected from the") + ' ' }{form.target}{ ' ' + ui("audience.") }</div>
           </div>
 

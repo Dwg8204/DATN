@@ -55,7 +55,7 @@
 
 .navLabel {
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 18px;
   white-space: nowrap;
 }
 
@@ -84,7 +84,7 @@
 
 .signInText {
   color: var(--bg-surface);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -125,7 +125,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
@@ -180,7 +180,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -210,7 +210,7 @@
   }
 
   .navLabel {
-    font-size: clamp(12px, 1vw, 14px);
+    font-size: calc(clamp(12px, 1vw, 14px) + 2px);
   }
 
   .signInBtn {
@@ -252,7 +252,7 @@
   }
 
   .navLabel {
-    font-size: clamp(11px, 1.05vw, 12.5px);
+    font-size: calc(clamp(11px, 1.05vw, 12.5px) + 2px);
   }
 
   .navItem {
@@ -306,7 +306,7 @@
   }
 
   .signInText {
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .userDropdown {
@@ -344,7 +344,7 @@
     gap: 2px;
     padding: 7px 1px 4px;
     color: var(--text-primary);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
     line-height: 14px;
     text-align: center;
@@ -359,7 +359,7 @@
   .mobileNavItem span {
     max-width: 100%;
     overflow: hidden;
-    font-size: clamp(6px, 1.9vw, 9px);
+    font-size: calc(clamp(6px, 1.9vw, 9px) + 2px);
     line-height: 10px;
     text-overflow: clip;
   }

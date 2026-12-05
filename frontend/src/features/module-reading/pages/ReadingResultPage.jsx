@@ -236,8 +236,8 @@ const ReadingResultPage = () => {
               <p>{ui("Your current CEFR level")}</p>
             </div>
             <div className={styles.bandValue} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <strong style={{ fontSize: '48px', color: '#a11d33', lineHeight: '1.2' }}>{results.overall.cefr}</strong>
-              <span style={{ fontSize: '14px', color: '#666', fontWeight: 'normal', lineHeight: '1.5' }}>{ ui("Score:") + ' ' }{results.overall.score}/{results.overall.total}
+              <strong style={{ fontSize: '50px', color: '#a11d33', lineHeight: '1.2' }}>{results.overall.cefr}</strong>
+              <span style={{ fontSize: '16px', color: '#666', fontWeight: 'normal', lineHeight: '1.5' }}>{ ui("Score:") + ' ' }{results.overall.score}/{results.overall.total}
               </span>
             </div>
           </div>

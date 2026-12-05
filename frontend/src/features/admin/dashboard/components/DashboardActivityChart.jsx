@@ -19,10 +19,10 @@ export default function DashboardActivityChart({ title, data, skill, onSkillChan
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} barGap={2} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="#e9e9e9" vertical={false}/>
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#666' }} axisLine={{ stroke: '#d7d7d7' }} tickLine={false} minTickGap={16}/>
-              <YAxis allowDecimals={false} width={42} tick={{ fontSize: 11, fill: '#666' }} axisLine={false} tickLine={false}/>
+              <XAxis dataKey="label" tick={{ fontSize: 13, fill: '#666' }} axisLine={{ stroke: '#d7d7d7' }} tickLine={false} minTickGap={16}/>
+              <YAxis allowDecimals={false} width={42} tick={{ fontSize: 13, fill: '#666' }} axisLine={false} tickLine={false}/>
               <Tooltip formatter={(value, name) => [formatCount(value), name]}/>
-              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 12 }}/>
+              <Legend wrapperStyle={{ fontSize: 13, paddingTop: 12 }}/>
               {visibleSkills.map(item => <Bar key={item.value} dataKey={item.value} name={item.label} fill={SKILL_COLORS[item.value]} radius={[3,3,0,0]} maxBarSize={32}/>)}
             </BarChart>
           </ResponsiveContainer>

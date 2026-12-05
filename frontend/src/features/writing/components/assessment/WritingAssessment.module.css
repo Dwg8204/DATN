@@ -47,11 +47,11 @@
   font-weight: 700;
 }
 .level {
-  font-size: 32px;
+  font-size: 34px;
   color: var(--brand, #a11d33);
 }
 .muted {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-secondary, #666);
 }
 .actions {
@@ -102,7 +102,7 @@
 .feedbackToggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; min-height: 32px; }
 .feedbackToggle::-webkit-details-marker { display: none; }
 .feedbackToggle:focus-visible { outline: 2px solid var(--brand, #a11d33); outline-offset: 5px; border-radius: 4px; }
-.feedbackToggle > span { font-size: 26px; font-weight: 700; color: var(--brand, #a11d33); }
+.feedbackToggle > span { font-size: 28px; font-weight: 700; color: var(--brand, #a11d33); }
 .collapseIcon { display: none; }
 .questionFeedback[open] > .feedbackToggle .expandIcon { display: none; }
 .questionFeedback[open] > .feedbackToggle .collapseIcon { display: inline; }

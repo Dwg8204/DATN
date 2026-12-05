@@ -170,7 +170,7 @@ img {
 }
 
 .brand__text strong {
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 
 .brand__text small {
@@ -207,7 +207,7 @@ img {
   padding: 8px 12px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.06);
-  font-size: 0.95rem;
+  font-size: 1.075rem;
 }
 
 .site-footer {
@@ -260,13 +260,13 @@ img {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  font-size: 0.8rem;
+  font-size: 0.925rem;
 }
 
 .hero h1 {
   margin: 0;
   max-width: 12ch;
-  font-size: clamp(2.2rem, 5vw, 4.4rem);
+  font-size: calc(clamp(2.2rem, 5vw, 4.4rem) + 2px);
   line-height: 1;
 }
 
@@ -274,7 +274,7 @@ img {
   margin: 0;
   max-width: 62ch;
   color: var(--color-text-muted);
-  font-size: 1.03rem;
+  font-size: 1.155rem;
 }
 
 .hero__actions {
@@ -297,7 +297,7 @@ img {
 }
 
 .hero__stat strong {
-  font-size: 2rem;
+  font-size: 2.125rem;
   line-height: 1;
 }
 
@@ -343,7 +343,7 @@ img {
   border-radius: 999px;
   background: rgba(22, 163, 74, 0.12);
   color: var(--color-success);
-  font-size: 0.84rem;
+  font-size: 0.965rem;
   font-weight: 700;
 }
 
@@ -433,7 +433,7 @@ img {
 
 .form-field__message {
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 1.025rem;
 }
 
 .form-field__message--error {
@@ -461,7 +461,7 @@ img {
 
 .button--sm {
   padding: 10px 14px;
-  font-size: 0.95rem;
+  font-size: 1.075rem;
 }
 
 .button--primary {
@@ -533,11 +533,20 @@ img {
 
 .section-title {
   margin: 0 0 12px;
-  font-size: clamp(1.5rem, 2vw, 2.2rem);
+  font-size: calc(clamp(1.5rem, 2vw, 2.2rem) + 2px);
   line-height: 1.15;
 }
 
 .section-description {
   margin: 0;
   color: var(--color-text-muted);
+}
+
+:root {
+  --guide-title: #af101a;
+  --guide-subtitle: #a11d33;
+}
+[data-theme="dark"] {
+  --guide-title: #f43f5e;
+  --guide-subtitle: #fda4af;
 }

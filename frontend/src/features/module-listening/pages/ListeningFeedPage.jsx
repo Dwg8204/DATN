@@ -65,15 +65,15 @@ export default function ListeningFeedPage() {
           <div className={styles.bandScoresGrid}>
             {bandScores.map((score, index) => (
               <div key={index} className={styles.scoreCard}>
-                <h3 className={styles.scoreBand}>{score.band}</h3>
+                <h3 className={styles.scoreBand}>{ui(score.band)}</h3>
                 <div className={styles.scoreDetail}>
                   <div className={styles.scoreRow}>
                     <span className={styles.scoreLabel}>{ui("Skill level")}</span>
-                    <span className={styles.scoreValue}>{score.level}</span>
+                    <span className={styles.scoreValue}>{ui(score.level)}</span>
                   </div>
                   <div className={styles.scoreRow}>
                     <span className={styles.scoreLabel}>{ui("Description")}</span>
-                    <span className={styles.scoreValue}>{score.desc}</span>
+                    <span className={styles.scoreValue}>{ui(score.desc)}</span>
                   </div>
                 </div>
               </div>

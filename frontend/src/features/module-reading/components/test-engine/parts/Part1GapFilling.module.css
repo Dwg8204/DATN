@@ -13,7 +13,7 @@
   width: 100%;
   max-width: 760px;
   color: #30343b;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 2;
   overflow-wrap: break-word;
 }
@@ -50,7 +50,7 @@
 
 .examLayout .passage {
   max-width: 960px;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 2.5;
 }
 
@@ -62,7 +62,7 @@
 .examLayout .answerSelect > button {
   min-height: 42px;
   padding: 7px 12px;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 24px;
 }
 
@@ -82,14 +82,14 @@
 
 .practiceLayout .passage {
   max-width: none;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 2.2;
 }
 
 .panelTitle {
   margin: 0 0 16px;
   color: #30343b;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.4;
 }
@@ -124,9 +124,9 @@
 
 @media (max-width: 700px) {
   .examLayout .passageWrap { padding: 18px 14px; }
-  .examLayout .passage { font-size: 16px; line-height: 2.6; }
+  .examLayout .passage { font-size: 18px; line-height: 2.6; }
   .examLayout .answerGap { width: 140px; margin: 4px; }
-  .examLayout .answerSelect > button { font-size: 14px; padding: 7px 10px; }
+  .examLayout .answerSelect > button { font-size: 16px; padding: 7px 10px; }
 
   .passageWrap {
     padding: 0;
@@ -134,7 +134,7 @@
 
   .passage {
     max-width: none;
-    font-size: 16px;
+    font-size: 18px;
     line-height: 1.9;
   }
 
@@ -146,14 +146,14 @@
   .answerSelect > button {
     min-height: 34px;
     padding: 4px 9px;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 18px;
   }
 }
 
 @media (max-width: 380px) {
   .passage {
-    font-size: 15px;
+    font-size: 17px;
   }
 
   .answerGap {

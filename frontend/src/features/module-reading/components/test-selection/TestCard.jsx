@@ -45,9 +45,9 @@ const TestCard = ({ test, layoutMode, mode = 'full', index }) => {
       <div className="flex justify-between items-center mb-3">
         <span className="text-xs font-bold bg-green-100 text-green-800 border border-green-200 px-2 py-0.5 rounded">Aptis {test.level || 'C'}</span>
         {index % 3 === 0 ? (
-          <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded uppercase">{ui("Completed")}</span>
+          <span className="text-[12px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded uppercase">{ui("Completed")}</span>
         ) : (
-          <span className="text-[10px] font-bold text-gray-500 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded uppercase">{ui("Not started")}</span>
+          <span className="text-[12px] font-bold text-gray-500 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded uppercase">{ui("Not started")}</span>
         )}
       </div>
 

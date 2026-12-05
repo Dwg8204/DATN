@@ -45,14 +45,14 @@
 }
 .wrap h1 {
   font-family: inherit;
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: calc(clamp(30px, 4vw, 46px) + 2px);
   font-weight: 720;
   line-height: 1.15;
   color: var(--study-ink);
   margin: 30px 0 12px;
 }
 .wrap h2 {
-  font-size: 24px;
+  font-size: 26px;
   line-height: 1.3;
   margin: 0 0 16px;
   color: var(--study-ink);
@@ -71,7 +71,7 @@
   text-decoration: none;
 }
 .subtitle {
-  font-size: 19px;
+  font-size: 21px;
   margin: 0 0 30px;
 }
 .panel,
@@ -103,7 +103,7 @@
   margin: 16px 0 24px;
 }
 .part h2 {
-  font-size: 19px;
+  font-size: 21px;
   color: var(--study-muted);
   font-weight: 500;
   margin: 0;
@@ -120,7 +120,7 @@
   display: flex;
   gap: 20px;
   align-items: baseline;
-  font-size: clamp(20px, 2vw, 28px);
+  font-size: calc(clamp(20px, 2vw, 28px) + 2px);
   font-weight: 650;
 }
 .prompt h3 {
@@ -151,11 +151,11 @@
   background: var(--study-rose);
   border-radius: 10px;
   padding: 16px 20px;
-  font-size: 21px;
+  font-size: 23px;
 }
 .answers strong {
   display: block;
-  font-size: 15px;
+  font-size: 17px;
   margin-bottom: 8px;
   color: var(--study-accent);
 }
@@ -261,7 +261,7 @@
   box-sizing: border-box;
 }
 .history strong {
-  font-size: 20px;
+  font-size: 22px;
 }
 .pages {
   margin: 24px 0;
@@ -279,7 +279,7 @@
 }
 .metrics dd,
 .band {
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 700;
   margin: 0;
 }
@@ -326,7 +326,7 @@
   color: var(--study-ink);
   border: 0;
   padding: 0;
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 .help > section {
   margin: 0;
@@ -372,7 +372,7 @@
   }
   .history span {
     grid-column: 2;
-    font-size: 14px;
+    font-size: 16px;
   }
   .history svg:last-child {
     grid-column: 3;

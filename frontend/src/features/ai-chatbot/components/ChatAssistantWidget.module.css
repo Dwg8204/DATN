@@ -93,8 +93,8 @@
   display: block;
 }
 
-.header strong { font-size: 15px; }
-.header small { margin-top: 3px; font-size: 11px; opacity: 0.92; }
+.header strong { font-size: 17px; }
+.header small { margin-top: 3px; font-size: 13px; opacity: 0.92; }
 .header small i {
   width: 7px;
   height: 7px;
@@ -147,8 +147,8 @@
 
 .historyHeading strong,
 .historyHeading small { display: block; }
-.historyHeading strong { color: #2d2526; font-size: 16px; }
-.historyHeading small { margin-top: 3px; color: #887b7c; font-size: 11px; }
+.historyHeading strong { color: #2d2526; font-size: 18px; }
+.historyHeading small { margin-top: 3px; color: #887b7c; font-size: 13px; }
 .historyHeading button {
   display: flex;
   align-items: center;
@@ -160,7 +160,7 @@
   background: var(--chat-red);
   cursor: pointer;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -198,8 +198,8 @@
 .historyOpen > span { min-width: 0; }
 .historyItem strong,
 .historyItem small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.historyItem strong { color: #332a2b; font-size: 12px; }
-.historyItem small { margin-top: 4px; color: #978a8b; font-size: 10px; }
+.historyItem strong { color: #332a2b; font-size: 14px; }
+.historyItem small { margin-top: 4px; color: #978a8b; font-size: 12px; }
 .deleteHistory {
   width: 29px;
   height: 29px;
@@ -216,16 +216,16 @@
 .historyActions button:focus-visible, .renameForm button:focus-visible { outline: 2px solid var(--chat-red); outline-offset: 2px; }
 .historyActions button:disabled, .renameForm button:disabled { opacity: .45; cursor: not-allowed; }
 .renameForm { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; padding: 5px; }
-.renameLabel { display: flex; align-items: center; gap: 6px; color: #79676b; font-size: 11px; font-weight: 600; }
-.renameForm input { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #d9aeb6; border-radius: 8px; background: #fff; color: #332a2b; font: inherit; font-size: 13px; outline: none; }
+.renameLabel { display: flex; align-items: center; gap: 6px; color: #79676b; font-size: 13px; font-weight: 600; }
+.renameForm input { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #d9aeb6; border-radius: 8px; background: #fff; color: #332a2b; font: inherit; font-size: 15px; outline: none; }
 .renameForm input:focus { border-color: var(--chat-red); box-shadow: 0 0 0 3px #da1e2114; }
 .renameActions { display: flex; justify-content: flex-end; gap: 8px; }
-.renameActions button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 7px 12px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.renameActions button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 7px 12px; border-radius: 8px; border: 1px solid transparent; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .renameActions .cancelRename { background: #faf7f7; border-color: #eee4e5; color: #79676b; }
 .renameActions .saveRename { background: var(--chat-red); color: #fff; }
 .renameActions .saveRename:hover:not(:disabled) { background: #b9181b; }
 .renameActions .cancelRename:hover:not(:disabled) { background: #f1e9ea; }
-.renameError { margin: 0; color: #b9181b; font-size: 12px; line-height: 1.5; }
+.renameError { margin: 0; color: #b9181b; font-size: 14px; line-height: 1.5; }
 :global([data-theme="dark"]) .historyItem { background: #252329; border-color: #40383f; }
 :global([data-theme="dark"]) .activeHistoryItem { background: #35262d; border-color: #9b4553; }
 :global([data-theme="dark"]) .historyItem strong, :global([data-theme="dark"]) .historyHeading strong { color: #f2eded; }
@@ -245,8 +245,8 @@
   color: #96898a;
   text-align: center;
 }
-.emptyHistory strong { color: #4e4445; font-size: 14px; }
-.emptyHistory span { font-size: 11px; }
+.emptyHistory strong { color: #4e4445; font-size: 16px; }
+.emptyHistory span { font-size: 13px; }
 
 .welcome { padding: 28px 6px 12px; text-align: center; }
 .welcome > span {
@@ -259,8 +259,8 @@
   color: var(--chat-red);
   background: #fdecee;
 }
-.welcome h2 { margin: 0 0 7px; color: #271f20; font-size: 20px; }
-.welcome p { margin: 0 auto; max-width: 290px; color: #6e6263; font-size: 13px; line-height: 1.55; }
+.welcome h2 { margin: 0 0 7px; color: #271f20; font-size: 22px; }
+.welcome p { margin: 0 auto; max-width: 290px; color: #6e6263; font-size: 15px; line-height: 1.55; }
 
 .suggestions { display: grid; gap: 8px; margin-top: 20px; }
 .suggestions button {
@@ -271,7 +271,7 @@
   background: #fff;
   cursor: pointer;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   text-align: left;
 }
 .suggestions button:hover { border-color: var(--chat-red); background: #fff7f7; }
@@ -292,7 +292,7 @@
 .message {
   padding: 10px 12px;
   border-radius: 6px 15px 15px 15px;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -310,7 +310,7 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .typing {
@@ -355,7 +355,7 @@
   color: #2d2627;
   background: transparent;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.45;
 }
 .composer button {
@@ -372,12 +372,12 @@
   cursor: pointer;
 }
 .composer button:disabled { opacity: 0.42; cursor: not-allowed; }
-.disclaimer { padding: 0 12px 9px; color: #94898a; font-size: 9px; text-align: center; }
-.notice { padding: 6px 13px; color: #a32323; font-size: 12px; }
+.disclaimer { padding: 0 12px 9px; color: #94898a; font-size: 11px; text-align: center; }
+.notice { padding: 6px 13px; color: #a32323; font-size: 14px; }
 .messageTools { display: flex; gap: 8px; margin-top: 5px; }
 .messageTools button { border: 0; background: transparent; color: #877a7b; cursor: pointer; padding: 4px; }
 .messageTools button[aria-pressed="true"] { color: var(--chat-red); background: #fde8e9; border-radius: 5px; }
-.source, .action { display: block; margin-top: 6px; font-size: 12px; color: var(--chat-red); overflow-wrap: anywhere; }
+.source, .action { display: block; margin-top: 6px; font-size: 14px; color: var(--chat-red); overflow-wrap: anywhere; }
 .action { padding: 6px 9px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; }
 .panel:has(.notice) { grid-template-rows: auto minmax(0,1fr) auto auto auto; }
 :global([data-theme="dark"]) .panel, :global([data-theme="dark"]) .assistantMessage, :global([data-theme="dark"]) .composer { background: #252329; color: #f2eded; border-color: #51454a; }
@@ -409,7 +409,7 @@
 @media (max-width: 380px) {
   .header { padding-left: 12px; gap: 7px; }
   .headerIcon { width: 34px; height: 34px; }
-  .header strong { font-size: 14px; }
+  .header strong { font-size: 16px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

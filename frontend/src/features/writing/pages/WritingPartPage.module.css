@@ -21,8 +21,8 @@
   border-radius: 8px;
 }
 .heading > div { display: flex; flex-direction: column; gap: 3px; }
-.heading strong { font-size: 17px; }
-.heading span { font-size: 14px; }
+.heading strong { font-size: 19px; }
+.heading span { font-size: 16px; }
 .taskList { display: grid; gap: 18px; }
 .taskCard {
   padding: 20px;
@@ -35,7 +35,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 24px;
 }
@@ -69,19 +69,19 @@
   justify-content: space-between;
   gap: 12px;
   color: #666;
-  font-size: 12px;
+  font-size: 14px;
 }
 .wordCount strong { color: #222; white-space: nowrap; }
 @media (max-width: 700px) {
   .content { padding: 16px 10px 24px; gap: 14px; }
   .heading { padding: 8px 10px; align-items: flex-start; }
-  .heading strong { font-size: 14px; }
+  .heading strong { font-size: 16px; }
   .taskList { gap: 12px; }
   .taskCard { padding: 14px; gap: 10px; }
-  .taskCard label { font-size: 13px; line-height: 20px; }
-  .number { width: 24px; height: 24px; flex-basis: 24px; font-size: 12px; }
-  .taskCard input, .taskCard textarea { padding: 9px 10px; font-size: 13px; line-height: 20px; }
-  .wordCount { font-size: 10px; }
+  .taskCard label { font-size: 15px; line-height: 20px; }
+  .number { width: 24px; height: 24px; flex-basis: 24px; font-size: 14px; }
+  .taskCard input, .taskCard textarea { padding: 9px 10px; font-size: 15px; line-height: 20px; }
+  .wordCount { font-size: 12px; }
 }
 
 /* Dark Mode Overrides */

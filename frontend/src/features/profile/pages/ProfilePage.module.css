@@ -76,7 +76,7 @@
 }
 
 .label {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #000000;
 }
@@ -86,7 +86,7 @@
   padding: 10px 16px;
   border: 1px solid rgba(0, 0, 0, 0.5);
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 18px;
   font-family: inherit;
   background: #FFFFFF;
   box-sizing: border-box;
@@ -111,7 +111,7 @@
   color: #b21e35;
   padding: 8px 16px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -126,7 +126,7 @@
   border: none;
   border-radius: 50px;
   padding: 10px 48px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -142,7 +142,7 @@
 }
 
 .sectionTitle {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   color: #0f172a;
   margin-bottom: 16px;
@@ -166,7 +166,7 @@
   color: #64748b;
   padding: 8px 16px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 24px;
@@ -178,7 +178,7 @@
   color: #ffffff;
   padding: 8px 16px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   margin-bottom: 24px;
@@ -206,7 +206,7 @@
   font-weight: 600;
   cursor: pointer;
   margin-top: 16px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .mobileGoalGrid {
@@ -226,25 +226,25 @@
 }
 
 .goalTileTitle {
-  font-size: 12px;
+  font-size: 14px;
   color: #64748b;
   font-weight: 500;
 }
 
 .goalTileValuePrimary {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   color: #C92A2A;
 }
 
 .goalTileValue {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: #334155;
 }
 
 .goalTileUnit {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 400;
   color: #94a3b8;
 }
@@ -334,7 +334,7 @@
 }
 
 .loadingText {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: #333;
   margin: 0;

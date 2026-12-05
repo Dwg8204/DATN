@@ -36,13 +36,13 @@
 }
 
 .partTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .skillTitle {
-  font-size: 16px;
+  font-size: 18px;
   color: #000;
 }
 
@@ -58,13 +58,13 @@
 }
 
 .instructionTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .instructionText {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #000;
 }
@@ -94,7 +94,7 @@
 }
 
 .questionContext {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #A11D33;
 }
@@ -126,13 +126,13 @@
 
 .questionNumber {
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
 
 .questionSubText {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #A11D33;
   margin-top: 4px;
@@ -174,7 +174,7 @@
 }
 
 .radioOptionText {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 /* Audio Player CSS (reused) */
@@ -210,7 +210,7 @@
 }
 
 .audioTime {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
 }
 
@@ -263,7 +263,7 @@
 }
 
 .speedControl {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
   border: 1px solid #000;
   border-radius: 4px;
@@ -286,7 +286,7 @@
 
   .partTitle,
   .skillTitle {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -296,7 +296,7 @@
   }
   
   .instructionTitle, .instructionText {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .mainArea {
@@ -323,7 +323,7 @@
   }
 
   .questionContext {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .multipleChoiceGroup {
@@ -340,7 +340,7 @@
   }
 
   .questionSubText {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .radioOptionsList {
@@ -353,7 +353,7 @@
   }
 
   .radioOptionText {
-    font-size: 15px;
+    font-size: 17px;
   }
 }
 

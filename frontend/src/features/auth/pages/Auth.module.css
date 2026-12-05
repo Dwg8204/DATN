@@ -36,7 +36,7 @@
 
 .title {
   color: #A11D33;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: bold;
 }
 
@@ -114,7 +114,7 @@
 
 .label {
   color: #000000;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
 }
 
@@ -125,7 +125,7 @@
   border-radius: 8px;
   border: 1px solid #00000080;
   padding: 0 16px;
-  font-size: 16px;
+  font-size: 18px;
   color: #000000;
   outline: none;
 }
@@ -164,7 +164,7 @@
 
 .emailText {
   color: #000000;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .optionsRow {
@@ -176,7 +176,7 @@
 
 .forgotPassword {
   color: #000000;
-  font-size: 16px;
+  font-size: 18px;
   text-decoration: none;
   cursor: pointer;
 }
@@ -268,7 +268,7 @@
   justify-content: center;
   gap: 9px;
   color: #FFFFFF;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
 }
 
@@ -282,7 +282,7 @@
   width: 100%;
   margin: -8px 0 0;
   color: #5f6368;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
   text-align: center;
 }
@@ -297,7 +297,7 @@
 
 .orText {
   color: #000000;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .socialRow {
@@ -337,12 +337,12 @@
 
 .bottomText {
   color: #000000;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .bottomAction {
   color: #A11D33;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   text-decoration: none;
   cursor: pointer;
@@ -350,7 +350,7 @@
 
 .warningText {
   color: #E01E37;
-  font-size: 16px;
+  font-size: 18px;
   margin-bottom: 19px;
   margin-right: 171px;
   width: 463px;
@@ -379,7 +379,7 @@
   }
 
   .title {
-    font-size: 16px;
+    font-size: 18px;
     line-height: 28px;
     text-align: center;
   }
@@ -411,7 +411,7 @@
   }
 
   .label {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 24px;
   }
 
@@ -423,12 +423,12 @@
   }
 
   .input {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .forgotPassword,
   .orText {
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .submitBtn,
@@ -440,7 +440,7 @@
   }
 
   .submitBtnText {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 24px;
   }
 
@@ -454,7 +454,7 @@
 
   .bottomText,
   .bottomAction {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 24px;
   }
 }
@@ -475,7 +475,7 @@
 :global([data-theme="dark"]) .warningText { color: var(--brand-hover); }
 
 .requiredMark { color: #ef4444 !important; }
-.passwordRequirements { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary, #64748b); max-width: 100%; }
+.passwordRequirements { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-secondary, #64748b); max-width: 100%; }
 
 /* Keep help text within the same field width as the other signup controls. */
 .signupFormGroup { width:635px; max-width:100%; align-items:stretch; }
