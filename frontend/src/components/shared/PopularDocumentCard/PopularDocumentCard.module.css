@@ -29,13 +29,13 @@
 
 .mainTitle {
   color: #FFCB8B;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
 }
 
 .subTitle {
   color: #FFFFFF;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
 }
 
@@ -51,7 +51,7 @@
 
 .badgeText {
   color: #FFFFFF;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: bold;
 }
 
@@ -65,7 +65,7 @@
 
 .descriptionText {
   color: #000000;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.4;
 }

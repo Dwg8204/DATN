@@ -17,7 +17,7 @@
   background: var(--bg-surface);
   color: var(--text-primary);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, color .18s ease;
@@ -38,7 +38,7 @@
 
 .chevronOpen { transform: rotate(180deg); }
 .flag { width: 21px; height: 21px; flex: 0 0 auto; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 1px var(--shadow-sm); object-fit: cover; }
-.code { font-size: 10px; line-height: 1; }
+.code { font-size: 12px; line-height: 1; }
 
 .menu {
   position: absolute;
@@ -68,7 +68,7 @@
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   text-align: left;
   cursor: pointer;

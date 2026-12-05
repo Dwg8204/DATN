@@ -15,7 +15,7 @@
 
 .title {
   color: #A11D33;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -73,7 +73,7 @@
 }
 
 .tabText {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
 }
 
@@ -124,7 +124,7 @@
 
 .searchInput {
   color: #4F4F4F;
-  font-size: 14px;
+  font-size: 16px;
   border: none;
   background: transparent;
   outline: none;
@@ -146,7 +146,7 @@
 
 .searchBtnText {
   color: var(--button-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -198,7 +198,7 @@
 .cardTitle {
   text-align: center;
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
   width: 100%;
@@ -237,7 +237,7 @@
 .cardDesc {
   white-space: pre-line;
   color: rgba(0, 0, 0, 0.40);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 12px;
 }
 
@@ -255,12 +255,12 @@
 
 .statLabel {
   color: black;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .statValue {
   color: black;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -292,7 +292,7 @@
 
 .reviewBtnText {
   color: white;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -312,7 +312,7 @@
 
 .doTestBtnText {
   color: var(--button-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -329,7 +329,7 @@
 
 .partBadgeText {
   color: black;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -346,7 +346,7 @@
 
 .statusBadgeCompletedText {
   color: #256533;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -363,7 +363,7 @@
 
 .statusBadgeNotStartedText {
   color: #6B6B6B;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -375,7 +375,7 @@
   }
 
   .title {
-    font-size: 18px;
+    font-size: 20px;
     line-height: 26px;
   }
 
@@ -395,7 +395,7 @@
   }
 
   .tabText {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 20px;
   }
 
@@ -431,7 +431,7 @@
 
   .searchInput {
     min-width: 0;
-    font-size: 12px;
+    font-size: 14px;
   }
 
   .searchBtn {
@@ -440,7 +440,7 @@
   }
 
   .searchBtnText {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 20px;
   }
 
@@ -470,7 +470,7 @@
   }
 
   .cardTitle {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -506,7 +506,7 @@
 
   .reviewBtnText,
   .doTestBtnText {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 20px;
   }
 }

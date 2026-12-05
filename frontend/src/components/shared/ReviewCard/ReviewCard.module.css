@@ -37,12 +37,12 @@
 
 .userName {
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .userDate {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .ratingRow {
@@ -59,12 +59,12 @@
 
 .ratingValue {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .comment {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
   width: 100%;
   max-width: 387px;
   display: -webkit-box;
@@ -84,7 +84,7 @@
   }
 
   .comment {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 17px;
     -webkit-line-clamp: 6;
     line-clamp: 6;

@@ -1,7 +1,7 @@
 .page { padding: 38px 24px 64px; background: #fffefc; }
 .page main { width: min(1000px, 100%); margin: auto; display: grid; gap: 24px; }
 .notice { padding: 13px 17px; border: 1px solid #e0b94f; border-radius: 8px; color: #664d03; background: #fff5d6; }
-.page h1 { margin: 0 0 8px; color: #a11d33; text-align: center; font-size: 30px; }
+.page h1 { margin: 0 0 8px; color: #a11d33; text-align: center; font-size: 32px; }
 .panel, .pending {
   padding: 22px 24px;
   border: 1px solid #868686;
@@ -9,8 +9,8 @@
   background: #fff;
 }
 .panel { display: grid; gap: 16px; }
-.panel h2, .pending h2 { margin: 0; color: #a11d33; font-size: 20px; }
-.panel > p, .pending p { margin: 0; font-size: 16px; line-height: 27px; }
+.panel h2, .pending h2 { margin: 0; color: #a11d33; font-size: 22px; }
+.panel > p, .pending p { margin: 0; font-size: 18px; line-height: 27px; }
 .pending { display: flex; align-items: center; gap: 18px; border-color: #e0b94f; background: #fff9e9; }
 .pendingIcon {
   width: 48px;
@@ -21,7 +21,7 @@
   border-radius: 50%;
   color: #fff;
   background: #da1e21;
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
 }
@@ -39,7 +39,7 @@
 @media (max-width: 600px) {
   .page { padding: 24px 12px 82px; }
   .page main { gap: 18px; }
-  .page h1 { font-size: 24px; line-height: 32px; }
+  .page h1 { font-size: 26px; line-height: 32px; }
   .panel, .pending { padding: 17px; }
   .pending { align-items: flex-start; }
   .summaryList { grid-template-columns: 1fr; gap: 16px; }

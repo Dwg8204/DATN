@@ -54,7 +54,7 @@ export default function DashboardPage() {
         if (value.needsSync) {
           await personalizationApi.sync();
           if (!active) return;
-          value = await personalizationApi.overview();
+          value = await personalizationApi.overview(true);
         }
         if (!active) return;
         setOverview(value);
@@ -208,7 +208,7 @@ export default function DashboardPage() {
                 <div className={styles.kpiLabel} style={{ color: '#7e22ce', opacity: 0.85 }}>{t('dashboard.bestSkill')}</div>
                 <div className={styles.kpiValueRow}>
                   <span className={styles.kpiValue}>{bestSkill.name === 'N/A' ? t('dashboard.noData') : t(`nav.${bestSkill.name.toLowerCase()}`, { defaultValue: bestSkill.name })}</span>
-                  {bestSkill.band && <span style={{ fontSize: '12px', fontWeight: '800', color: '#6b21a8', background: 'rgba(126, 34, 206, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>{t('dashboard.band', { band: bestSkill.band })}</span>}
+                  {bestSkill.band && <span style={{ fontSize: '14px', fontWeight: '800', color: '#6b21a8', background: 'rgba(126, 34, 206, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>{t('dashboard.band', { band: bestSkill.band })}</span>}
                 </div>
               </div>
             </div>
@@ -221,7 +221,7 @@ export default function DashboardPage() {
                 <div className={styles.kpiLabel} style={{ color: '#ea580c', opacity: 0.85 }}>{t('dashboard.weakSkill')}</div>
                 <div className={styles.kpiValueRow}>
                   <span className={styles.kpiValue}>{weakSkill.name === 'N/A' ? t('dashboard.noData') : t(`nav.${weakSkill.name.toLowerCase()}`, { defaultValue: weakSkill.name })}</span>
-                  {weakSkill.band && <span style={{ fontSize: '12px', fontWeight: '800', color: '#9a3412', background: 'rgba(234, 88, 12, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>{t('dashboard.band', { band: weakSkill.band })}</span>}
+                  {weakSkill.band && <span style={{ fontSize: '14px', fontWeight: '800', color: '#9a3412', background: 'rgba(234, 88, 12, 0.15)', padding: '2px 8px', borderRadius: '6px' }}>{t('dashboard.band', { band: weakSkill.band })}</span>}
                 </div>
               </div>
             </div>

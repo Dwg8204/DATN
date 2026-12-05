@@ -27,14 +27,14 @@
 
 .partTitle {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
 }
 
 .skillTitle {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 28px;
 }
@@ -45,14 +45,14 @@
 
 .instructionTitle {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
 }
 
 .instructionText {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 28px;
 }
@@ -90,14 +90,14 @@
 
 .questionNumber {
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
 
 .questionText {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 28px;
 }
@@ -150,7 +150,7 @@
 
 .optionText {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   text-transform: uppercase;
   line-height: 28px;
@@ -173,7 +173,7 @@
 
   .partTitle,
   .skillTitle {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -201,7 +201,7 @@
 
   .questionText {
     min-width: 0;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 }

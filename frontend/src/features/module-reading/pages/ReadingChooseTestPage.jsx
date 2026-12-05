@@ -135,7 +135,7 @@ export default function ReadingChooseTestPage() {
               {loading ? (
                 <PageLoader />
               ) : filteredTests.length === 0 && !loadError ? (
-                <div style={{ padding: '20px', fontSize: '16px', color: '#666' }}>{ui("No tests available for this search/part yet.")}</div>
+                <div style={{ padding: '20px', fontSize: '18px', color: '#666' }}>{ui("No tests available for this search/part yet.")}</div>
               ) : (
                 filteredTests.slice((page - 1) * pageSize, page * pageSize).map((test, index) => {
                   // Simulate status based on mock index (Completed or Not Started)

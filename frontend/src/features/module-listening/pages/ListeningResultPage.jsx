@@ -141,12 +141,12 @@ export default function ListeningResultPage() {
 
         {columns.length > 0 && (
           <div className={styles.detailBox}>
-            <div className={styles.resultLabel} style={{ color: '#A11D33', fontSize: '20px', fontWeight: 'bold', marginBottom: '24px' }}>{ui("Answer overview")}</div>
+            <div className={styles.resultLabel} style={{ color: '#A11D33', fontSize: '22px', fontWeight: 'bold', marginBottom: '24px' }}>{ui("Answer overview")}</div>
             <div className={`${styles.columnsWrapper} ${singlePartPractice ? styles.singlePartOverview : ""}`} style={{ gap: '32px', overflowX: 'auto' }}>
               {columns.map((col, idx) => (
                 <div className={styles.mainColumn} key={idx} style={{ flex: '0 0 auto', minWidth: '120px' }}>
                   <div className={styles.partColumn}>
-                    <div className={styles.partTitle} style={{ fontSize: '20px', marginBottom: '12px' }}>{ui(col.title)}</div>
+                    <div className={styles.partTitle} style={{ fontSize: '22px', marginBottom: '12px' }}>{ui(col.title)}</div>
                     {col.items.map(item => (
                       <div className={styles.answerRow} key={item.key}>
                         <div className={styles.qId}>{item.number}</div>

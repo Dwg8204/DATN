@@ -7,7 +7,7 @@ export default function ConfirmModal({ title, message, onConfirm, onCancel, conf
   const cancel = () => { if (!busy) onCancel(); };
   return (
     <Modal title={title} onClose={cancel}>
-      <div aria-busy={busy} style={{ padding: '24px 0', fontSize: '16px', overflowWrap: 'anywhere' }}>
+      <div aria-busy={busy} style={{ padding: '24px 0', fontSize: '18px', overflowWrap: 'anywhere' }}>
         {ui(message)}
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>

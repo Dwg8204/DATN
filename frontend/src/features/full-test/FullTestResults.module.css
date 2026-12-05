@@ -14,7 +14,7 @@
   border-radius: 8px;
 }
 .list h2 {
-  font-size: 1rem;
+  font-size: 1.125rem;
 }
 .list a {
   color: var(--brand);
@@ -37,5 +37,5 @@
 
 .tableHead,.list article{display:grid;grid-template-columns:1.1fr 1fr .5fr .8fr 1fr 1.4fr;gap:12px;align-items:center}.tableHead{padding:8px 16px}.list progress{max-width:100%;width:100%;accent-color:var(--brand)}.list article>*{min-width:0;overflow-wrap:anywhere}.actions a{display:inline-flex;gap:4px;align-items:center}@media(max-width:850px){.tableHead{display:none}.list article{grid-template-columns:repeat(2,minmax(0,1fr))}.list article h2,.list article .actions{grid-column:1/-1}}
 
-.totalScore{font-size:1.75rem}.resultActions{display:flex;justify-content:flex-end;gap:12px;margin:24px 0;flex-wrap:wrap}@media(max-width:640px){.resultActions>*{flex:1;justify-content:center}}
+.totalScore{font-size:1.875rem}.resultActions{display:flex;justify-content:flex-end;gap:12px;margin:24px 0;flex-wrap:wrap}@media(max-width:640px){.resultActions>*{flex:1;justify-content:center}}
 .scoreRow{display:grid;gap:3px;margin-block:8px}.scoreTrack{position:relative;line-height:0}.scoreTrack progress{width:100%;height:10px;accent-color:var(--brand)}.scoreTrack i{position:absolute;top:0;bottom:0;border-left:1px solid var(--text-secondary);pointer-events:none}

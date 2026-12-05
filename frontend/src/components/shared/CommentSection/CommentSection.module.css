@@ -36,7 +36,7 @@
 
 .replyCount {
   color: #0088E8;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -92,7 +92,7 @@
 
 .authorName {
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -111,13 +111,13 @@
 
 .roleText {
   color: rgba(0, 0, 0, 0.90);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
 }
 
 .time {
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
 }
 
@@ -125,7 +125,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: rgba(0, 0, 0, 0.80);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
   word-wrap: break-word;
 }
@@ -174,7 +174,7 @@
 
 .replyBtn {
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
   background: transparent;
   border: none;
@@ -220,7 +220,7 @@
   border: none;
   background: transparent;
   color: rgba(0, 0, 0, 0.70);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
   outline: none;
 }
@@ -246,7 +246,7 @@
 
 .sendIcon {
   color: white;
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .mainInputContainer {
@@ -271,7 +271,7 @@
   .avatar { width: 36px; height: 36px; }
   .inputWrap, .commentBody { min-width: 0; }
   .commentMeta { flex-wrap: wrap; gap: 4px 8px; }
-  .authorName, .roleText, .time, .replyBtn, .replyInput, .commentContent { font-size: 12px; line-height: 18px; }
+  .authorName, .roleText, .time, .replyBtn, .replyInput, .commentContent { font-size: 14px; line-height: 18px; }
   .roleBadge { padding-inline: 8px; }
   .repliesContainer { width: auto; padding-left: 28px; }
   .sendBtn { width: 34px; height: 34px; }

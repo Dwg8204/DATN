@@ -134,7 +134,7 @@ const ReviewFeedbackPage = () => {
           {title && (
             <p className="m-0 break-words text-sm sm:text-base leading-6 sm:leading-7 text-black">{title}</p>
           )}
-          <span className={`col-start-2 w-fit rounded-full px-3 py-1 text-[13px] font-bold md:col-start-auto ${statusClass}`}>
+          <span className={`col-start-2 w-fit rounded-full px-3 py-1 text-[15px] font-bold md:col-start-auto ${statusClass}`}>
             {statusLabel}
           </span>
         </div>
@@ -414,7 +414,7 @@ const ReviewFeedbackPage = () => {
 
           <div className="flex flex-col items-start md:items-end justify-between space-y-6 md:space-y-0">
             <button className="bg-[#C82323] hover:bg-[#A81E1E] text-white text-xs font-black tracking-wider py-2.5 px-6 rounded-full transition-all shadow-sm cursor-pointer">{ui("Leave us feedback")}</button>
-            <div className="text-[10px] font-bold text-gray-400 text-left md:text-right mt-auto">{ui("Copyright ©2026 APTIS test, Inc. All rights reserved.")}</div>
+            <div className="text-[12px] font-bold text-gray-400 text-left md:text-right mt-auto">{ui("Copyright ©2026 APTIS test, Inc. All rights reserved.")}</div>
           </div>
 
         </div>

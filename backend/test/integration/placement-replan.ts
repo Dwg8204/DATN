@@ -1,3 +1,4 @@
+import { RedisCacheService } from "../../src/common/cache/redis-cache.service";
 import "reflect-metadata";
 import * as assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -89,6 +90,7 @@ withPersonalizationDatabase(async (db, alice) => {
     } as any,
     { list: async () => ({ items: [] }) } as any,
     clock,
+    new RedisCacheService(config),
   );
   let embeddingCalls = 0;
   const embeddingWorker = new QuestionEmbeddingWorker(

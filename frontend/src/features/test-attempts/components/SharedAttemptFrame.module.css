@@ -16,7 +16,7 @@
   background: #fff6f6;
   color: #841629;
   box-shadow: 0 8px 24px #0002;
-  font-size: 14px;
+  font-size: 16px;
 }
 .recovery button {
   flex: 0 0 auto;
@@ -30,5 +30,5 @@
   font-weight: 700;
 }
 @media (max-width: 700px) {
-  .recovery { top: 52px; flex-wrap: wrap; font-size: 12px; }
+  .recovery { top: 52px; flex-wrap: wrap; font-size: 14px; }
 }

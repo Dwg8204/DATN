@@ -1,4 +1,5 @@
-import { Controller, Get, Post, HttpCode, UseGuards } from "@nestjs/common";
+import { RedisCacheService } from "../../../common/cache/redis-cache.service";
+import { Controller, Get, Post, HttpCode, Query, UseGuards } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles } from "../../auth/decorators/roles.decorator";
@@ -30,25 +31,31 @@ export class PersonalizationOverviewController {
     private readonly comments: CommentsService,
     private readonly reports: ReportsService,
     private readonly clock: PersonalizationClock,
+    private readonly cache: RedisCacheService,
   ) {}
 
-  @Get("overview") async overview(@CurrentUser() actor: AuthUser) {
+  @Get("overview") async overview(@CurrentUser() actor: AuthUser, @Query("refresh") refresh?: string) {
     const abilityRequest = readAbilityProfile(
       this.db.manager,
       actor.id,
       this.clock.now(),
     );
     const [
-      current,
-      schedule,
+      { current, schedule },
       comment,
       recentReports,
       ability,
       tests,
       commentNeedsSync,
     ] = await Promise.all([
-      abilityRequest.then((profile) => this.snapshots.current(actor, profile)),
-      abilityRequest.then(profile => this.plans.current(actor, profile)),
+      this.cache.getOrLoad("dashboard-plan-progress:v1", actor.id, 30, async () => {
+        const profile = await abilityRequest;
+        const [current, schedule] = await Promise.all([
+          this.snapshots.current(actor, profile),
+          this.plans.current(actor, profile),
+        ]);
+        return { current, schedule };
+      }, refresh === "1"),
       this.comments.current(actor),
       this.reports.list(actor.id, undefined),
       abilityRequest,

@@ -27,13 +27,13 @@
 }
 
 .partTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .skillTitle {
-  font-size: 16px;
+  font-size: 18px;
   color: #000;
 }
 
@@ -49,13 +49,13 @@
 }
 
 .instructionTitle {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #000;
 }
 
 .instructionText {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: bold;
   color: #000;
 }
@@ -71,9 +71,9 @@
   .page { min-height: calc(100vh - 64px); }
   .contentWrap { padding: 16px 14px 100px; }
   .headerBlock { margin-bottom: 16px; padding: 10px 14px; gap: 2px; }
-  .partTitle, .skillTitle { font-size: 14px; line-height: 22px; }
+  .partTitle, .skillTitle { font-size: 16px; line-height: 22px; }
   .instructionBlock { margin-bottom: 18px; padding: 14px; gap: 8px; }
-  .instructionTitle, .instructionText { font-size: 14px; line-height: 22px; }
+  .instructionTitle, .instructionText { font-size: 16px; line-height: 22px; }
   .mainArea { width: 100%; }
 }
 

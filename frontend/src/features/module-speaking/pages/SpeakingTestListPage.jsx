@@ -159,7 +159,7 @@ export default function SpeakingTestListPage() {
           <div className={styles.gridContainer}>
             <div className={styles.gridRow}>
               {testsToRender.length === 0 ? (
-                <div style={{ padding: '20px', fontSize: '16px', color: '#666' }}>{ui("No tests available for this part yet.")}</div>
+                <div style={{ padding: '20px', fontSize: '18px', color: '#666' }}>{ui("No tests available for this part yet.")}</div>
               ) : (
                 testsToRender.slice((page - 1) * pageSize, page * pageSize).map((test) => (
                   <div key={test.id} className={styles.testCard}>

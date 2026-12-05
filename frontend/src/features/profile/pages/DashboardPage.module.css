@@ -51,7 +51,7 @@
 }
 
 .title {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 900;
   color: #111827;
   letter-spacing: -0.025em;
@@ -60,21 +60,21 @@
 
 @media (min-width: 640px) {
   .title {
-    font-size: 30px;
+    font-size: 32px;
   }
 }
 
 .badge {
   background: rgba(229, 231, 235, 0.7);
   color: #374151;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   padding: 2px 10px;
   border-radius: 9999px;
 }
 
 .subtitle {
-  font-size: 14px;
+  font-size: 16px;
   color: #6b7280;
   margin-top: 4px;
 }
@@ -94,7 +94,7 @@
   border: 1px solid #d1d5db;
   background: white;
   color: #374151;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0,0,0,0.05);
@@ -113,7 +113,7 @@
   border-radius: 12px;
   background: #C92A2A;
   color: white;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   border: none;
@@ -177,7 +177,7 @@
 }
 
 .kpiLabel {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: #6b7280;
 }
@@ -190,13 +190,13 @@
 }
 
 .kpiValue {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 900;
   letter-spacing: -0.025em;
 }
 
 .kpiDesc {
-  font-size: 11px;
+  font-size: 13px;
   color: #9ca3af;
   margin-top: 4px;
 }
@@ -258,7 +258,7 @@
   background: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 16px;
   color: #1f2937;
   outline: none;
   transition: all 0.2s;
@@ -282,7 +282,7 @@
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   padding: 10px 36px 10px 14px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: #374151;
   outline: none;
@@ -306,7 +306,7 @@
 }
 
 .filterLabel {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: #475569;
   min-width: 60px;
@@ -323,7 +323,7 @@
   border: 1px solid #e2e8f0;
   background: white;
   border-radius: 20px;
-  font-size: 14px;
+  font-size: 16px;
   color: #475569;
   cursor: pointer;
   transition: all 0.2s;
@@ -393,7 +393,7 @@
 }
 
 .pillLabel {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: #6b7280;
   flex-shrink: 0;
@@ -405,7 +405,7 @@
   color: #374151;
   padding: 6px 14px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   border: none;
   cursor: pointer;
@@ -445,7 +445,7 @@
 }
 
 .chartContainerFull h3 {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   margin-bottom: 24px;
   color: #111827;
@@ -483,7 +483,7 @@
 :global([data-theme="dark"]) .skillPill.active { background: var(--brand) !important; color: #fff !important; box-shadow: 0 4px 10px rgba(201, 42, 42, 0.25) !important; }
 
 .container { max-width: none; padding-inline: clamp(16px, 3.33vw, 56px); }
-.sectionTitle { margin: 16px 0; font-size: clamp(22px, 2vw, 30px); color: var(--text-primary); }
+.sectionTitle { margin: 16px 0; font-size: calc(clamp(22px, 2vw, 30px) + 2px); color: var(--text-primary); }
 .learningGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; align-items: start; }
 .learningGrid > section { margin: 0; min-width: 0; width: 100%; box-sizing: border-box; border-radius: 16px; }
 .learningGrid > section:nth-child(5) { grid-column: 1 / -1; }
@@ -498,7 +498,7 @@
 .detailGrid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:24px; }
 .learningGrid > section { align-self:stretch; padding:clamp(18px,2vw,28px); background:var(--bg-surface); color:var(--text-primary); }
 .learningGrid > section:nth-child(4) { grid-column:2; }
-.learningGrid > section:nth-child(4) h3 { color:var(--brand); font-size:15px; }
+.learningGrid > section:nth-child(4) h3 { color:var(--brand); font-size:17px; }
 .learningGrid > section:nth-child(4) ul { padding:0; list-style:none; }
 .learningGrid > section:first-child ul > li { border:0; border-radius:0; background:transparent; margin:0; padding:8px 0; }
 .learningGrid > section:first-child ul > li > button { border:0; background:transparent; padding:6px; }
@@ -516,4 +516,4 @@
   .learningGrid > section:nth-child(4) {grid-column:auto;}
   .scoreRow {grid-template-columns:20px minmax(0,1fr) minmax(20px,.45fr) 52px; gap:6px;}
 }
-.learningGrid > section > h2 { margin:0 0 16px; font-size:clamp(20px,1.6vw,24px); line-height:1.2; }
+.learningGrid > section > h2 { margin:0 0 16px; font-size:calc(clamp(20px,1.6vw,24px) + 2px); line-height:1.2; }

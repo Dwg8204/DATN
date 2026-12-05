@@ -11,7 +11,7 @@
 .title {
   margin: 0 0 28px;
   color: #171717;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   text-align: center;
 }
@@ -35,7 +35,7 @@
 .paragraphNumber {
   padding-top: 0;
   color: #171717;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   text-align: right;
 }
@@ -53,7 +53,7 @@
 .paragraphText {
   margin: 0;
   color: #30343b;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.65;
 }
 
@@ -75,7 +75,7 @@
 
   .title {
     margin-bottom: 20px;
-    font-size: 16px;
+    font-size: 18px;
   }
 
   .paragraphRow {

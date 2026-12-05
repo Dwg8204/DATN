@@ -5,7 +5,6 @@ import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import Pagination from '../../../components/common/Pagination';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import ProfileSidebar from '../components/ProfileSidebar';
 import { ClipboardList, Calendar, Clock, FileText, Search, GraduationCap } from 'lucide-react';
 import styles from './LearningHistoryPage.module.css';
 import AnswerSelect from '../../../components/common/AnswerSelect';
@@ -179,7 +178,6 @@ export default function LearningHistoryPage() {
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        <ProfileSidebar activeTab="history" />
 
         <div className={styles.content}>
           <header className={styles.header}>

@@ -29,14 +29,14 @@
 }
 
 .title {
-  color: #AF101A;
-  font-size: 24px;
+  color: var(--guide-title);
+  font-size: 26px;
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .titleLight {
-  font-weight: 400;
+  font-weight: 700;
 }
 
 .divider {
@@ -53,13 +53,13 @@
 }
 
 .heading {
-  color: #A11D33;
-  font-size: 20px;
+  color: var(--guide-subtitle);
+  font-size: 22px;
   line-height: 36px;
 }
 
 .headingLight {
-  font-weight: 400;
+  font-weight: 700;
 }
 
 .headingBold {
@@ -69,27 +69,27 @@
 .text {
   text-align: justify;
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 28px;
 }
 
 .subHeading {
-  color: black;
-  font-size: 18px;
+  color: var(--guide-subtitle);
+  font-size: 20px;
   font-weight: 700;
   line-height: 32px;
 }
 
 .textBlock {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-family: var(--font-ui);
   line-height: 24px;
 }
 
 .documentLink {
   color: #A71E34;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
   cursor: pointer;
@@ -101,8 +101,8 @@
 
 /* Most Popular Section */
 .popularTitle {
-  color: #A11D33;
-  font-size: 24px;
+  color: var(--guide-subtitle);
+  font-size: 26px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -143,14 +143,14 @@
 
 .cardTitle {
   color: #FFCB8B;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
 
 .cardSubTitle {
   color: white;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -167,7 +167,7 @@
 
 .cardBadgeText {
   color: white;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -181,7 +181,7 @@
 
 .cardBodyText {
   color: black;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -193,7 +193,7 @@
   background: #DA1E21;
   color: white;
   border-radius: 8px;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   border: none;
   cursor: pointer;
@@ -219,7 +219,8 @@
 
   .title,
   .popularTitle {
-    font-size: 18px;
+  color: var(--guide-subtitle);
+    font-size: 20px;
     line-height: 24px;
     overflow-wrap: anywhere;
   }
@@ -229,14 +230,15 @@
   }
 
   .heading {
-    font-size: 17px;
+  color: var(--guide-subtitle);
+    font-size: 19px;
     line-height: 25px;
   }
 
   .text,
   .textBlock,
   .documentLink {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -245,7 +247,8 @@
   }
 
   .subHeading {
-    font-size: 16px;
+  color: var(--guide-subtitle);
+    font-size: 18px;
     line-height: 24px;
   }
 
@@ -269,20 +272,20 @@
     margin-top: 0;
     padding: 11px 20px;
     box-sizing: border-box;
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 
 /* Dark Mode Overrides */
 :global([data-theme="dark"]) .page { background: var(--bg-page); }
-:global([data-theme="dark"]) .title { color: var(--brand-hover); }
+:global([data-theme="dark"]) .title { color: var(--guide-title); }
 :global([data-theme="dark"]) .divider { background: var(--text-primary); }
-:global([data-theme="dark"]) .heading { color: var(--brand-hover); }
+:global([data-theme="dark"]) .heading { color: var(--guide-subtitle); }
 :global([data-theme="dark"]) .text { color: var(--text-primary); }
-:global([data-theme="dark"]) .subHeading { color: var(--text-primary); }
+:global([data-theme="dark"]) .subHeading { color: var(--guide-subtitle); }
 :global([data-theme="dark"]) .textBlock { color: var(--text-primary); }
 :global([data-theme="dark"]) .documentLink { color: var(--brand-hover); }
-:global([data-theme="dark"]) .popularTitle { color: var(--brand-hover); }
+:global([data-theme="dark"]) .popularTitle { color: var(--guide-subtitle); }
 :global([data-theme="dark"]) .popularCard { background: var(--bg-surface-warm); outline: 2px solid var(--brand-hover); }
 :global([data-theme="dark"]) .cardHeader { background: var(--text-primary); }
 :global([data-theme="dark"]) .cardTitle { color: var(--warning); }

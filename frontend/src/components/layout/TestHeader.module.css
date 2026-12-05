@@ -39,20 +39,7 @@
   object-fit: fill;
 }
 
-.testTakerInfo {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  padding-bottom: 16px;
-  gap: 10px;
-}
 
-.testTakerLabel {
-  color: black;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 36px;
-}
 
 .rightSide {
   display: flex;
@@ -69,7 +56,7 @@
 
 .timeLabel {
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
 }
@@ -92,7 +79,7 @@
 
 .timeValue {
   color: black;
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 36px;
 }
@@ -115,7 +102,7 @@
 
 .exitBtnText {
   color: white;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -154,8 +141,10 @@
 }
 
 .modalText {
+  white-space: pre-line;
+  text-wrap: balance;
   color: #000000;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -171,7 +160,7 @@
   color: #ffffff;
   border: none;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -182,7 +171,7 @@
   color: #ffffff;
   border: none;
   border-radius: 4px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -211,19 +200,7 @@
     object-fit: contain;
   }
 
-  .testTakerInfo {
-    min-width: 0;
-    padding: 0;
-    align-items: center;
-  }
 
-  .testTakerLabel {
-    overflow: hidden;
-    font-size: 11px;
-    line-height: 16px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 
   .rightSide {
     flex: 0 0 auto;
@@ -231,7 +208,7 @@
   }
 
   .timeLabel {
-    font-size: 10px;
+    font-size: 12px;
     line-height: 14px;
   }
 
@@ -246,7 +223,7 @@
   }
 
   .timeValue {
-    font-size: 16px;
+    font-size: 18px;
     line-height: 22px;
   }
 
@@ -257,7 +234,7 @@
   }
 
   .exitBtnText {
-    font-size: 11px;
+    font-size: 13px;
     line-height: 16px;
   }
 
@@ -271,7 +248,7 @@
 
   .modalText {
     margin: 0;
-    font-size: 14px;
+    font-size: 16px;
   }
 
   .modalActions {
@@ -282,14 +259,11 @@
   .confirmExitBtn {
     flex: 1;
     padding: 9px 12px;
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 
 @media (max-width: 360px) {
-  .testTakerInfo {
-    display: none;
-  }
 
   .logo {
     width: 84px;
@@ -303,9 +277,6 @@
   border-bottom: 1px solid var(--shadow-sm);
 }
 
-:global([data-theme="dark"]) .testTakerLabel {
-  color: var(--text-primary);
-}
 
 :global([data-theme="dark"]) .timeLabel {
   color: var(--text-primary);

@@ -7,7 +7,7 @@
 .instructionTitle,
 .instructionText {
   color: #000;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 28px;
 }
 
@@ -30,7 +30,7 @@
 
   .instructionTitle,
   .instructionText {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 

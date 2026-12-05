@@ -22,7 +22,7 @@
 .panelTitle {
   margin: 0 0 18px;
   color: #171717;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -31,7 +31,7 @@
   overflow-y: auto;
   padding-right: 14px;
   color: #30343b;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.75;
   white-space: pre-wrap;
 }
@@ -63,7 +63,7 @@
 .questionCopy p {
   margin: 3px 0 0;
   color: #30343b;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -75,7 +75,7 @@
   border-radius: 50%;
   background: #fff0f1;
   color: #a11d33;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 

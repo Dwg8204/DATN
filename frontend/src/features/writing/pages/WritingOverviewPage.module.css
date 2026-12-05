@@ -26,8 +26,8 @@
 
 .titleContainer h1 {
   margin: 0;
-  color: #af101a;
-  font-size: 24px;
+  color: var(--guide-title);
+  font-size: 26px;
   font-weight: 700;
 }
 
@@ -39,28 +39,29 @@
 
 .contentBlock h2 {
   margin: 0;
-  color: #a11d33;
-  font-size: 20px;
+  color: var(--guide-subtitle);
+  font-size: 22px;
   line-height: 36px;
 }
 
 .contentBlock h3 {
+  color: var(--guide-subtitle);
   margin: 12px 0 0;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 28px;
 }
 
 .contentBlock p {
   margin: 0;
   color: #000;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 28px;
   text-align: justify;
 }
 
 .documents span {
   color: #a71e34;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
 }
@@ -72,7 +73,7 @@
   border-radius: 8px;
   color: #fff;
   background: var(--button-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -87,24 +88,27 @@
   .titleContainer { gap: 8px; }
 
   .titleContainer h1 {
-    font-size: 18px;
+  color: var(--guide-title);
+    font-size: 20px;
     line-height: 24px;
   }
 
   .contentBlock h2 {
-    font-size: 17px;
+  color: var(--guide-subtitle);
+    font-size: 19px;
     line-height: 25px;
   }
 
   .contentBlock h3 {
+  color: var(--guide-subtitle);
     margin-top: 8px;
-    font-size: 15px;
+    font-size: 17px;
     line-height: 23px;
   }
 
   .contentBlock p,
   .documents span {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 22px;
   }
 
@@ -118,10 +122,10 @@
 
 /* Dark Mode Overrides */
 :global([data-theme="dark"]) .page { background: var(--bg-page); color: var(--text-primary); }
-:global([data-theme="dark"]) .titleContainer h1 { color: var(--brand-hover); }
+:global([data-theme="dark"]) .titleContainer h1 { color: var(--guide-title); }
 :global([data-theme="dark"]) .divider { background: var(--text-primary); }
-:global([data-theme="dark"]) .contentBlock h2 { color: var(--brand-hover); }
-:global([data-theme="dark"]) .contentBlock h3 { color: var(--text-primary); }
+:global([data-theme="dark"]) .contentBlock h2 { color: var(--guide-subtitle); }
+:global([data-theme="dark"]) .contentBlock h3 { color: var(--guide-subtitle); }
 :global([data-theme="dark"]) .contentBlock p { color: var(--text-primary); }
 :global([data-theme="dark"]) .documents span { color: var(--brand-hover); }
 :global([data-theme="dark"]) .testButton { background: var(--brand); }

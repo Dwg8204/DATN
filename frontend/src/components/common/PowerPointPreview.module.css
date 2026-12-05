@@ -3,4 +3,4 @@
 .hidden { display: none; }
 .message { min-height: 420px; padding: 48px 24px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; color: #555; text-align: center; }
 .message svg { width: 44px; height: 44px; color: #d97706; }
-.message span { color: #777; font-size: 13px; }
+.message span { color: #777; font-size: 15px; }

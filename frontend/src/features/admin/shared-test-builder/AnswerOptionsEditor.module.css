@@ -10,6 +10,6 @@
 .picker span { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   .option { grid-template-columns: 18px 20px minmax(0, 1fr) !important; gap: 7px; }
-  .option textarea { font-size: 16px; }
+  .option textarea { font-size: 18px; }
   .picker label { grid-template-columns: 18px 20px minmax(0, 1fr); }
 }

@@ -18,7 +18,7 @@
 
 .sectionTitle {
   color: var(--brand-hover);
-  font-size: 40px;
+  font-size: 42px;
   font-weight: bold;
 }
 
@@ -104,7 +104,7 @@
 
 .featureTitle {
   color: var(--brand-hover);
-  font-size: 40px;
+  font-size: 42px;
   font-weight: bold;
 }
 
@@ -125,7 +125,7 @@
 
 .featureDescription {
   color: var(--text-primary);
-  font-size: 18px;
+  font-size: 20px;
   width: 100%;
 }
 
@@ -144,7 +144,7 @@
 
   .sectionTitle {
     align-self: center;
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .showcase {
@@ -157,12 +157,12 @@
   }
 
   .featureTitle {
-    font-size: 24px;
+    font-size: 26px;
     line-height: 30px;
   }
 
   .featureDescription {
-    font-size: 14px;
+    font-size: 16px;
     line-height: 21px;
   }
 }

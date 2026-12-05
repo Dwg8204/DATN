@@ -1,3 +1,5 @@
+import SpeakingConsentForm from '../features/module-speaking/components/SpeakingConsentForm.jsx';
+import api from '../services/api.js';
 import { useUiTranslation } from "../i18n/useUiTranslation.jsx";
 import React from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -116,6 +118,24 @@ export default function IntroductionPage({
 
   const [isStarting, setIsStarting] = React.useState(false);
 
+  const [policy, setPolicy] = React.useState(null);
+  const [policyRetry, setPolicyRetry] = React.useState(0);
+  const speakingAttempt = React.useRef(null);
+  const testId = searchParams.get('testId') || '1';
+  React.useEffect(() => {
+    if (skill !== 'speaking') return;
+    const controller = new AbortController();
+    setPolicy(null);
+    api.get('/speaking-grading/consent-policy', { signal: controller.signal, notifyOnError: false })
+      .then(({ data }) => { if (!controller.signal.aborted) setPolicy(data); })
+      .catch(error => {
+        if (controller.signal.aborted) return;
+        // Older servers expose the policy through the attempt-specific endpoint.
+        setPolicy(error.response?.status === 404 ? { checkOnStart: true } : { error: true });
+      });
+    return () => controller.abort();
+  }, [skill, policyRetry]);
+
   const handleStartTest = async () => {
     if (isStarting) return;
     try {
@@ -123,7 +143,7 @@ export default function IntroductionPage({
       if (onStartTest) {
         onStartTest();
       } else if (skill) {
-        const testId = searchParams.get('testId') || '1';
+
 
         if (skill === 'grammar-vocab') {
           const started = await testAttemptsApi.start({ testId, attemptId: crypto.randomUUID(), mode });
@@ -155,7 +175,18 @@ export default function IntroductionPage({
           const params = new URLSearchParams({ testId, attemptId: started.attemptId });
           navigate(`/writing/test/${firstPart}?${params.toString()}`);
         } else if (skill === 'speaking') {
-          const started = await testAttemptsApi.start({ testId, attemptId: crypto.randomUUID(), mode });
+          const key = JSON.stringify([testId, mode]);
+          if (speakingAttempt.current?.key !== key) {
+            speakingAttempt.current = { key, id: crypto.randomUUID() };
+          }
+          const started = await testAttemptsApi.start({ testId, attemptId: speakingAttempt.current.id, mode });
+          const consentPath = `/speaking-grading/${started.attemptId}/consent`;
+          const settings = policy?.checkOnStart ? (await api.get(consentPath)).data : policy;
+          if (settings?.enabled && !settings.consent) {
+            await api.post(consentPath, {
+              accepted: true, confirmedAdult: true, policyVersion: settings.policyVersion,
+            });
+          }
           const firstPart = started.paper?.mode === 'full' ? 'part1' : started.paper?.mode ?? mode;
           navigate(`/speaking/test/${firstPart}?${new URLSearchParams({ testId, attemptId: started.attemptId }).toString()}`);
         }
@@ -174,9 +205,9 @@ export default function IntroductionPage({
           {/* Title & Time */}
           <div className={styles.titleBlock}>
             <div className={styles.titleWrap}>
-              <span className={styles.title}>{finalTitle}</span>
+              <span className={styles.title}>{ui(finalTitle)}</span>
             </div>
-            <span className={styles.time}>{finalTime}</span>
+            <span className={styles.time}>{ui(finalTime)}</span>
           </div>
 
           {/* Instructions */}
@@ -185,7 +216,7 @@ export default function IntroductionPage({
             <span className={styles.infoText}>
               {finalInstructions.split('\n').map((line, i) => (
                 <span key={i}>
-                  {line}
+                  {ui(line)}
                   {i < finalInstructions.split('\n').length - 1 && <br />}
                 </span>
               ))}
@@ -198,7 +229,7 @@ export default function IntroductionPage({
             <span className={styles.infoTextWide}>
               {finalInformation.split('\n').map((line, i) => (
                 <span key={i}>
-                  {line}
+                  {ui(line)}
                   {i < finalInformation.split('\n').length - 1 && <br />}
                 </span>
               ))}
@@ -207,9 +238,13 @@ export default function IntroductionPage({
         </div>
 
         {/* Action */}
-        <IntroductionActions note={warningText} onAction={handleStartTest} disabled={isStarting}>
-          {isStarting ? ui("Starting...") : startButtonText}
-        </IntroductionActions>
+        {skill === 'speaking' && !policy ? <p>{ui("Checking Speaking assessment settings…")}</p>
+          : skill === 'speaking' && policy?.error ? <button onClick={() => setPolicyRetry(value => value + 1)}>{ui("Retry")}</button>
+          : skill === 'speaking' && (policy?.enabled || policy?.checkOnStart) ? <SpeakingConsentForm inline saving={isStarting}
+              onAgree={handleStartTest} onDecline={() => navigate('/speaking/tests')} />
+          : <IntroductionActions note={ui(warningText)} onAction={handleStartTest} disabled={isStarting}>
+          {isStarting ? ui("Starting...") : ui(startButtonText)}
+        </IntroductionActions>}
       </div>
     </div>
   );

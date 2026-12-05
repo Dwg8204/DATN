@@ -8,7 +8,7 @@
 .recording { color: #21843f; font-weight: 700; }.sample { padding: 14px; background: #f5f8f5; border-left: 3px solid #43b75d; }
 .back { justify-self: center; border: 0; border-radius: 9px; padding: 12px 28px; background: #da1e21; color: #fff; font-weight: 700; cursor: pointer; }
 .cards article > div:last-child { flex: 1; min-width: 0; }
-.feedbackHeading { display: block; margin: 14px 0 6px; color: #36506b; font-size: 17px; font-weight: 800; line-height: 1.5; }
+.feedbackHeading { display: block; margin: 14px 0 6px; color: #36506b; font-size: 19px; font-weight: 800; line-height: 1.5; }
 .sample > .feedbackHeading { margin-top: 0; }
 .overallFeedback { margin-bottom: 16px; }
 @media (max-width: 600px) { .page header { align-items: stretch; flex-direction: column; }.cards article { padding: 16px; } }
@@ -25,7 +25,7 @@
 
 .title { padding-bottom: 18px; border-bottom: 1px solid #ddd; }
 .partTabs, .viewTabs { display: flex; gap: 12px; }
-.partTabs button, .viewTabs button { min-height: 48px; padding: 10px 26px; border: 2px solid #b21e35; border-radius: 10px; color: #b21e35; background: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+.partTabs button, .viewTabs button { min-height: 48px; padding: 10px 26px; border: 2px solid #b21e35; border-radius: 10px; color: #b21e35; background: #fff; font-size: 19px; font-weight: 700; cursor: pointer; }
 .viewTabs button { flex: 1; min-width: 0; }
 .partTabs .active, .viewTabs .active { color: #fff; background: #da1e21; border-color: #da1e21; }
 .cards audio { width: min(100%, 420px); display: block; }
@@ -37,7 +37,7 @@
 :global([data-theme="dark"]) .viewTabs .active { background: var(--brand); color: #fff; border-color: var(--brand); }
 @media (max-width: 600px) {
   .partTabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .partTabs button, .viewTabs button { padding: 9px 5px; font-size: 12px; overflow-wrap: anywhere; }
+  .partTabs button, .viewTabs button { padding: 9px 5px; font-size: 14px; overflow-wrap: anywhere; }
   .viewTabs { gap: 6px; }
   .cards article { gap: 10px; }
 }
@@ -47,8 +47,8 @@
 .partFeedback { display: grid; gap: 18px; padding: 20px; border: 1px solid var(--brand-border, #e4d2c2); border-radius: 10px; background: var(--brand-subtle, #fff5e6); }
 .partFeedback > small { color: var(--text-secondary, #666); line-height: 1.6; }
 @media (max-width: 900px) { .detailLayout { grid-template-columns: 1fr; } }
-.aiFeedback h3 { font-size: 18px; }
-.criterionFeedback > summary { color: #28435f; font-size: 16px; }
+.aiFeedback h3 { font-size: 20px; }
+.criterionFeedback > summary { color: #28435f; font-size: 18px; }
 .score { color: #b10f2e; font-weight: 700; white-space: nowrap; }
 .cards[aria-busy="true"] { min-height: 280px; }
 .partTabs button:focus-visible, .viewTabs button:focus-visible { outline: 3px solid #5275a5; outline-offset: 4px; }

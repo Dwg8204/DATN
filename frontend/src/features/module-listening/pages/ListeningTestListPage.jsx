@@ -138,7 +138,7 @@ export default function ListeningTestListPage() {
           <div className={styles.gridContainer}>
             <div className={styles.gridRow}>
               {testsToRender.length === 0 ? (
-                <div style={{ padding: '20px', fontSize: '16px', color: '#666' }}>{ui("No tests available for this part yet.")}</div>
+                <div style={{ padding: '20px', fontSize: '18px', color: '#666' }}>{ui("No tests available for this part yet.")}</div>
               ) : (
                 testsToRender.map((test) => (
                   <div key={test.id} className={styles.testCard}>

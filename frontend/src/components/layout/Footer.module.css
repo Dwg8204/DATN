@@ -30,7 +30,7 @@
   max-width: 340px;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 22px;
 }
 
@@ -51,7 +51,7 @@
 
 .linkItem {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
   margin-bottom: 0;
   cursor: pointer;
   background: none;
@@ -80,7 +80,7 @@
 
 .contactTitle {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
   margin-right: 47px;
 }
@@ -98,7 +98,7 @@
   grid-template-columns: 72px minmax(0, 1fr);
   gap: 10px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 20px;
   text-decoration: none;
 }
@@ -144,13 +144,13 @@
 
 .feedbackBtnText {
   color: var(--bg-surface);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: bold;
 }
 
 .copyright {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 @media (max-width: 960px) {
@@ -219,12 +219,12 @@
     display: flex;
     flex-direction: column;
     gap: 0;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 18px;
   }
 
   .linkItem {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 18px;
   }
 
@@ -239,7 +239,7 @@
   }
 
   .copyright {
-    font-size: 12px;
+    font-size: 14px;
     line-height: 18px;
   }
 }

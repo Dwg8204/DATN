@@ -14,7 +14,7 @@
 
 .title {
   color: #A11D33;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -32,7 +32,7 @@
   display: flex;
   align-items: center;
   color: black;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -79,7 +79,7 @@
 }
 
 .tabText {
-  font-size: 14px;
+  font-size: 16px;
   line-height: 24px;
 }
 
@@ -130,7 +130,7 @@
 
 .searchInput {
   color: #4F4F4F;
-  font-size: 14px;
+  font-size: 16px;
   border: none;
   background: transparent;
   outline: none;
@@ -152,7 +152,7 @@
 
 .searchBtnText {
   color: var(--button-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -202,7 +202,7 @@
 .cardTitle {
   text-align: center;
   color: black;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
   line-height: 28px;
   width: 100%;
@@ -240,7 +240,7 @@
 
 .cardDesc {
   color: rgba(0, 0, 0, 0.40);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 12px;
 }
 
@@ -258,12 +258,12 @@
 
 .statLabel {
   color: black;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .statValue {
   color: black;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -294,7 +294,7 @@
 
 .reviewBtnText {
   color: white;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -314,7 +314,7 @@
 
 .doTestBtnText {
   color: var(--button-primary);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 24px;
 }
@@ -331,7 +331,7 @@
 
 .partBadgeText {
   color: black;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -348,7 +348,7 @@
 
 .statusBadgeCompletedText {
   color: #256533;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
@@ -365,20 +365,20 @@
 
 .statusBadgeNotStartedText {
   color: #6B6B6B;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 16px;
 }
 
 @media (max-width: 700px) {
   .page { padding: 20px 16px 36px; gap: 14px; }
-  .title { font-size: 18px; line-height: 26px; }
+  .title { font-size: 20px; line-height: 26px; }
   .tabsBox { padding: 14px 16px; gap: 12px; }
-  .tabsLabel { font-size: 12px; }
+  .tabsLabel { font-size: 14px; }
   .tabsIcon { width: 20px; height: 20px; }
   .tabsContainer { gap: 8px; }
   .tabItem { flex: 1 1 auto; justify-content: center; padding: 5px 10px; }
-  .tabText { font-size: 12px; line-height: 20px; }
+  .tabText { font-size: 14px; line-height: 20px; }
 
   .mainContent { padding: 10px 0; }
   .testSection { min-width: 0; gap: 20px; }
@@ -386,9 +386,9 @@
   .searchInputContainer { min-width: 0; height: 34px; }
   .searchInputWrapper { left: 10px; right: 8px; top: 7px; }
   .searchIcon { width: 17px; height: 17px; flex: 0 0 auto; }
-  .searchInput { min-width: 0; font-size: 12px; }
+  .searchInput { min-width: 0; font-size: 14px; }
   .searchBtn { min-height: 34px; padding: 5px 14px; flex: 0 0 auto; }
-  .searchBtnText { font-size: 12px; line-height: 20px; }
+  .searchBtnText { font-size: 14px; line-height: 20px; }
 
   .gridContainer, .gridRow { gap: 14px; }
   .gridRow { align-items: stretch; flex-direction: column; }
@@ -401,14 +401,14 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
   }
   .cardTop { height: auto; min-height: 108px; padding: 0; }
-  .cardTitle { font-size: 14px; line-height: 22px; }
+  .cardTitle { font-size: 16px; line-height: 22px; }
   .cardInfoRow { justify-content: center; }
   .cardImageWrapper { display: none; }
   .cardDetails { max-width: 250px; align-items: center; text-align: center; }
   .statsList { align-items: flex-start; }
   .cardActions { width: 100%; justify-content: center; gap: 12px; }
   .reviewBtn, .doTestBtn { min-width: 100px; padding: 7px 16px; }
-  .reviewBtnText, .doTestBtnText { font-size: 12px; line-height: 20px; }
+  .reviewBtnText, .doTestBtnText { font-size: 14px; line-height: 20px; }
   .commentSectionWrapper { min-width: 0; overflow: hidden; }
 }
 
