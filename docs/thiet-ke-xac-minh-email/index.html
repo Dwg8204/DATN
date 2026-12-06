@@ -1,0 +1,45 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Duyệt thiết kế đăng nhập và đăng ký · AptiMate</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f6;color:#131927;font:15px/1.5 'Segoe UI',Arial,sans-serif}main{max-width:1400px;margin:auto;padding:22px clamp(12px,3vw,42px) 40px}header{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap}h1{font-size:clamp(21px,2.3vw,30px);letter-spacing:-.035em;line-height:1.25;margin:0 0 13px}.toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;border-block:1px solid #ced4da;padding:13px 0 16px}label,.groupLabel{display:block;font-size:12px;font-weight:650;color:#475569;margin-bottom:5px}select,button,.direct{font:inherit;color:#172034;background:white;border:1px solid #c8cdd4;border-radius:7px;padding:7px 10px;min-height:38px}select{max-width:100%}.field{min-width:0}.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:7px 0 0 7px}.seg button:last-child{border-radius:0 7px 7px 0;border-left:0}button{cursor:pointer}button[aria-pressed=true]{color:white;background:#293247;border-color:#293247}button:disabled{opacity:.35;cursor:default}.direct{font-size:14px;font-weight:600;text-decoration:none}.context{color:#475569;font-size:14px;margin:12px 0 15px}.frame{margin:auto;width:min(100%,1280px);box-shadow:0 3px 15px #17203419;border:1px solid #c8cdd4;background:#fff}.frame img{display:block;width:100%;height:auto}.frame.phone{position:relative;width:min(100%,392px);border-radius:14px;overflow:hidden}.phone .scroll{max-height:min(844px,83vh);overflow:auto;scrollbar-width:none}.pin{display:none;pointer-events:none;overflow:hidden;position:absolute;left:0;right:0}.pin img{position:absolute;left:0;width:100%}.pin.top{top:0}.pin.bottom{bottom:0}.pin.bottom img{bottom:0}.phone.site .pin{display:block}.phone.site .pin.top,.phone.site .pin.bottom{height:var(--nav-height,60px)}.pager{display:flex;justify-content:space-between;align-items:center;margin:14px 0 0;gap:10px}.pager button{font-size:14px}.pager span{font-size:13px;color:#475569}@media(max-width:650px){main{padding:15px 10px 28px}.toolbar{gap:9px 12px}.field.flow,.field.screen{width:100%}.field select{width:100%}.context{font-size:13px}.pager{margin-bottom:6px}}
+</style>
+<main><header><h1>AptiMate · Duyệt thiết kế đăng nhập và đăng ký</h1><a id="direct" class="direct" target="_blank" rel="noopener">Mở SVG gốc ↗</a></header>
+<section class="toolbar" aria-label="Tùy chọn bản duyệt"><div class="field flow"><label for="flow">Luồng</label><select id="flow"></select></div><div class="field screen"><label for="screen">Màn hình</label><select id="screen"></select></div>
+<div><span class="groupLabel">Thiết bị</span><div class="seg" role="group" aria-label="Thiết bị"><button id="desktop">Desktop</button><button id="mobile">Mobile</button></div></div>
+<div><span class="groupLabel">Giao diện</span><div class="seg" role="group" aria-label="Giao diện"><button id="sang">Sáng</button><button id="toi">Tối</button></div></div>
+</section><div class="pager"><button id="prev">← Trước</button><span id="pos"></span><button id="next">Tiếp →</button></div><p class="context" id="note"></p>
+<div class="frame" id="frame"><div class="scroll" id="scroll"><img id="preview" alt=""></div><div class="pin top" aria-hidden="true"><img alt=""></div><div class="pin bottom" aria-hidden="true"><img alt=""></div></div></main>
+<script>
+const screens=[{"file": "01-dang-ky.svg", "label": "Đăng ký"}, {"file": "02-dang-nhap.svg", "label": "Đăng nhập"}, {"file": "03-ho-so-google.svg", "label": "Hồ sơ Google"}, {"file": "04-thu-google.svg", "label": "Chờ thư sau khi chọn Google"}, {"file": "05-thu-gmail.svg", "label": "Chờ thư khi đăng ký bằng Gmail"}, {"file": "06-ma-email.svg", "label": "Mã xác minh email"}, {"file": "07-dang-xu-ly.svg", "label": "Hoàn tất đăng nhập"}, {"file": "08-thanh-cong.svg", "label": "Xác minh thành công"}, {"file": "09-lien-ket-loi.svg", "label": "Liên kết hết hạn hoặc sai trình duyệt"}, {"file": "10-sai-google.svg", "label": "Chọn sai tài khoản Google"}, {"file": "11-het-phien.svg", "label": "Phiên đăng ký hết hạn"}, {"file": "12-email-ton-tai.svg", "label": "Email đã có tài khoản"}, {"file": "13-ma-loi.svg", "label": "Mã sai hoặc hết hạn"}, {"file": "14-gui-lai.svg", "label": "Đã gửi lại thư"}, {"file": "15-huy-google.svg", "label": "Đăng nhập Google bị hủy"}, {"file": "16-thu-xac-nhan-google.svg", "label": "Thư xác nhận sau khi chọn Google"}, {"file": "17-thu-xac-nhan-gmail.svg", "label": "Thư xác minh địa chỉ Gmail"}, {"file": "18-thu-ma-email.svg", "label": "Thư chứa mã 6 số"}, {"file": "19-quen-mat-khau.svg", "label": "Quên mật khẩu"}, {"file": "20-ma-khoi-phuc.svg", "label": "Mã khôi phục mật khẩu"}, {"file": "21-mat-khau-moi.svg", "label": "Đặt mật khẩu mới"}, {"file": "22-da-doi-mat-khau.svg", "label": "Đăng nhập sau khi đổi mật khẩu"}, {"file": "23-dang-ky-loi.svg", "label": "Đăng ký · mật khẩu chưa khớp"}, {"file": "24-dang-nhap-loi.svg", "label": "Đăng nhập · thông tin chưa đúng"}, {"file": "25-quyen-rieng-tu.svg", "label": "Quyền riêng tư"}, {"file": "26-yeu-cau-xoa-du-lieu.svg", "label": "Yêu cầu xóa dữ liệu"}, {"file": "27-email-khoi-phuc-khong-hop-le.svg", "label": "Email chưa đúng định dạng"}, {"file": "28-gui-ma-khoi-phuc-loi.svg", "label": "Chưa gửi được mã"}, {"file": "29-ma-khoi-phuc-khong-hop-le.svg", "label": "Mã sai hoặc hết hạn"}, {"file": "30-ma-khoi-phuc-bi-khoa.svg", "label": "Đã hết lượt nhập mã"}, {"file": "31-mat-khau-moi-chua-khop.svg", "label": "Mật khẩu xác nhận chưa khớp"}, {"file": "32-phien-khoi-phuc-het-han.svg", "label": "Phiên đặt lại đã hết hạn"}, {"file": "33-thu-ma-khoi-phuc.svg", "label": "Thư chứa mã khôi phục"}];
+const routes=[
+ ['Đăng ký và đăng nhập',[0,22,1,23],'Mẫu biểu và trạng thái nhập liệu. Người dùng có thể đăng ký bằng email hoặc tiếp tục với Google.'],
+ ['Khôi phục mật khẩu',[18,32,19,20,21],'Nhập email, xác minh mã, đặt mật khẩu mới rồi quay lại đăng nhập.'],
+ ['Lỗi khi khôi phục mật khẩu',[26,27,28,29,30,31],'Các tình huống độc lập khi yêu cầu mã, nhập mã hoặc đặt mật khẩu mới.'],
+ ['Quyền riêng tư và dữ liệu',[24,25],'Các liên kết ở cuối biểu mẫu đăng nhập và đăng ký.'],
+ ['Google lần đầu',[1,2,3,15,7],'Người dùng chọn tài khoản trên Google, hoàn thiện hồ sơ AptiMate rồi mở liên kết trong thư để xác nhận.'],
+ ['Đăng ký bằng địa chỉ Gmail',[0,4,16,6,7],'Sau khi mở liên kết trong thư, người dùng chọn đúng tài khoản tại Google. AptiMate hoàn tất đăng nhập khi Google trả kết quả.'],
+ ['Đăng ký bằng email khác',[0,17,5,7],'Thư chứa mã 6 số. Người dùng nhập mã ở trang xác minh AptiMate trong vòng 10 phút.'],
+ ['Google đã liên kết',[1,6],'Sau khi Google xác nhận, AptiMate quay về trang người dùng đã yêu cầu. Tài khoản đã liên kết bỏ qua bước xác minh email đăng ký.'],
+ ['Gửi lại và xử lý sự cố',[13,8,9,10,11,12,14],'Mỗi màn minh họa một tình huống độc lập. Có thể gửi lại sau 60 giây, tối đa 5 thư mỗi giờ cho một địa chỉ.']
+];
+const $=id=>document.getElementById(id),flow=$('flow'),screen=$('screen');
+let mode='desktop',theme='sang';
+routes.forEach((r,i)=>flow.add(new Option(r[0],i)));
+function fill(){screen.replaceChildren(...routes[+flow.value][1].map(n=>new Option(screens[n].label,n)));}
+function update(){const r=routes[+flow.value],n=+screen.value,item=screens[n],idx=r[1].indexOf(n);
+const url=mode+'-'+theme+'/'+item.file;
+$('direct').href=url;$('preview').alt=item.label+' · '+mode+' · '+(theme==='toi'?'Tối':'Sáng');
+document.querySelectorAll('#frame img').forEach(im=>im.src=url);
+$('frame').className='frame '+(mode==='mobile'?'phone ':'')+((n>=15&&n<=17)||n===32?'mail':'site');
+$('scroll').scrollTop=0;$('prev').disabled=idx===0;$('next').disabled=idx===r[1].length-1;
+$('pos').textContent=(idx+1)+' / '+r[1].length+' · '+item.label;
+$('note').textContent=r[2]+(n===7?' Đây là bản đề xuất cho phản hồi thành công. Hiện hệ thống chuyển thẳng về trang chủ.':'');
+for(const id of ['mobile','desktop','sang','toi'])$(id).setAttribute('aria-pressed',String(id===mode||id===theme));
+}
+new ResizeObserver(()=>{$('frame').style.setProperty('--nav-height',($('frame').clientWidth*60/390)+'px')}).observe($('frame'));
+flow.onchange=()=>{fill();update()};screen.onchange=update;
+for(const id of ['mobile','desktop'])$(id).onclick=()=>{mode=id;update()};
+for(const id of ['sang','toi'])$(id).onclick=()=>{theme=id;update()};
+function move(by){screen.selectedIndex+=by;update()}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+flow.value='1';fill();update();
+</script></html>

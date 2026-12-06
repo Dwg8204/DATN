@@ -5,6 +5,8 @@ import { Transporter } from 'nodemailer';
 import { ApplicationError } from '../../../common/errors/application.error';
 import { basename, join } from 'node:path';
 
+import { googleConfirmationEmail, passwordResetEmail } from './account-email';
+
 type NotificationEmailAttachment = {
   name: string;
   mimeType: string;
@@ -37,15 +39,13 @@ export class MailService {
     if (!this.transporter) throw new ApplicationError('EMAIL_SERVICE_DISABLED', 'Email delivery is not configured. Please contact an administrator.', 503);
   }
 
-  async sendGoogleRegistrationLink(to: string, link: string, googleSocial = false): Promise<void> {
+  async sendGoogleRegistrationLink(to: string, link: string, googleSocial = false, firstName = ''): Promise<void> {
     this.assertConfigured();
-    const label = googleSocial ? 'Xác nhận' : 'Xác nhận email';
     try {
-      await this.transporter!.sendMail({ from: this.config.getOrThrow<string>('smtp.from'), to,
-        subject: 'AptiMate — ' + label,
-        text: label + ': ' + link + '\nMở trong trình duyệt đã đăng ký trong vòng 10 phút. Nếu không yêu cầu, hãy bỏ qua thư.',
-        html: '<p>Mở liên kết trong trình duyệt đã đăng ký trong vòng 10 phút.</p><p><a href="' +
-          this.escape(link) + '" style="display:inline-block;padding:12px 20px;background:#bc1934;color:white;border-radius:6px">' + label + '</a></p><p>Nếu không yêu cầu đăng ký, hãy bỏ qua thư này.</p>' });
+      await this.transporter!.sendMail({
+        from: this.config.getOrThrow<string>('smtp.from'), to,
+        ...googleConfirmationEmail(link, firstName, googleSocial, this.escape),
+      });
     } catch {
       throw new ApplicationError('EMAIL_DELIVERY_FAILED', 'Unable to send verification email.', 503);
     }
@@ -63,15 +63,12 @@ export class MailService {
     }
   }
 
-  async sendPasswordResetOtp(to: string, firstName: string, otp: string, ttlMinutes: number): Promise<void> {
+  async sendPasswordResetOtp(to: string, firstName: string, otp: string, ttlMinutes: number, language: 'vi' | 'en' = 'en'): Promise<void> {
     this.assertConfigured();
-    const transporter = this.transporter;
-    if (!transporter) throw new ApplicationError('EMAIL_SERVICE_DISABLED', 'Password reset emails are temporarily unavailable. Please try again later.', 503);
     try {
-      await transporter.sendMail({
-      from: this.config.getOrThrow<string>('smtp.from'), to, subject: 'AptiMate password reset code',
-      text: `Hello ${firstName}, your AptiMate password reset code is ${otp}. It expires in ${ttlMinutes} minutes.`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto"><h2 style="color:#e41e2b">AptiMate</h2><p>Hello ${this.escape(firstName)},</p><p>Use this code to reset your password:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px;color:#e41e2b">${otp}</p><p>This code expires in ${ttlMinutes} minutes. If you did not request it, you can ignore this email.</p></div>`,
+      await this.transporter!.sendMail({
+        from: this.config.getOrThrow<string>('smtp.from'), to,
+        ...passwordResetEmail(otp, firstName, ttlMinutes, language, this.escape),
       });
     } catch {
       this.logger.error('SMTP delivery failed while sending a password reset code.');

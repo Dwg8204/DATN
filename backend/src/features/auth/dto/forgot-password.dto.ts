@@ -1,10 +1,14 @@
 import { STRONG_PASSWORD, PASSWORD_REQUIREMENTS } from '../services/password-policy';
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class RequestPasswordOtpDto {
   @IsEmail()
   @MaxLength(320)
   email!: string;
+
+  @IsOptional()
+  @IsIn(['vi', 'en'])
+  language?: 'vi' | 'en';
 }
 
 export class VerifyPasswordOtpDto extends RequestPasswordOtpDto {

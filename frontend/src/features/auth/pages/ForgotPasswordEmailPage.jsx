@@ -1,71 +1,55 @@
-import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import React, { useState } from 'react';
-import { LoaderCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import styles from './Auth.module.css';
-import { authApi, getApiError } from '../services/authApi';
-import { useToast } from '../../../context/ToastContext';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import AuthFlow from '../components/AuthFlow';
+import styles from '../components/AuthFlow.module.css';
+import { authApi } from '../services/authApi';
 import { validateEmail } from '../utils/emailValidation';
+import { resetEmailKey, resetAttemptsKey } from '../utils/passwordRecovery';
 
 export default function ForgotPasswordEmailPage() {
-  const ui = useUiTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { showError, showSuccess, dismissToast } = useToast();
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const [email, setEmail] = useState(location.state?.email || '');
+  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const invalid = Boolean(validateEmail(email));
+  const showInvalid = touched && invalid;
 
-  const handleSendOTP = async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    dismissToast();
-    const validationError = validateEmail(email);
-    if (validationError) {
-      showError(validationError);
-      return;
-    }
+  async function send(event) {
+    event.preventDefault();
+    setTouched(true);
+    if (busy || invalid) return;
     setBusy(true);
     try {
-      await authApi.requestPasswordOtp(email.trim());
-      sessionStorage.setItem('aptimate.password-reset.email', email.trim().toLowerCase());
-      showSuccess(ui("If an account exists for this email, an OTP has been sent. Please check your inbox."));
+      const address = email.trim().toLowerCase();
+      const result = await authApi.requestPasswordOtp(address, i18n.resolvedLanguage === 'vi' ? 'vi' : 'en');
+      sessionStorage.setItem(resetEmailKey, address);
+      sessionStorage.setItem(resetAttemptsKey, String(result.maxAttempts ?? 5));
       navigate('/forgot-password/verify-otp');
-    } catch (requestError) {
-      showError(getApiError(requestError, ui("Unable to send the OTP. Please try again.")));
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
-  };
+  }
 
-  return (
-    <div className={styles.wrapper}>
-      <div className={styles.container}>
-        <span className={styles.title}>{ui("FORGOT PASSWORD")}</span>
-        <form className={styles.form} onSubmit={handleSendOTP} noValidate>
-          <div className={styles.formGroup}>
-            <div className={styles.signupFormGroup}>
-              <div className={styles.inputCol}>
-                <span className={styles.label} style={{ alignSelf: 'flex-start' }}>{ui("Email")}</span>
-                <input
-                  type="email"
-                  className={`${styles.input} ${styles.inputFull}`}
-                  placeholder="abcxyz@gmail.com"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  disabled={busy}
-                  required
-                />
-              </div>
-            </div>
-            <button type="submit" disabled={busy} aria-busy={busy} className={styles.submitBtn}>
-              <span className={styles.submitBtnText}>
-                {busy && <LoaderCircle className={styles.loadingIcon} aria-hidden="true" />}
-                {busy ? ui("SENDING OTP...") : ui("SEND OTP")}
-              </span>
-            </button>
-            {busy && <p className={styles.loadingHint} role="status">{ui("Connecting to the email service. This may take a few seconds.")}</p>}
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+  return <AuthFlow title={t('auth.recovery.requestTitle')} description={t(failed ? 'auth.recovery.retryDescription' : 'auth.recovery.requestDescription')}>
+    <form className={styles.form} onSubmit={send} noValidate>
+      <label className={styles.field}>{t('auth.recovery.email')}
+        <input type="email" autoComplete="email" required maxLength={320} placeholder={t('auth.flow.emailPlaceholder')}
+          value={email} onChange={event => { setEmail(event.target.value); setFailed(false); }}
+          onBlur={() => setTouched(true)} disabled={busy} aria-invalid={showInvalid || undefined}
+          aria-describedby={showInvalid ? 'email-error' : undefined} />
+      </label>
+      {showInvalid && <p id="email-error" className={styles.error} role="alert">{t('auth.recovery.emailInvalid')}</p>}
+      {failed && <p className={styles.error} role="alert">{t('auth.recovery.sendFailed')}</p>}
+      <button className={styles.primary} disabled={busy || invalid} aria-busy={busy}>
+        {t(busy ? 'auth.flow.sending' : failed ? 'auth.recovery.retrySend' : 'auth.recovery.send')}
+      </button>
+      <Link className={styles.link} to="/login">{t('auth.recovery.back')}</Link>
+    </form>
+  </AuthFlow>;
 }

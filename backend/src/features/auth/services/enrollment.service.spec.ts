@@ -31,6 +31,29 @@ describe('Email enrollment validation',()=>{
     await expect(service.verify('browser',proof)).resolves.toMatchObject({id:'new'});
     expect(query.mock.calls.at(-2)![1]).toEqual(['new','google','subject-1',email]);
   });
+  it('resends the Google link after reload using the already bound profile and password', async () => {
+    const {service,query,mail}=setup();
+    const email='student@gmail.com';
+    const payload={firstName:'First',lastName:'Last',identity:{provider:'google',email},googleEmailLink:true,passwordHash:'original'};
+    query.mockResolvedValueOnce([]).mockResolvedValueOnce([{email,payload,otp_hash:'old',sends:1,failures:0}])
+      .mockResolvedValueOnce([{total:1}]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await service.send('browser',{email,firstName:'Changed',lastName:'Name'});
+    expect(JSON.parse(query.mock.calls.at(-1)![1][2])).toEqual(payload);
+    expect(mail.sendGoogleRegistrationLink).toHaveBeenCalledWith(email,expect.stringContaining('#confirm='),true,'First');
+  });
+  it('restores the previous Google link when email delivery fails', async () => {
+    const {service,query,mail}=setup();
+    const email='student@gmail.com';
+    const expiry=new Date(Date.now()+60_000);
+    const payload={identity:{provider:'google',email},googleEmailLink:true,passwordHash:'original'};
+    query.mockResolvedValueOnce([]).mockResolvedValueOnce([{email,payload,otp_hash:'old',otp_expires_at:expiry,sends:1,failures:0}])
+      .mockResolvedValueOnce([{total:1}]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    mail.sendGoogleRegistrationLink.mockRejectedValueOnce(new Error('SMTP unavailable'));
+    await expect(service.send('browser',{email,firstName:'Test',lastName:'User'})).rejects.toThrow('SMTP unavailable');
+    const [,args]=query.mock.calls.at(-1)!;
+    expect(args.slice(2)).toEqual(['old',expiry]);
+    expect(args[1]).toBe(query.mock.calls.at(-2)![1][3]);
+  });
   it('commits failed OTP attempts instead of rolling them back',async()=>{
     const {service,query,db}=setup();
     query.mockResolvedValueOnce([{email:'student@example.org',payload:{firstName:'Test',lastName:'Student'},otp_hash:'different',failures:0,otp_expires_at:new Date(Date.now()+60000)}]).mockResolvedValueOnce([]);

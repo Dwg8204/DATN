@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { MailService } from './mail.service';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
@@ -14,6 +15,51 @@ describe('MailService errors', () => {
     jest.mocked(nodemailer.createTransport).mockReturnValue({ sendMail } as unknown as nodemailer.Transporter);
   });
   afterEach(() => jest.restoreAllMocks());
+
+  it('sends the branded Google confirmation with the same one-time link in HTML and text', async () => {
+    const service = new MailService(new ConfigService({ smtp: { enabled: true, host: 'localhost', from: 'team@example.org' } }));
+    const link = 'https://aptimate.example/auth/verify-email#confirm=example';
+    await service.sendGoogleRegistrationLink('student@example.org', link, true, 'An <Lê>');
+    const [mail] = sendMail.mock.calls[0];
+    expect(mail.to).toBe('student@example.org');
+    expect(mail.text).toContain(link);
+    expect(mail.html).toContain(`href="${link}"`);
+    expect(mail.html).toContain('An &lt;Lê&gt;');
+    expect(mail.html).toContain('10 phút');
+    for (const image of mail.attachments) {
+      expect(existsSync(image.path)).toBe(true);
+      expect(mail.html).toContain('cid:' + image.cid);
+    }
+  });
+
+  it('sends the Gmail address verification link and instructions for choosing the matching Google account', async () => {
+    const service = new MailService(new ConfigService({ smtp: { enabled: true, host: 'localhost', from: 'team@example.org' } }));
+    const link = 'https://aptimate.example/auth/verify-email#gmail=sample-proof';
+    await service.sendGoogleRegistrationLink('student@gmail.com', link, false, 'An <Lê>');
+    const [mail] = sendMail.mock.calls[0];
+    expect(mail.subject).toContain('Xác nhận email của bạn');
+    expect(mail.html).toContain('An &lt;Lê&gt;');
+    expect(mail.html).toContain(`href="${link}"`);
+    for (const body of [mail.text, mail.html]) {
+      expect(body).toContain(link);
+      expect(body).toContain('chọn đúng tài khoản Google');
+      expect(body).toContain('10 phút');
+    }
+  });
+
+  it.each([['vi', 'Mã đặt lại mật khẩu', '7 phút'], ['en', 'Password reset code', '7 minutes']] as const)(
+    'keeps the full OTP and configured expiry in both %s email formats', async (language, title, expiry) => {
+      const service = new MailService(new ConfigService({ smtp: { enabled: true, host: 'localhost', from: 'team@example.org' } }));
+      await service.sendPasswordResetOtp('student@example.org', 'An', '012347', 7, language);
+      const [mail] = sendMail.mock.calls[0];
+      expect(mail.subject).toContain(title);
+      for (const body of [mail.text, mail.html]) {
+        expect(body).toContain('012347');
+        expect(body).toContain(expiry);
+      }
+      expect(mail.html).toContain(`lang="${language}"`);
+    },
+  );
 
   it('returns a safe, actionable 503 when SMTP rejects delivery', async () => {
     sendMail.mockRejectedValueOnce(new Error('535 smtp-user=private@example.com password=secret'));

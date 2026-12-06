@@ -1,8 +1,10 @@
+import { CircleCheck } from 'lucide-react';
 import SocialButtons from '../components/SocialButtons';
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
-import styles from './Auth.module.css';
+import AuthFlow from '../components/AuthFlow';
+import styles from '../components/AuthFlow.module.css';
 import { useAuth } from '../../../context/AuthContext';
 import { authApi } from '../services/authApi';
 import { useToast } from '../../../context/ToastContext';
@@ -18,7 +20,7 @@ export default function LoginPage() {
   const location = useLocation();
   const { showError, dismissToast } = useToast();
   
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(location.state?.email || '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -45,48 +47,31 @@ export default function LoginPage() {
     finally { setBusy(false); }
   };
   return (
-    <div className={styles.wrapper}>
-      <div className={styles.container}>
-        <span className={styles.title}>{t('auth.loginTitle')}</span>
-        <form className={styles.form} onSubmit={handleLogin} noValidate>
-          <div className={styles.formGroup}>
-            <div className={styles.signupFormGroup}>
-              <div className={styles.inputCol}>
-                <span className={styles.label}>{t('auth.email')}</span>
-                <input
-                  type="email"
-                  className={`${styles.input} ${styles.inputFull}`}
-                  placeholder="abcxyz@gmail.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className={styles.inputCol}>
-                <span className={styles.label}>{t('auth.password')}</span>
-                <PasswordInput
-                  className={`${styles.input} ${styles.inputFull}`}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <div className={styles.optionsRow}>
-                <Link to="/forgot-password" className={styles.forgotPassword}>
-                  {t('auth.forgotPassword')}
-                </Link>
-              </div>
-            </div>
-            <button type="submit" disabled={busy} className={styles.submitBtn}>
-              <span className={styles.submitBtnText}>{busy ? t('auth.loggingIn') : t('auth.login')}</span>
-            </button>
-          </div>
-          <SocialButtons />
-        </form>
-        <div className={styles.verifyBottomLink}>
-          <span className={styles.bottomText}>{t('auth.noAccount')}</span>
-          <Link to="/signup" className={styles.bottomAction}>{t('auth.signUp')}</Link>
+    <AuthFlow title={t('auth.flow.signIn')} description={t('auth.flow.loginDescription')}>
+      {location.state?.passwordUpdated && <p className={styles.successNotice} role="status">
+        <CircleCheck size={18} aria-hidden="true" />{t('auth.recovery.success')}
+      </p>}
+      <SocialButtons expanded />
+      <form className={styles.form} onSubmit={handleLogin} noValidate>
+        <label className={styles.field}>
+          {t('auth.email')}
+          <input type="email" name="email" autoComplete="username" required value={email}
+            onChange={event => setEmail(event.target.value)} />
+        </label>
+        <div className={styles.field}>
+          <label htmlFor="login-password">{t('auth.password')}</label>
+          <PasswordInput id="login-password" name="password" wrapperClassName={styles.inputWrap}
+            autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
         </div>
-      </div>
-    </div>
+        <Link className={styles.link} to="/forgot-password">{t('auth.forgotPassword')}</Link>
+        <button type="submit" className={styles.primary} disabled={busy}>
+          {busy ? t('auth.loggingIn') : t('auth.flow.signIn')}
+        </button>
+        <Link className={styles.link} to="/signup">{t('auth.flow.signupLink')}</Link>
+      </form>
+      <p className={styles.legal}>
+        <Link to="/privacy">{t('auth.flow.privacy')}</Link> · <Link to="/data-deletion">{t('auth.flow.deletion')}</Link>
+      </p>
+    </AuthFlow>
   );
 }
