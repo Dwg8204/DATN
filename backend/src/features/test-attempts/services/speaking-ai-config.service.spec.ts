@@ -20,6 +20,11 @@ describe('Speaking AI config safety', () => {
     expect(config.inputRate).toBe(.5);
     expect(config.outputRate).toBe(1.5);
   });
+  it('uses the paid grading key, rate card and consent policy independently of the shared key', () => {
+    const paid = 'paid-grading-key-for-tests';
+    const c = new SpeakingAiConfig(new ConfigService({ ...configured, GEMINI_PAID_GRADING_API_KEY: paid, GEMINI_BILLING_TIER: 'FREE', GEMINI_PAID_PROJECT_CONFIRMED: false }));
+    expect([c.geminiKey, c.model, c.tier, c.inputRate, c.outputRate, c.policyVersion]).toEqual([paid, 'gemini-3.5-flash-lite', 'PAID', 0.30, 2.50, 'speaking-ai-v1']);
+  });
   it('is off by default', () => expect(new SpeakingAiConfig(new ConfigService()).enabled).toBe(false));
   it('uses project-local binaries when env keeps ffmpeg / ffprobe defaults', () => {
     const config = new SpeakingAiConfig(new ConfigService(configured));

@@ -1,7 +1,7 @@
 import ProfileSidebar from '../../profile/components/ProfileSidebar';
 import { validatePassword } from '../utils/passwordValidation';
 import layout from '../../profile/pages/ChangePasswordPage.module.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
@@ -47,6 +47,8 @@ export function VerifyEmailPage() {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [failure, setFailure] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [password, setPassword] = useState('');
+  const [confirmProof] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('confirm'));
+  const consumed = useRef(false);
   const [gmailProof] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('gmail'));
   const [passwordBound, setPasswordBound] = useState(false);
   const validPassword = !details?.social || !validatePassword(password, password);
@@ -61,16 +63,30 @@ export function VerifyEmailPage() {
   async function send() {
     setBusy(true); setFailure('');
     try { await api.post('/auth/registration/send-code', { email: details.email, firstName: details.firstName, lastName: details.lastName, ...(details.social && {password}) }, options);
-      setPasswordBound(true); setSentDetails(JSON.stringify([details.email,details.firstName,details.lastName])); setCooldown(60); setMessage(details.googleRequired ? text('Đã gửi liên kết mới. Hãy mở thư mới nhất.', 'New link sent. Open the latest email.') : text('Đã gửi mã. Vui lòng kiểm tra email và thư rác.', 'Code sent. Please check your inbox and spam folder.'));
+      setPasswordBound(true); setSentDetails(JSON.stringify([details.email,details.firstName,details.lastName])); setCooldown(60); setMessage(details.googleRequired || details.googleSocial ? text('Hãy mở thư mới nhất trong trình duyệt này và nhấn nút xác nhận.', 'Open the latest email in this browser and click the confirmation button.') : text('Đã gửi mã. Vui lòng kiểm tra email và thư rác.', 'Code sent. Please check your inbox and spam folder.'));
     } catch(e) { setFailure(error(e)); } finally { setBusy(false); }
   }
-  async function confirmGoogle() {
-    setBusy(true); setFailure('');
-    try {
-      const {data} = await api.post('/auth/registration/google', { proof: gmailProof }, options);
-      window.location.assign(data.url);
-    } catch (e) { setFailure(error(e)); setBusy(false); }
-  }
+  useEffect(() => {
+    if (!details || consumed.current || (!gmailProof && !confirmProof)) return;
+    consumed.current = true;
+    setBusy(true);
+    async function complete() {
+      try {
+        if (gmailProof && details.googleRequired) {
+          const {data} = await api.post('/auth/registration/google', { proof: gmailProof }, options);
+          window.location.replace(data.url);
+        } else if (confirmProof && details.googleSocial) {
+          const {data} = await api.post('/auth/registration/verify', { otp: confirmProof }, options);
+          login(data);
+          navigate('/', { replace: true });
+        } else {
+          setFailure(error('GMAIL_LINK_INVALID'));
+        }
+      } catch (e) { setFailure(error(e)); }
+      finally { setBusy(false); }
+    }
+    void complete();
+  }, [details, gmailProof, confirmProof, login, navigate, error]);
   async function verify(e) {
     e.preventDefault(); if (busy || (details.social && !passwordBound)) return; setBusy(true); setFailure('');
     try { const {data} = await api.post('/auth/registration/verify', {otp, ...(details.social && {password})}, options); login(data); navigate('/', {replace:true}); }
@@ -78,31 +94,30 @@ export function VerifyEmailPage() {
   }
   return <section className={styles.card}>
     <h1>{text('Xác minh email', 'Verify email')}</h1>
-    {!details?.googleRequired && <p className={styles.notice}>{text('Tài khoản chỉ được tạo sau khi xác minh. Mã có hiệu lực 10 phút.', 'Your account is created only after verification. Codes expire in 10 minutes.')}</p>}
+    {!details?.googleRequired && !details?.googleSocial && <p className={styles.notice}>{text('Tài khoản chỉ được tạo sau khi xác minh. Mã có hiệu lực 10 phút.', 'Your account is created only after verification. Codes expire in 10 minutes.')}</p>}
     {failure && <p role="alert" className={styles.error}>{failure}</p>}
     {message && <p role="status">{message}</p>}
     {details?.googleRequired && <div className={styles.fields}>
-      <p>{text('Mở liên kết trong thư gửi tới', 'Open the link sent to')} <strong>{details.email}</strong> {text('trong trình duyệt này và chọn đúng tài khoản Google để hoàn tất đăng ký.', 'in this browser and choose the matching Google account to complete registration.')}</p>
-      {gmailProof && <button type="button" disabled={busy} onClick={confirmGoogle}>{text('Xác minh và liên kết Google', 'Verify and link Google')}</button>}
+      <p>{text('Mở liên kết trong thư gửi tới', 'Open the link sent to')} <strong>{details.email}</strong> {text('trong trình duyệt này để hoàn tất đăng ký.', 'in this browser to complete registration.')}</p>
       <button type="button" disabled={busy || cooldown > 0} onClick={send}>{text('Gửi lại thư xác minh', 'Resend verification email')}</button>
     </div>}
     {details && !details.googleRequired && <>
       <div className={styles.fields}>
         {[['firstName',text('Tên','First name')],['lastName',text('Họ','Last name')],['email','Email']].map(([key,label]) =>
           <label key={key}>{label} *<input type={key==='email'?'email':'text'} value={details[key]} required
-            maxLength={key==='email'?320:100} readOnly={!details.social || Boolean(sentDetails)}
+            maxLength={key==='email'?320:100} readOnly={!details.social || Boolean(sentDetails) || (details.googleSocial && key === 'email')}
             onChange={e=>setDetails({...details,[key]:e.target.value})}/></label>)}
         {details.social && <label>{text('Tạo mật khẩu AptiMate', 'Create an AptiMate password')} *
           <input type="password" autoComplete="new-password" required value={password} readOnly={busy || passwordBound}
             onChange={event => { setPassword(event.target.value); setPasswordBound(false); setOtp(''); setMessage(''); }} />
-          <small>{text('Ít nhất 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt. Mật khẩu được khóa sau khi gửi mã.', 'Use at least 8 characters including uppercase, lowercase, a number and a special character. Your password is locked after the code is sent.')}</small>
+          <small>{text('Ít nhất 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt. Mật khẩu sẽ được khóa sau khi gửi yêu cầu xác minh.', 'Use at least 8 characters including uppercase, lowercase, a number and a special character. Your password is locked after verification is requested.')}</small>
         </label>}
       </div>
       <div className={styles.actions}><button type="button" disabled={busy || !validPassword || cooldown>0 || !details.email || !details.firstName.trim() || !details.lastName.trim()} onClick={send}>
-        {text('Gửi / gửi lại mã','Send / resend code')}{cooldown ? ` (${cooldown}s)` : ''}</button></div>
-      <form onSubmit={verify}><label>{text('Mã xác minh','Verification code')}<input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))}
+        {details.googleSocial ? text('Gửi liên kết xác nhận','Send confirmation link') : text('Gửi / gửi lại mã','Send / resend code')}{cooldown ? ` (${cooldown}s)` : ''}</button></div>
+      {!details.googleSocial && <form onSubmit={verify}><label>{text('Mã xác minh','Verification code')}<input value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))}
         inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
-        <button disabled={busy || otp.length!==6 || !sentDetails || (details.social && !passwordBound)}>{text('Xác nhận và tạo tài khoản','Verify and create account')}</button></form>
+        <button disabled={busy || otp.length!==6 || !sentDetails || (details.social && !passwordBound)}>{text('Xác nhận và tạo tài khoản','Verify and create account')}</button></form>}
     </>}
     <p className={styles.notice}><Link to="/login">{text('Đã có tài khoản? Đăng nhập','Already have an account? Sign in')}</Link></p>
     <Link to="/signup">{text('Bắt đầu đăng ký lại','Start registration again')}</Link>

@@ -17,13 +17,24 @@ describe('Social authentication boundaries', () => {
       FACEBOOK_REDIRECT_URI: 'https://aptimate.online/api/v1/auth/facebook/callback' });
     const db = { query: jest.fn() };
     const users = { findAuthUserById: jest.fn(), findCredentialByEmail: jest.fn(), updateLastLogin: jest.fn() };
-    const enrollments = { create: jest.fn().mockResolvedValue('pending') };
+    const enrollments = { bindGoogleRegistration: jest.fn(), create: jest.fn().mockResolvedValue('pending') };
     const service = new SocialAuthService(db as any, config, jwt, users as any, {} as any, enrollments as any);
     return { service, db, users, enrollments, config };
   }
   afterEach(() => jest.restoreAllMocks());
   it.each(['https://evil.test', '//evil.test', '/\\evil.test', '/%2fevil.test', '/api/v1/auth/logout', '/\n'])('rejects external/unsafe return paths: %s', path => {
     expect(safeOAuthReturn(path)).toBe('/');
+  });
+  it('requests consent for the Gmail bound to the email link, and account selection for ordinary sign-in', async () => {
+    const {service, enrollments} = setup();
+    enrollments.bindGoogleRegistration.mockResolvedValue('learner@gmail.com');
+    const registration = await service.start('google', '/', undefined, { token: 'cookie', proof: 'proof' });
+    const params = new URL(registration.url).searchParams;
+    expect(params.get('login_hint')).toBe('learner@gmail.com');
+    expect(params.get('prompt')).toBe('consent');
+    const login = new URL((await service.start('google', '/')).url).searchParams;
+    expect(login.get('prompt')).toBe('select_account');
+    expect(login.has('login_hint')).toBe(false);
   });
   it('preserves an internal destination', () => expect(safeOAuthReturn('/profile/history?skill=writing')).toBe('/profile/history?skill=writing'));
   it('binds state to browser and provider before calling providers', async () => {

@@ -4,11 +4,33 @@ import { EnrollmentService } from './enrollment.service';
 describe('Email enrollment validation',()=>{
   function setup(){
     const query=jest.fn(); const db={query,transaction:jest.fn(async cb=>cb({query}))};
-    const mail={assertConfigured:jest.fn(),sendRegistrationOtp:jest.fn()};
+    const mail={assertConfigured:jest.fn(),sendRegistrationOtp:jest.fn(),sendGoogleRegistrationLink:jest.fn()};
     const users={findAuthUserById:jest.fn().mockResolvedValue({id:'new',role:'STUDENT'}),findCredentialByEmail:jest.fn()};
-    const service=new EnrollmentService(db as any,new ConfigService({auth:{refreshSecret:'test-secret'}}),{} as any,mail as any,users as any);
+    const service=new EnrollmentService(db as any,new ConfigService({auth:{refreshSecret:'test-secret'},app:{frontendOrigin:'http://localhost:5173'},GOOGLE_AUTH_ENABLED:true}),{assertConfirmation:jest.fn(),hash:jest.fn().mockResolvedValue('stored-hash')} as any,mail as any,users as any);
     return {service,db,query,mail,users};
   }
+  it('binds a Google confirmation link to the selected mailbox and creates the linked user only on confirmation', async () => {
+    const {service,query,mail}=setup();
+    const email='learner@gmail.com';
+    const identity={provider:'google',subject:'subject-1',email,emailVerified:true};
+    const row={payload:{identity},email,sends:0,failures:0};
+    const details={email,firstName:'Test',lastName:'User',password:'StrongPass1!'};
+    query.mockResolvedValueOnce([]).mockResolvedValueOnce([row]);
+    await expect(service.send('browser',{...details,email:'another@gmail.com'})).rejects.toMatchObject({code:'GMAIL_ACCOUNT_MISMATCH'});
+    query.mockResolvedValueOnce([]).mockResolvedValueOnce([row]).mockResolvedValueOnce([{total:0}])
+      .mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await service.send('browser',details);
+    const [to,url]=mail.sendGoogleRegistrationLink.mock.calls[0];
+    expect(to).toBe(email);
+    expect(mail.sendRegistrationOtp).not.toHaveBeenCalled();
+    const proof=new URLSearchParams(new URL(url).hash.slice(1)).get('confirm')!;
+    expect(proof).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const [,,payload,hash]=query.mock.calls.at(-1)![1];
+    query.mockResolvedValueOnce([{...row,payload:JSON.parse(payload),otp_hash:hash,otp_expires_at:new Date(Date.now()+60000)}])
+      .mockResolvedValueOnce([{id:'new'}]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await expect(service.verify('browser',proof)).resolves.toMatchObject({id:'new'});
+    expect(query.mock.calls.at(-2)![1]).toEqual(['new','google','subject-1',email]);
+  });
   it('commits failed OTP attempts instead of rolling them back',async()=>{
     const {service,query,db}=setup();
     query.mockResolvedValueOnce([{email:'student@example.org',payload:{firstName:'Test',lastName:'Student'},otp_hash:'different',failures:0,otp_expires_at:new Date(Date.now()+60000)}]).mockResolvedValueOnce([]);

@@ -11,7 +11,7 @@ import { MailService } from './mail.service';
 
 export const authHash = (value: string) => createHash('sha256').update(value).digest('hex');
 export type SocialIdentity = { provider: 'google' | 'facebook'; subject: string; email?: string; emailVerified?: boolean; firstName: string; lastName: string };
-type Payload = { passwordHash?: string; identity?: SocialIdentity; firstName: string; lastName: string };
+type Payload = { googleEmailLink?: boolean; passwordHash?: string; identity?: SocialIdentity; firstName: string; lastName: string };
 
 function requiresGoogle(email: string, payload: Payload) {
   return !payload.identity && email.toLowerCase().endsWith('@gmail.com');
@@ -44,13 +44,14 @@ export class EnrollmentService {
     const [row] = await this.db.query(`SELECT email,payload,otp_hash FROM auth_enrollments WHERE token_hash=$1 AND expires_at>now()`, [authHash(token)]);
     if (!row) throw new ApplicationError('ENROLLMENT_EXPIRED', 'Registration expired. Please start again.', 400);
     return { email: row.email ?? '', firstName: row.payload.firstName, lastName: row.payload.lastName,
-      googleRequired: requiresGoogle(row.email ?? '', row.payload), codeSent: Boolean(row.otp_hash), social: Boolean(row.payload.identity) };
+      googleRequired: requiresGoogle(row.email ?? '', row.payload), googleSocial: row.payload.identity?.provider === 'google', codeSent: Boolean(row.otp_hash), social: Boolean(row.payload.identity) };
   }
 
   async send(token: string, details: EnrollmentDetailsDto) {
     this.mail.assertConfigured();
     const email = details.email.trim().toLowerCase();
     let gmail = false;
+    let googleSocial = false;
     let otp = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await this.db.transaction(async m => {
       // Serialize sends to the same address across tabs, IPs and enrollment tokens.
@@ -59,11 +60,15 @@ export class EnrollmentService {
       if (!row || row.failures >= 5) throw new ApplicationError('ENROLLMENT_EXPIRED', 'Registration expired. Please start again.', 400);
       if ((!row.payload.identity || row.sends > 0) && row.email !== email) throw new ApplicationError('ENROLLMENT_EMAIL_MISMATCH', 'Start registration again to change email.', 400);
       gmail = requiresGoogle(email, row.payload);
-      if (gmail) {
+      googleSocial = row.payload.identity?.provider === 'google';
+      if (googleSocial && row.payload.identity.email?.trim().toLowerCase() !== email)
+        throw new ApplicationError('GMAIL_ACCOUNT_MISMATCH', 'Use the selected Google email.', 400);
+      if (gmail || googleSocial) {
         if (String(this.config.get('GOOGLE_AUTH_ENABLED')) !== 'true')
           throw new ApplicationError('OAUTH_DISABLED', 'Google sign-in is required for Gmail registration.', 503);
         otp = randomBytes(32).toString('base64url');
         delete row.payload.googleNonce;
+        if (googleSocial) row.payload.googleEmailLink = true;
       }
       const [usage] = await m.query(`SELECT COALESCE(sum(sends),0)::int AS total,max(last_sent_at) AS recent
         FROM auth_enrollments WHERE email=$1 AND created_at>now()-interval '1 hour'`, [email]);
@@ -80,10 +85,10 @@ export class EnrollmentService {
         sends=sends+1,last_sent_at=now(),otp_expires_at=now()+interval '10 minutes' WHERE token_hash=$1`,
         [authHash(token), email, JSON.stringify({ ...row.payload, firstName: details.firstName, lastName: details.lastName }), this.otpHash(token, otp)]);
     });
-    if (gmail) {
+    if (gmail || googleSocial) {
       const url = new URL('/auth/verify-email', this.config.getOrThrow<string>('app.frontendOrigin'));
-      url.hash = new URLSearchParams({ gmail: otp }).toString();
-      await this.mail.sendGoogleRegistrationLink(email, url.href);
+      url.hash = new URLSearchParams({ [googleSocial ? 'confirm' : 'gmail']: otp }).toString();
+      await this.mail.sendGoogleRegistrationLink(email, url.href, googleSocial);
       return;
     }
     await this.mail.sendRegistrationOtp(email, details.firstName, otp);
@@ -94,8 +99,9 @@ export class EnrollmentService {
       UPDATE auth_enrollments SET payload=jsonb_set(payload,'{googleNonce}',to_jsonb($3::text))
       WHERE token_hash=$1 AND otp_hash=$2 AND expires_at>now() AND otp_expires_at>now()
         AND failures<5 AND lower(email) LIKE '%@gmail.com' AND NOT (payload ? 'identity')
-      RETURNING token_hash) SELECT token_hash FROM bound`, [authHash(token), this.otpHash(token, proof), nonce]);
+      RETURNING email) SELECT email FROM bound`, [authHash(token), this.otpHash(token, proof), nonce]);
     if (!rows.length) throw new ApplicationError('GMAIL_LINK_INVALID', 'Request a new link in the original browser.', 400);
+    return rows[0].email as string;
   }
 
   async verify(token: string, otp: string, password?: string,
@@ -120,14 +126,16 @@ export class EnrollmentService {
           await m.query('UPDATE auth_enrollments SET failures=failures+1 WHERE token_hash=$1', [authHash(token)]);
           return null;
         }
-        if (!gmail && payload.identity) {
+        if (payload.googleEmailLink && (!payload.passwordHash || payload.identity?.provider !== 'google' ||
+            payload.identity.email?.trim().toLowerCase() !== row.email || !/^[A-Za-z0-9_-]{43}$/.test(otp))) return null;
+        if (!gmail && payload.identity && !payload.googleEmailLink) {
           if (!password || !payload.passwordHash) return null;
           this.passwords.assertConfirmation(password, password);
           if (!await this.passwords.verify(password, payload.passwordHash)) return null;
         }
         const [user] = await m.query(`INSERT INTO users(email,password_hash,first_name,last_name,role_id,status,email_verified_at,email_verification_source)
           SELECT $1,$2,$3,$4,id,'ACTIVE',now(),$5 FROM roles WHERE code='STUDENT' RETURNING id`,
-          [row.email, payload.passwordHash ?? null, payload.firstName, payload.lastName, gmail ? 'GOOGLE_EMAIL_LINK' : 'EMAIL_OTP']);
+          [row.email, payload.passwordHash ?? null, payload.firstName, payload.lastName, gmail || payload.googleEmailLink ? 'GOOGLE_EMAIL_LINK' : 'EMAIL_OTP']);
         if (!user) throw new Error('STUDENT role has not been seeded');
         if (payload.identity) await m.query(`INSERT INTO user_auth_identities(user_id,provider,provider_subject,provider_email,last_login_at)
           VALUES($1,$2,$3,$4,now())`, [user.id, payload.identity.provider, payload.identity.subject, payload.identity.email ?? null]);
