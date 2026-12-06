@@ -43,7 +43,7 @@ export class GeminiProvider implements AiProvider {
           signal: request.signal,
           headers: {
             'Content-Type': 'application/json',
-            'x-goog-api-key': this.config.get<string>('GEMINI_API_KEY', ''),
+            'x-goog-api-key': this.config.get<string>('GEMINI_PAID_GRADING_API_KEY') || this.config.get<string>('GEMINI_API_KEY', ''),
           },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: request.systemInstruction }] },

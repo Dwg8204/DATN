@@ -11,7 +11,7 @@ export class SpeakingAiConfig {
   readonly enabled: boolean;
   readonly groqKey: string;
   readonly geminiKey: string;
-  readonly model = 'gemini-3.1-flash-lite';
+  readonly model: string;
   readonly tier: 'FREE' | 'PAID';
   readonly policyVersion: string;
   readonly inputRate: number;
@@ -24,12 +24,14 @@ export class SpeakingAiConfig {
   constructor(config: ConfigService) {
     const flag = (key: string) => String(config.get(key, 'false')) === 'true';
     this.enabled = flag('SPEAKING_AI_ENABLED');
-    this.tier = config.get('GEMINI_BILLING_TIER', 'PAID');
+    const paidGradingKey = config.get<string>('GEMINI_PAID_GRADING_API_KEY', '');
+    this.model = paidGradingKey ? 'gemini-3.5-flash-lite' : 'gemini-3.1-flash-lite';
+    this.tier = paidGradingKey ? 'PAID' : config.get('GEMINI_BILLING_TIER', 'PAID');
     this.policyVersion = this.tier === 'FREE' ? 'speaking-ai-free-v2' : 'speaking-ai-v1';
     this.groqKey = config.get('GROQ_API_KEY', '');
-    this.geminiKey = config.get('GEMINI_API_KEY', '');
-    this.inputRate = Number(config.get('GEMINI_INPUT_USD_PER_MILLION', .5));
-    this.outputRate = Number(config.get('GEMINI_OUTPUT_USD_PER_MILLION', 1.5));
+    this.geminiKey = paidGradingKey || config.get('GEMINI_API_KEY', '');
+    this.inputRate = paidGradingKey ? 0.30 : Number(config.get('GEMINI_INPUT_USD_PER_MILLION', .5));
+    this.outputRate = paidGradingKey ? 2.50 : Number(config.get('GEMINI_OUTPUT_USD_PER_MILLION', 1.5));
     this.cap = Number(config.get('SPEAKING_AI_MONTHLY_BUDGET_USD', 1));
     this.cloud = config.get('cloudinary.cloudName', '');
     this.folder = config.get('cloudinary.folder', 'aptimate/test-covers');
@@ -39,10 +41,10 @@ export class SpeakingAiConfig {
     this.ffprobe = configuredFfprobe === 'ffprobe' ? bundledProbe.path : configuredFfprobe;
     if (this.enabled && (this.groqKey.length < 20 || this.geminiKey.length < 20 || !this.cloud || !config.get('cloudinary.enabled', false) ||
       !['FREE','PAID'].includes(this.tier) ||
-      !(this.tier === 'FREE' ? flag('GEMINI_FREE_PROJECT_CONFIRMED') && !flag('GEMINI_PAID_PROJECT_CONFIRMED') : flag('GEMINI_PAID_PROJECT_CONFIRMED')) || !flag('SPEAKING_ADULT_ONLY_CONFIRMED') ||
+      (!paidGradingKey && !(this.tier === 'FREE' ? flag('GEMINI_FREE_PROJECT_CONFIRMED') && !flag('GEMINI_PAID_PROJECT_CONFIRMED') : flag('GEMINI_PAID_PROJECT_CONFIRMED'))) || !flag('SPEAKING_ADULT_ONLY_CONFIRMED') ||
       !flag('GROQ_FREE_TIER_CONFIRMED') || !flag('SPEAKING_AI_PRICING_VERIFIED') ||
       !Number.isFinite(this.cap) || this.cap <= 0 || this.cap > 1 ||
-      !Number.isFinite(this.inputRate) || this.inputRate < .5 || !Number.isFinite(this.outputRate) || this.outputRate < 1.5)) {
+      !Number.isFinite(this.inputRate) || this.inputRate < (paidGradingKey ? 0.30 : .5) || !Number.isFinite(this.outputRate) || this.outputRate < 1.5)) {
       throw new Error('Speaking AI configuration invalid: keys, adult-only, confirmed Gemini tier, free Groq and verified prices are required.');
     }
     if (this.tier === 'FREE') {

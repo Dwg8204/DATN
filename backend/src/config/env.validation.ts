@@ -26,7 +26,11 @@ export const environmentSchema = Joi.object({
   WRITING_AI_MAX_ATTEMPTS: Joi.number().integer().min(1).max(3).default(3),
   SPEAKING_AI_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   GROQ_API_KEY: Joi.when('SPEAKING_AI_ENABLED', { is: true, then: Joi.string().min(20).required(), otherwise: Joi.string().allow('') }),
-  GEMINI_API_KEY: Joi.when('SPEAKING_AI_ENABLED', { is: true, then: Joi.string().min(20).required(), otherwise: Joi.string().allow('') }),
+  GEMINI_PAID_GRADING_API_KEY: Joi.string().min(20).allow(''),
+  GEMINI_API_KEY: Joi.when('GEMINI_PAID_GRADING_API_KEY', {
+    is: Joi.string().min(20).required(), then: Joi.string().allow(''),
+    otherwise: Joi.when('SPEAKING_AI_ENABLED', { is: true, then: Joi.string().min(20).required(), otherwise: Joi.string().allow('') }),
+  }),
   GEMINI_PAID_PROJECT_CONFIRMED: Joi.boolean().truthy('true').falsy('false').default(false),
   GEMINI_BILLING_TIER: Joi.string().valid('FREE', 'PAID').default('PAID'),
   GEMINI_FREE_PROJECT_CONFIRMED: Joi.boolean().truthy('true').falsy('false').default(false),

@@ -39,6 +39,17 @@ describe('Writing Gemini HTTP transport', () => {
     });
     await expect(provider().generateStructured(request)).resolves.toEqual({ corrected: 'Example.' });
   });
+  it('sends paid grading requests with the grading project key', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify({
+      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"corrected":"Example."}' }] } }],
+    })));
+    const paid = new GeminiProvider(new ConfigService({
+      GEMINI_PAID_GRADING_API_KEY: 'paid-grading-test-key', GEMINI_API_KEY: 'shared-test-key',
+    }));
+    await paid.generateStructured({ ...request, model: 'gemini-3.5-flash-lite' });
+    expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/gemini-3.5-flash-lite:generateContent'),
+      expect.objectContaining({ headers: expect.objectContaining({ 'x-goog-api-key': 'paid-grading-test-key' }) }));
+  });
   it('normalizes quota errors with Retry-After and no response body leakage', async () => {
     global.fetch = jest.fn(
       async () => new Response('private-provider-data', { status: 429, headers: { 'Retry-After': '60' } }),

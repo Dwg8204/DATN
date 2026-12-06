@@ -27,15 +27,18 @@ export class WritingAiConfig {
     if (this.enabled) this.assertReady();
   }
   assertReady(): void {
+    const paidGradingKey = this.config.get<string>('GEMINI_PAID_GRADING_API_KEY', '');
+    const freeProjectReady =
+      this.config.get<string>('GEMINI_API_KEY', '').length >= 20 &&
+      this.config.get('GEMINI_BILLING_TIER', 'PAID') === 'FREE' &&
+      String(this.config.get('GEMINI_FREE_PROJECT_CONFIRMED', false)) === 'true' &&
+      String(this.config.get('GEMINI_PAID_PROJECT_CONFIRMED', false)) !== 'true';
     if (
       this.config.get('WRITING_AI_PROVIDER', 'gemini') !== 'gemini' ||
-      this.config.get<string>('GEMINI_API_KEY', '').length < 20 ||
-      this.config.get('GEMINI_BILLING_TIER', 'PAID') !== 'FREE' ||
-      String(this.config.get('GEMINI_FREE_PROJECT_CONFIRMED', false)) !== 'true' ||
-      String(this.config.get('GEMINI_PAID_PROJECT_CONFIRMED', false)) === 'true'
+      !(paidGradingKey ? paidGradingKey.length >= 20 : freeProjectReady)
     ) {
       throw new Error(
-        'Writing AI requires a Gemini key and a confirmed FREE project. Existing Speaking settings must be preserved.',
+        'Writing AI requires a dedicated paid grading key or a confirmed free Gemini project.',
       );
     }
   }
