@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import styles from './ResultBackButton.module.css';
 
-export default function ResultBackButton({ to, preferTarget = false }) {
+export default function ResultBackButton({ to, preferTarget = false, targetLabel }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { returnPage, idx } = window.history.state ?? {};
@@ -16,6 +16,6 @@ export default function ResultBackButton({ to, preferTarget = false }) {
   };
   return <Link to={preferTarget ? to : returnPage?.href ?? to} replace onClick={back} className={styles.back}>
     <ArrowLeft aria-hidden="true" />
-    <span>{t('common.back')}</span>
+    <span>{targetLabel && (preferTarget || !returnPage?.href || returnPage.href === to) ? targetLabel : t('common.back')}</span>
   </Link>;
 }
