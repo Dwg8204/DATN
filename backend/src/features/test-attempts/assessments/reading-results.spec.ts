@@ -14,9 +14,9 @@ describe('Reading Test and Practice result grading', () => {
       const paper = factory.build('READING', snapshot as unknown as Record<string, unknown>);
       const answers: Answers = Object.fromEntries(paper.items.map(item => [item.key, { kind: item.kind as 'CHOICE' | 'MATCH', optionId: item.correctOptionId! }]));
       const result = grader.grade(paper.items, applyAnswerChanges({}, answers, paper.items), 'READING');
-      const partTotals: Record<string, number> = { part1: 5, part2: 10, part3: 7, part4: 7 };
-      const total = mode === 'full' ? 29 : partTotals[mode];
-      expect(result).toMatchObject({ method: 'OBJECTIVE', score: total, maxScore: total, counts: { correct: total, incorrect: 0, skipped: 0 } });
+      const partTotals: Record<string, number> = { part1: 10, part2: 10, part3: 16, part4: 14 };
+      const total = mode === 'full' ? 50 : partTotals[mode];
+      expect(result).toMatchObject({ method: 'OBJECTIVE', score: total, maxScore: total, counts: { correct: paper.items.length, incorrect: 0, skipped: 0 } });
       expect(presentAssessmentResult(result, answers)?.items.every(item => item.selectedAnswer)).toBe(true);
       expect(JSON.stringify(paper.parts)).not.toContain('explanation');
       expect(paper.items.every(item => item.explanation)).toBe(true);
@@ -33,8 +33,8 @@ describe('Reading Test and Practice result grading', () => {
         ? item.optionIds!.find(id => id !== item.correctOptionId)! : item.correctOptionId! };
     }
     const result = grader.grade(paper.items, applyAnswerChanges({}, answers, paper.items), 'READING');
-    expect(result).toMatchObject({ score: 3, maxScore: 29, counts: { correct: 3, incorrect: 1, skipped: 25 } });
-    expect(result.parts.map(part => part.maxScore)).toEqual([5, 10, 7, 7]);
+    expect(result).toMatchObject({ score: 6.29, maxScore: 50, counts: { correct: 3, incorrect: 1, skipped: 25 } });
+    expect(result.parts.map(part => part.maxScore)).toEqual([10, 10, 16, 14]);
   });
 
   it('Part 2 rejects cross-text answers and grades each text by its own sentence identity', () => {

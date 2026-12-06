@@ -1,3 +1,4 @@
+import { readingItemPoints } from '../../policies/reading-points';
 import { ReadingTestAggregate } from '../../../reading-tests/types/reading-test.type';
 import { PaperAdapter } from './paper-adapter.type';
 
@@ -13,7 +14,7 @@ export const readingPaperAdapter: PaperAdapter = snapshot => {
       const options = question.options.map((text: string, optionIndex: number) => ({ id: `o${optionIndex}`, text }));
       const correct = Math.max(0, question.options.findIndex((text: string) => text === question.answer));
       items.push({ key, partNumber: 1, kind: 'CHOICE', optionIds: options.map((option: any) => option.id),
-        correctOptionId: options[correct].id, points: 1, explanation: question.explanation });
+        correctOptionId: options[correct].id, points: readingItemPoints(1), explanation: question.explanation });
       return { key, position: question.position ?? index + 1, options };
     });
     parts['1'] = { passage: p1.passage, passageHtml: p1.passageHtml, passageVersion: p1.passageVersion, questions };
@@ -30,7 +31,7 @@ export const readingPaperAdapter: PaperAdapter = snapshot => {
         questionIndex += 1;
         const key = `p2:q${questionIndex}`;
         items.push({ key, partNumber: 2, kind: 'MATCH', optionIds: options.map((option: any) => option.id),
-          correctOptionId: sentence.id, points: 1, explanation: sentence.explanation });
+          correctOptionId: sentence.id, points: readingItemPoints(2), explanation: sentence.explanation });
         return { key, position: index + 2 };
       });
       return { id: text.id || `p2-text${textIndex + 1}`, title: text.title,
@@ -46,7 +47,7 @@ export const readingPaperAdapter: PaperAdapter = snapshot => {
       const key = `p3:q${index + 1}`;
       const correct = speakers.find((speaker: any) => speaker.name === question.answer)?.id;
       items.push({ key, partNumber: 3, kind: 'MATCH', optionIds: speakers.map((speaker: any) => speaker.id),
-        correctOptionId: correct, points: 1, explanation: question.explanation });
+        correctOptionId: correct, points: readingItemPoints(3), explanation: question.explanation });
       return { key, statement: question.statement };
     });
     parts['3'] = { speakers, questions };
@@ -59,7 +60,7 @@ export const readingPaperAdapter: PaperAdapter = snapshot => {
       const key = `p4:q${index + 1}`;
       const correct = p4.headings.find((heading: any) => heading.correctParagraph === paragraph.id);
       items.push({ key, partNumber: 4, kind: 'MATCH', optionIds: headings.map((heading: any) => heading.id),
-        correctOptionId: correct?.id, points: 1, explanation: correct?.explanation });
+        correctOptionId: correct?.id, points: readingItemPoints(4), explanation: correct?.explanation });
       return { key, id: paragraph.id, label: paragraph.label, content: paragraph.content };
     });
     parts['4'] = { title: p4.title, headings, paragraphs };

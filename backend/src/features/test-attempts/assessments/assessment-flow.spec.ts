@@ -113,7 +113,7 @@ describe('shared attempt assessment', () => {
     const result = grader.grade(paper.items, applyAnswerChanges({}, {
       'p1:q1': { kind: 'CHOICE', optionId: 'o1' },
     }, paper.items));
-    expect(result).toMatchObject({ method: 'OBJECTIVE', score: 1, maxScore: 5,
+    expect(result).toMatchObject({ method: 'OBJECTIVE', score: 2, maxScore: 10,
       counts: { correct: 1, incorrect: 0, skipped: 4 } });
   });
 
