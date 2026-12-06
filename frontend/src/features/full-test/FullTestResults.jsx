@@ -153,14 +153,10 @@ export default function FullTestResults() {
                   <span>{skill(row.component)}</span>
                   <div className={layout.track} aria-hidden="true">
                     <i style={{ width: (row.scaleScore ?? 0) * 2 + "%" }} />
-                    {data.cutScores?.[row.component]?.map((cut) => (
-                      <b key={cut} style={{ left: cut * 2 + "%" }} />
-                    ))}
                   </div>
                   <span>{format(row.scaleScore)} / 50</span>
                 </div>
               ))}
-            <small>{tr("cuts")}</small>
           </section>
         </div>
         {(error || paused) && (

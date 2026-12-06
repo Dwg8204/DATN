@@ -1,3 +1,4 @@
+import { readingPartPoints } from '../../test-attempts/policies/reading-points';
 import { Injectable } from '@nestjs/common';
 
 export type QuestionAnswerPair = {
@@ -34,8 +35,6 @@ export type GradingSummary = {
 @Injectable()
 export class ReadingGraderService {
   grade(pairs: QuestionAnswerPair[]): GradingSummary {
-    let totalCorrect = 0;
-    const totalQuestions = pairs.length > 0 ? pairs.length : 1;
 
     const partStats: Record<number, { correct: number; total: number }> = {
       1: { correct: 0, total: 0 },
@@ -51,7 +50,6 @@ export class ReadingGraderService {
 
       const isCorrect = this.compareAnswer(pair.correctAnswer, pair.userAnswer);
       if (isCorrect) {
-        totalCorrect += 1;
         partStats[part].correct += 1;
       }
 
@@ -64,8 +62,6 @@ export class ReadingGraderService {
       };
     });
 
-    const scaledScore = Number(((totalCorrect / totalQuestions) * 50).toFixed(1));
-    const cefrLevel = this.calculateCEFR(scaledScore);
 
     const partNames: Record<number, string> = {
       1: 'Gap Filling',
@@ -79,12 +75,16 @@ export class ReadingGraderService {
       skill: partNames[p] ?? `Part ${p}`,
       correct: partStats[p]?.correct ?? 0,
       total: partStats[p]?.total ?? 0,
-      score: partStats[p]?.correct ?? 0,
+      score: readingPartPoints(p, partStats[p].correct),
     }));
 
+    const totalScore = Number(partsResult.reduce((sum, part) => sum + part.score, 0).toFixed(2));
+    const maxScore = partsResult.reduce((sum, part) => sum + readingPartPoints(part.partNumber, part.total), 0);
+    const scaledScore = maxScore ? Number((totalScore * 50 / maxScore).toFixed(2)) : 0;
+    const cefrLevel = this.calculateCEFR(scaledScore);
     return {
-      totalScore: totalCorrect,
-      maxScore: totalQuestions,
+      totalScore,
+      maxScore,
       scaledScore,
       cefrLevel,
       parts: partsResult,

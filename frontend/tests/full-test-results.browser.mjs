@@ -35,7 +35,7 @@ try {
               component,
               attemptId: 'child' + i,
               gradingStatus: ready ? 'COMPLETED' : 'QUEUED',
-              scaleScore: ready ? 38 : null,
+              scaleScore: ready ? (i === 1 ? 32.76 : 38) : null,
             })),
           },
         };
@@ -51,6 +51,17 @@ try {
     assert.equal(await page.getByRole('table').getByRole('link').count(), 5);
     assert.ok((await page.getByRole('table').getByRole('link').first().getAttribute('href')).includes('attemptId='));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    const decimal = page.getByText(new Intl.NumberFormat(language).format(32.76) + ' / 50', { exact: true });
+    assert.equal(await decimal.count(), 2);
+    for (const zoom of [1, 1.5, 2]) {
+      await page.evaluate(value => { document.body.style.zoom = value; }, zoom);
+      assert.ok(await decimal.evaluateAll(nodes => nodes.every(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return new Set(Array.from(range.getClientRects(), rect => rect.top)).size === 1 && node.scrollWidth <= node.clientWidth + 1;
+      })));
+    }
+    await page.evaluate(() => { document.body.style.zoom = ''; });
     await page.screenshot({ path: join(tmpdir(), 'aptis-stage5-' + width + '.png') });
     await page.close();
   }

@@ -206,6 +206,13 @@
   }
 }
 
+:global([data-theme="light"]) .questionItem {
+  padding: clamp(14px, 2vw, 24px);
+  background: var(--bg-surface);
+  border: 1px solid color-mix(in srgb, var(--text-muted) 55%, var(--border));
+  border-radius: 12px;
+}
+
 /* Dark Mode Overrides */
 :global([data-theme="dark"]) .page { background: var(--bg-page); color: var(--text-primary); }
 :global([data-theme="dark"]) .headerBlock { background: var(--bg-surface-warm); outline-color: var(--border); }

@@ -1,3 +1,4 @@
+import { readingPartPoints } from '../policies/reading-points';
 import { Injectable } from '@nestjs/common';
 import { Answers, AssessableItem, AssessmentResult, ItemOutcome, SkillComponent } from '../types/attempt.type';
 import { assessSpeaking } from './speaking-assessment';
@@ -24,15 +25,20 @@ export class ObjectiveGraderService {
     const partNumbers = [...new Set(items.map(item => item.partNumber))].sort((a, b) => a - b);
     const parts = partNumbers.map(partNumber => {
       const partItems = outcomes.filter(item => item.partNumber === partNumber);
+      if (component === 'READING') {
+        const correct = partItems.filter(item => item.outcome === 'CORRECT').length;
+        return { partNumber, score: readingPartPoints(partNumber, correct), maxScore: readingPartPoints(partNumber, partItems.length) };
+      }
       const partPending = partItems.some(item => item.outcome === 'PENDING');
       return { partNumber,
         score: partPending ? null : partItems.reduce((sum, item) => sum + item.score, 0),
         maxScore: partPending ? null : partItems.reduce((sum, item) => sum + item.maxScore, 0) };
     });
+    const totalScore = parts.reduce((sum, part) => sum + (part.score ?? 0), 0);
     return {
-      ...(component === 'READING' ? { scorePolicy: 'APTIS_GENERAL_2020_READING' } : {}),
+      ...(component === 'READING' ? { scorePolicy: 'APTIMATE_READING_10_10_16_14_V1' } : {}),
       schemaVersion: 1, method: pending ? 'PENDING_AI' : 'OBJECTIVE',
-      score: pending ? null : parts.reduce((sum, part) => sum + (part.score ?? 0), 0),
+      score: pending ? null : component === 'READING' ? Number(totalScore.toFixed(2)) : totalScore,
       maxScore: pending ? null : parts.reduce((sum, part) => sum + (part.maxScore ?? 0), 0),
       counts: {
         correct: outcomes.filter(item => item.outcome === 'CORRECT').length,
