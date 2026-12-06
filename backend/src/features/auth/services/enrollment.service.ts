@@ -41,9 +41,10 @@ export class EnrollmentService {
   }
 
   async info(token: string) {
-    const [row] = await this.db.query(`SELECT email,payload,otp_hash FROM auth_enrollments WHERE token_hash=$1 AND expires_at>now()`, [authHash(token)]);
+    const [row] = await this.db.query(`SELECT email,payload,otp_hash,last_sent_at FROM auth_enrollments WHERE token_hash=$1 AND expires_at>now()`, [authHash(token)]);
     if (!row) throw new ApplicationError('ENROLLMENT_EXPIRED', 'Registration expired. Please start again.', 400);
     return { email: row.email ?? '', firstName: row.payload.firstName, lastName: row.payload.lastName,
+      resendAfterSeconds: row.last_sent_at ? Math.max(0, Math.ceil((new Date(row.last_sent_at).getTime() + 60_000 - Date.now()) / 1000)) : 0,
       googleRequired: requiresGoogle(row.email ?? '', row.payload), googleSocial: row.payload.identity?.provider === 'google', codeSent: Boolean(row.otp_hash), social: Boolean(row.payload.identity) };
   }
 
@@ -52,6 +53,9 @@ export class EnrollmentService {
     const email = details.email.trim().toLowerCase();
     let gmail = false;
     let googleSocial = false;
+    let firstName = details.firstName;
+    let previousHash: string | null = null;
+    let previousExpiry: Date | null = null;
     let otp = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await this.db.transaction(async m => {
       // Serialize sends to the same address across tabs, IPs and enrollment tokens.
@@ -76,19 +80,34 @@ export class EnrollmentService {
         throw new ApplicationError('VERIFICATION_RATE_LIMIT', 'Please wait before requesting another code.', 429);
       const [existing] = await m.query('SELECT id FROM users WHERE email=$1', [email]);
       if (existing) throw new ApplicationError('EMAIL_ALREADY_EXISTS', 'Sign in to your existing account to link this provider.', 409);
-      if (row.payload.identity) {
+      // A Google resend uses the profile and password already bound to this enrollment.
+      previousHash = row.otp_hash ?? null;
+      previousExpiry = row.otp_expires_at ?? null;
+      const resendGoogle = googleSocial && Boolean(row.otp_hash && row.payload.passwordHash);
+      if (row.payload.identity && !resendGoogle) {
         const password = details.password ?? '';
         this.passwords.assertConfirmation(password, password);
         row.payload.passwordHash = await this.passwords.hash(password);
       }
+      const payload = resendGoogle ? row.payload : { ...row.payload, firstName: details.firstName, lastName: details.lastName };
+      firstName = payload.firstName;
       await m.query(`UPDATE auth_enrollments SET email=$2,payload=$3,otp_hash=$4,
         sends=sends+1,last_sent_at=now(),otp_expires_at=now()+interval '10 minutes' WHERE token_hash=$1`,
-        [authHash(token), email, JSON.stringify({ ...row.payload, firstName: details.firstName, lastName: details.lastName }), this.otpHash(token, otp)]);
+        [authHash(token), email, JSON.stringify(payload), this.otpHash(token, otp)]);
     });
     if (gmail || googleSocial) {
       const url = new URL('/auth/verify-email', this.config.getOrThrow<string>('app.frontendOrigin'));
       url.hash = new URLSearchParams({ [googleSocial ? 'confirm' : 'gmail']: otp }).toString();
-      await this.mail.sendGoogleRegistrationLink(email, url.href, googleSocial);
+      try {
+        await this.mail.sendGoogleRegistrationLink(email, url.href, googleSocial, firstName);
+      } catch (error) {
+        if (googleSocial) {
+          // Keep the previous link usable and avoid showing the inbox on a failed first delivery.
+          await this.db.query(`UPDATE auth_enrollments SET otp_hash=$3,otp_expires_at=$4
+            WHERE token_hash=$1 AND otp_hash=$2`, [authHash(token), this.otpHash(token, otp), previousHash, previousExpiry]);
+        }
+        throw error;
+      }
       return;
     }
     await this.mail.sendRegistrationOtp(email, details.firstName, otp);

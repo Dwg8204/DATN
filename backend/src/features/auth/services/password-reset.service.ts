@@ -13,7 +13,7 @@ export class PasswordResetService {
     private readonly mail: MailService, private readonly config: ConfigService,
   ) {}
 
-  async request(emailInput: string): Promise<void> {
+  async request(emailInput: string, language: 'vi' | 'en' = 'en'): Promise<void> {
     this.mail.assertConfigured();
     const email = emailInput.trim().toLowerCase();
     const user = await this.repository.findCredentialByEmail(email);
@@ -23,7 +23,7 @@ export class PasswordResetService {
     await this.repository.createPasswordReset({
       userId: user.id, challengeHash: this.otpHash(email, otp), expiresAt: new Date(Date.now() + ttl * 60_000),
     });
-    await this.mail.sendPasswordResetOtp(user.email, user.firstName, otp, ttl);
+    await this.mail.sendPasswordResetOtp(user.email, user.firstName, otp, ttl, language);
   }
 
   async verify(emailInput: string, otp: string): Promise<string> {

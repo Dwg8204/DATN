@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from '../pages/Auth.module.css';
 
-export default function PasswordInput({ className = '', ...inputProps }) {
+export default function PasswordInput({ className = '', wrapperClassName = '', ...inputProps }) {
   const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
 
   return (
-    <div className={styles.passwordInputWrap}>
+    <div className={`${styles.passwordInputWrap} ${wrapperClassName}`}>
       <input
         {...inputProps}
         type={isVisible ? 'text' : 'password'}

@@ -77,8 +77,8 @@ export class AuthController {
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { limit: 3, ttl: 15 * 60_000 } })
   async requestPasswordOtp(@Body() dto: RequestPasswordOtpDto) {
-    await this.passwordReset.request(dto.email);
-    return { message: 'If the account exists, a password reset code has been sent.' };
+    await this.passwordReset.request(dto.email, dto.language);
+    return { message: 'If the account exists, a password reset code has been sent.', maxAttempts: this.config.get<number>('auth.resetMaxAttempts', 5) };
   }
 
   @Post('forgot-password/verify-otp')
