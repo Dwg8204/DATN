@@ -18,6 +18,18 @@
     "distribution": "Phân bố CEFR"
   },
   "fullTestResult": {
+    "backToList": "Về danh sách đề",
+    "heading": "Kết quả Full Test",
+    "submitted": "Nộp ngày {{date}}",
+    "scale": "Thang CEFR của bài thi tổng hợp",
+    "cuts": "Vạch nhỏ trên thanh là ngưỡng CEFR của từng kỹ năng.",
+    "details": "Chi tiết từng hợp phần",
+    "coreNote": "Ngữ pháp và Từ vựng được báo điểm riêng.",
+    "part": "Hợp phần",
+    "duration": "Thời gian",
+    "status": "Trạng thái",
+    "actions": "Thao tác",
+    "view": "Xem kết quả",
     "coreSeparate":"báo riêng",
     "estimate": "CEFR ước tính của AptiMate",
     "COMPLETE": "Đã có kết quả",

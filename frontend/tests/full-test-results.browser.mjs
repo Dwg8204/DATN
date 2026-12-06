@@ -10,8 +10,9 @@ const browser = await chromium.launch({
 const id = '10000000-0000-4000-8000-000000000001';
 const order = ['GRAMMAR_VOCAB', 'READING', 'LISTENING', 'WRITING', 'SPEAKING'];
 try {
-  for (const width of [390, 1280]) {
+  for (const language of ['vi', 'en']) for (const width of [390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
+    await page.addInitScript(lang => localStorage.setItem('aptimate-language', lang), language);
     let reads = 0;
     await page.route('**/api/v1/**', async (route) => {
       const path = new URL(route.request().url()).pathname;
@@ -45,9 +46,10 @@ try {
       waitUntil: 'domcontentloaded',
     });
     await page.getByRole('heading', { name: 'Stage Five' }).waitFor();
-    await page.getByText('B2', { exact: true }).waitFor();
-    assert.equal(await page.locator('article').count(), 5);
-    assert.ok((await page.locator('article a').first().getAttribute('href')).includes('attemptId='));
+    await page.getByText('153 / 200', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: language === 'vi' ? 'Chi tiết từng hợp phần' : 'Section breakdown' }).waitFor();
+    assert.equal(await page.getByRole('table').getByRole('link').count(), 5);
+    assert.ok((await page.getByRole('table').getByRole('link').first().getAttribute('href')).includes('attemptId='));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.screenshot({ path: join(tmpdir(), 'aptis-stage5-' + width + '.png') });
     await page.close();

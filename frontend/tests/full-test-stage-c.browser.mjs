@@ -36,7 +36,7 @@ for(const width of [1280,768,390])for(const lang of ['vi','en']){
  });
  async function shot(name){await page.screenshot({path:join(directory,width+'-'+lang+'-'+name+'.png')});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' overflow '+width)}
  async function open(path,selector,name){await page.goto(origin+path,{waitUntil:'domcontentloaded'});await page.locator(selector).first().waitFor();await shot(name)}
- await open('/full-test/session/'+id,'ol button','session');await open('/full-test/result/'+id,'article a','result');
+ await open('/full-test/session/'+id,'ol button','session');await open('/full-test/result/'+id,'[role=table] a','result');
  await open('/profile/history?skill=fullTest','tbody details','history');await page.locator('tbody summary').first().click();await shot('history-expanded');
  await open('/profile/dashboard?skill=fullTest','[aria-pressed="true"]','dashboard');
  if(width===390){const trigger=page.locator('[aria-controls="mobile-skill-sheet"]');await trigger.click();await page.locator('#mobile-skill-sheet').waitFor();await shot('skill-sheet');await page.keyboard.press('Escape');assert.ok(await trigger.evaluate(el=>el===document.activeElement));}

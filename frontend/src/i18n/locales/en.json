@@ -18,6 +18,18 @@
     "distribution": "CEFR distribution"
   },
   "fullTestResult": {
+    "backToList": "Back to test list",
+    "heading": "Full Test results",
+    "submitted": "Submitted on {{date}}",
+    "scale": "Overall CEFR scale",
+    "cuts": "Markers show the CEFR thresholds for each skill.",
+    "details": "Section breakdown",
+    "coreNote": "Grammar and Vocabulary is scored separately.",
+    "part": "Section",
+    "duration": "Duration",
+    "status": "Status",
+    "actions": "Actions",
+    "view": "View result",
     "coreSeparate":"reported separately",
     "estimate": "AptiMate estimated CEFR",
     "COMPLETE": "Results ready",
