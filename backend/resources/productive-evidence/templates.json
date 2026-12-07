@@ -1,0 +1,22 @@
+[
+  {"kind":"informal","phrase":"How have you been recently"},
+  {"kind":"informal","phrase":"Long time no see"},
+  {"kind":"informal","phrase":"Bye for now"},
+  {"kind":"informal","phrase":"See you soon"},
+  {"kind":"informal","phrase":"How are you these days"},
+  {"kind":"formal","phrase":"Dear Sir or Madam"},
+  {"kind":"formal","phrase":"Yours faithfully"},
+  {"kind":"formal","phrase":"I am looking forward to hearing from you"},
+  {"kind":"formal","phrase":"I am writing to express my feelings about the notice"},
+  {"kind":"formula","phrase":"I hope this email finds you well"},
+  {"kind":"formula","phrase":"I have spoken to other club members and they have the same opinions"},
+  {"kind":"formula","phrase":"I have talked to other club members and found that they share my opinions"},
+  {"kind":"formula","phrase":"Please write to me soon and let me know your opinion"},
+  {"kind":"picture","phrase":"Looking at the picture I can see"},
+  {"kind":"picture","phrase":"This is a picture taken indoors or outdoors"},
+  {"kind":"avoidance","phrase":"This is an excellent question but my English is not good enough to give you an answer to it"},
+  {"kind":"avoidance","phrase":"I am sorry but I don't know how to answer this question"},
+  {"kind":"avoidance","phrase":"I want to say something but I'm sorry I don't understand the question"},
+  {"kind":"avoidance","phrase":"This topic is excellent but my English is not good so I can't tell you my story"},
+  {"kind":"avoidance","phrase":"I am studying English now and I hope I can answer later"}
+]

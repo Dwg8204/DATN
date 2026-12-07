@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { audioActivity } from '../../productive-evidence/audio-activity';
 import { SpeakingAiConfig } from './speaking-ai-config.service';
 
 const execute = promisify(execFile);
@@ -48,6 +49,21 @@ export class SpeakingAudioService {
     return Buffer.concat(chunks);
   }
 
+  /** Accept the bounded MP3 returned by normalize; decode locally for layer-one evidence. */
+  async measureNormalizedAudio(mp3: Buffer) {
+    if (!mp3.length || mp3.length > 10 * 1024 * 1024) throw new Error('AUDIO_SIZE_INVALID');
+    const samples = await new Promise<Buffer>((resolve, reject) => {
+      const child = execFile(this.config.ffmpeg, ['-nostdin','-v','error','-protocol_whitelist','pipe',
+        '-f','mp3','-i','pipe:0','-ac','1','-ar','16000','-f','f32le','pipe:1'],
+        {encoding:'buffer',timeout:30000,maxBuffer:12*1024*1024,windowsHide:true},
+        (error,stdout)=>error ? reject(error) : resolve(stdout));
+      child.stdin?.on('error',reject);
+      child.stdin?.end(mp3);
+    });
+    const pcm = new Float32Array(samples.length / 4);
+    for (let i=0;i<pcm.length;i++) pcm[i]=samples.readFloatLE(i*4);
+    return audioActivity(pcm,16000);
+  }
   async normalize(url: string): Promise<Buffer> {
     const bytes = await this.download(url);
     const validHeader = bytes.subarray(0,4).equals(Buffer.from([0x1a,0x45,0xdf,0xa3])) ||
