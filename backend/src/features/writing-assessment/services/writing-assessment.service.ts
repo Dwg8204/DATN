@@ -1,5 +1,5 @@
 import { writingGate } from './writing-gate';
-import { WRITING_GATE_VERSION, WRITING_SCALE_PROMPT_VERSION } from '../writing-prompt-version';
+import { PREVIOUS_WRITING_GATE_VERSION, usesWritingGate, TEACHER_FEEDBACK, WRITING_GATE_VERSION, WRITING_SCALE_PROMPT_VERSION } from '../writing-prompt-version';
 import { blankWritingRating, takeWritingRating, writingRatingProtocol } from './writing-task-rating';
 import { TaskRating } from '../../test-attempts/policies/aptis-productive-scale';
 import { WRITING_CEFR_DESCRIPTORS } from '../rubrics/writing-cefr-descriptors-v1';
@@ -34,13 +34,14 @@ export class WritingAssessmentService {
   async assess(input: WritingInput, config: WritingJobConfig, feedback?: WritingRetryFeedback): Promise<WritingAssessment> {
     if (input.parts.every((part) => part.questions.every((question) => !question.response.trim())))
       return this.blank(input);
-    const gated = config.promptVersion === WRITING_GATE_VERSION;
+    const gated = usesWritingGate(config.promptVersion);
     const scaled = gated || config.promptVersion === WRITING_SCALE_PROMPT_VERSION;
     const partNumber = input.parts[0].partNumber as TaskRating['partNumber'];
     const { prompt, ratingSchema } = writingRatingProtocol(partNumber);
     const gate=gated?writingGate(input.parts[0]):undefined;
     const prompts: Record<string, string> = {
-      [WRITING_GATE_VERSION]: WRITING_SYSTEM_PROMPT_V3.replace(WRITING_CEFR_DESCRIPTORS, '') + WRITING_EVIDENCE_IDS_INSTRUCTION + gate?.prompt,
+      [PREVIOUS_WRITING_GATE_VERSION]: WRITING_SYSTEM_PROMPT_V3.replace(WRITING_CEFR_DESCRIPTORS, '') + WRITING_EVIDENCE_IDS_INSTRUCTION + gate?.prompt,
+      [WRITING_GATE_VERSION]: TEACHER_FEEDBACK + WRITING_SYSTEM_PROMPT_V3.replace(WRITING_CEFR_DESCRIPTORS, '') + WRITING_EVIDENCE_IDS_INSTRUCTION + gate?.prompt,
       [WRITING_SCALE_PROMPT_VERSION]: WRITING_SYSTEM_PROMPT_V3.replace(WRITING_CEFR_DESCRIPTORS, '').replace('No numeric score is requested.', '') + WRITING_EVIDENCE_IDS_INSTRUCTION
         + prompt,
       'writing-prompt-v1': WRITING_SYSTEM_PROMPT,
@@ -50,7 +51,7 @@ export class WritingAssessmentService {
     };
     const systemInstruction = prompts[config.promptVersion];
     if (!systemInstruction) throw new Error('WRITING_PROMPT_VERSION_UNSUPPORTED');
-    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
+    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, PREVIOUS_WRITING_GATE_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
     const catalog = useIds ? writingEvidenceCatalog(input) : [];
     const schema = writingOutputSchema(input.scope, true);
     const outputSchema = input.scope === 'PART' ? withoutPartCefr(useIds ? evidenceIdSchema(schema) : schema) : (useIds ? evidenceIdSchema(schema) : schema);
@@ -88,7 +89,7 @@ export class WritingAssessmentService {
   ): Promise<WritingAssessment> {
     const cache: WritingStageResults = previous?.version === 1 && previous.inputHash === inputHash
       ? structuredClone(previous) : { version: 1, inputHash, parts: {} };
-    const gated = config.promptVersion === WRITING_GATE_VERSION;
+    const gated = usesWritingGate(config.promptVersion);
     const scaled = gated || config.promptVersion === WRITING_SCALE_PROMPT_VERSION;
     const withRatings = (assessment: WritingAssessment) => scaled ? { ...assessment, taskRatings: cache.ratings } : assessment;
     if (cache.final) return withRatings(this.validator.validate(structuredClone(cache.final), input));
@@ -134,10 +135,10 @@ export class WritingAssessmentService {
     await beforeCall('summary');
     const schema = writingOutputSchema('FULL_SKILL');
     const summarySchema = { type: 'object' as const, properties: { cefr: schema.properties!.cefr, summary: schema.properties!.summary }, required: ['cefr', 'summary'] };
-    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
+    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, PREVIOUS_WRITING_GATE_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
     const catalog = useIds ? writingEvidenceCatalog(input) : [];
     const raw = await this.provider.generateStructured({
-      model: config.model, systemInstruction: WRITING_SUMMARY_PROMPT_V1 + (useIds ? WRITING_EVIDENCE_IDS_INSTRUCTION : ''),
+      model: config.model, systemInstruction: (config.promptVersion === WRITING_GATE_VERSION ? TEACHER_FEEDBACK : '') + WRITING_SUMMARY_PROMPT_V1 + (useIds ? WRITING_EVIDENCE_IDS_INSTRUCTION : ''),
       input: { ...input, ...(useIds ? { evidenceCatalog: catalog, repairInstruction: writingRepairInstruction(feedback?.stage === 'summary' ? feedback : undefined) } : {}), validatedPartFeedback: parts.map(part => ({ partNumber: part.partNumber, overview: part.overview,
         questions: part.questions.map(question => ({ questionKey: question.questionKey, responseStatus: question.responseStatus,
           criteria: question.criteria })) })) },

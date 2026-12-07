@@ -82,6 +82,8 @@ describe('Gemini Writing evidence-ID protocol', () => {
     expect(provider.generateStructured.mock.calls[0][0].input.repairInstruction).toBeUndefined();
     expect(provider.generateStructured.mock.calls[3][0].input.repairInstruction).toMatchObject({ previousRule: 'EVIDENCE_ID_INVALID', questionKey: 'p4:q2' });
     expect(provider.generateStructured.mock.calls[3][0].systemInstruction).toContain('EVIDENCE-ID PROTOCOL');
+    expect(provider.generateStructured.mock.calls[3][0].systemInstruction).toContain('teacher speaking directly');
+    expect(provider.generateStructured.mock.calls[4][0].systemInstruction).toContain('teacher speaking directly');
     expect(cache?.final?.cefr.level).toBe('B1');
     // A new job that inherits Parts must make only the synthesis call.
     delete cache!.final;
