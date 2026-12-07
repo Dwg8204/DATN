@@ -86,10 +86,10 @@ export default function WritingPartPage() {
   return <div className={styles.page}>
     <div className={styles.content}>
       <div className={styles.heading}>
-        <div><strong>{ui(task.title)}</strong><span>{paper.title}</span></div>
+        <div><strong>{task.title}</strong><span>{paper.title}</span></div>
         <SaveIndicator status={saveStatus} />
       </div>
-      <InstructionBlock title={ui("Part {{value0}}", {value0:(partNumber)})}><RichTextContent value={task.instruction} /></InstructionBlock>
+      <InstructionBlock title={ui("Part {{value0}}", {value0:(partNumber)})}><RichTextContent lang="en" translate="no" value={task.instruction} /></InstructionBlock>
       <div className={styles.taskList}>
         {task.questions.map((question, index) => {
           const answer = answers[question.key];
@@ -126,7 +126,7 @@ export default function WritingPartPage() {
             placeholder: task.type === 'short' ? 'Type your answer' : 'Write your response here...',
           };
           return <article className={styles.taskCard} key={question.key}>
-            <label htmlFor={inputProps.id}><span className={styles.number}>{index + 1}</span><RichTextContent value={question.text} /></label>
+            <label htmlFor={inputProps.id}><span className={styles.number}>{index + 1}</span><RichTextContent lang="en" translate="no" value={question.text} /></label>
             {task.type === 'short' ? <input {...inputProps} /> : <textarea {...inputProps} rows={task.type === 'email' && index === 1 ? 10 : 6} />}
             <div className={styles.wordCount}><span>{writingWordGuide(task, index) ? ui("{{value0}} {{value1}} · {{value2}}", {value0:(writingWordGuide(task, index)),value1:(t('writingAi.wordUnit')),value2:(t(`writingAi.${task.wordLimits[index].policy}`))}) : ''}</span><strong>{countWords(value)}{' '}{ ui("words ·") + ' ' }{value.length}/{characterLimit}{ ' ' + ui("characters") }</strong></div>
             <PracticeAnswerReveal questionKey={question.key} />
@@ -150,3 +150,4 @@ export default function WritingPartPage() {
     <SubmitModal title={submitLabel} confirmLabel={submitLabel} message={submitMessage} isOpen={showSubmit} onBack={() => setShowSubmit(false)} onNext={confirmSubmit} busy={submitting} />
   </div>;
 }
+
