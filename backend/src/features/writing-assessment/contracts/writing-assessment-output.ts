@@ -45,7 +45,7 @@ export type WritingPartFeedback = {
   questions: WritingQuestionFeedback[];
 };
 export type WritingAssessment = {
-  taskRatings?: Array<import('../../test-attempts/policies/aptis-productive-scale').TaskRating & { rationale: string; evidenceIds: string[] }>;
+  taskRatings?: Array<import('../../test-attempts/policies/aptis-productive-scale').TaskRating & { rationale: string; evidenceIds: string[]; reviewRequired?: boolean; flags?:string[]; issues?:Array<{questionKey:string;code:string;reason:string}>; strategy?:{key:string;text:string} }>;
   aiCefrOpinion?: string | null;
   qualityFlags?: string[];
   schemaVersion: 1;

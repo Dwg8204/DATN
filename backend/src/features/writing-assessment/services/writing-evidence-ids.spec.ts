@@ -59,12 +59,24 @@ describe('Gemini Writing evidence-ID protocol', () => {
         : { cefr: fixture.result.cefr, summary: fixture.result.summary };
       const raw = evidenceFixture(value, request.input.evidenceCatalog);
       if (request.outputSchema.properties.rating) raw.rating = sampleTaskRating(request.input.parts[0].partNumber, request.input.evidenceCatalog);
+      if(request.outputSchema.properties.gate) raw.gate={
+        language:'PRESENT',levelPlacement:'BELOW_TARGET',sustained:'YES',targetCriteriaMet:'NO',exceededAreas:[],descriptorEvidence:[],detectedIssues:[],
+        questionAdequacy:request.input.parts[0].questions.map((q:{questionKey:string})=>({questionKey:q.questionKey,status:'ADEQUATE',onTopic:'YES',register:request.input.parts[0].partNumber===4?'CONSISTENT':'NA',evidenceIds:[q.questionKey+':e0']}))
+      };
       return raw;
     }) };
     const service = new WritingAssessmentService(provider, new WritingAssessmentValidator());
     let cache: WritingStageResults | undefined;
     const save = async (value: WritingStageResults) => { cache = structuredClone(value); };
     const repair: WritingRetryFeedback = { stage: 'part_4', rule: 'EVIDENCE_ID_INVALID', questionKey: 'p4:q2', criterion: 'VOCABULARY' };
+    provider.generateStructured.mockRejectedValueOnce(new Error('part unavailable'));
+    await expect(service.assessByParts(fixture.input, config, 'hash', undefined, save, async () => {})).rejects.toThrow('part unavailable');
+    expect(Object.keys(cache!.parts).sort()).toEqual(['2','3','4']);
+    expect(provider.generateStructured).toHaveBeenCalledTimes(4);
+    await service.assessByParts(fixture.input, config, 'hash', cache, save, async () => {});
+    expect(provider.generateStructured).toHaveBeenCalledTimes(6);
+    expect(cache!.ratings?.map(r=>r.partNumber)).toEqual([1,2,3,4]);
+    provider.generateStructured.mockClear();
     await service.assessByParts(fixture.input, config, 'hash', undefined, save, async () => {}, repair);
     expect(provider.generateStructured).toHaveBeenCalledTimes(5);
     expect(provider.generateStructured.mock.calls[0][0].input.repairInstruction).toBeUndefined();

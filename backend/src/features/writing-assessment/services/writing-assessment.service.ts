@@ -1,4 +1,5 @@
-import { WRITING_SCALE_PROMPT_VERSION } from '../writing-prompt-version';
+import { writingGate } from './writing-gate';
+import { WRITING_GATE_VERSION, WRITING_SCALE_PROMPT_VERSION } from '../writing-prompt-version';
 import { blankWritingRating, takeWritingRating, writingRatingProtocol } from './writing-task-rating';
 import { TaskRating } from '../../test-attempts/policies/aptis-productive-scale';
 import { WRITING_CEFR_DESCRIPTORS } from '../rubrics/writing-cefr-descriptors-v1';
@@ -33,10 +34,13 @@ export class WritingAssessmentService {
   async assess(input: WritingInput, config: WritingJobConfig, feedback?: WritingRetryFeedback): Promise<WritingAssessment> {
     if (input.parts.every((part) => part.questions.every((question) => !question.response.trim())))
       return this.blank(input);
-    const scaled = config.promptVersion === WRITING_SCALE_PROMPT_VERSION;
+    const gated = config.promptVersion === WRITING_GATE_VERSION;
+    const scaled = gated || config.promptVersion === WRITING_SCALE_PROMPT_VERSION;
     const partNumber = input.parts[0].partNumber as TaskRating['partNumber'];
     const { prompt, ratingSchema } = writingRatingProtocol(partNumber);
+    const gate=gated?writingGate(input.parts[0]):undefined;
     const prompts: Record<string, string> = {
+      [WRITING_GATE_VERSION]: WRITING_SYSTEM_PROMPT_V3.replace(WRITING_CEFR_DESCRIPTORS, '') + WRITING_EVIDENCE_IDS_INSTRUCTION + gate?.prompt,
       [WRITING_SCALE_PROMPT_VERSION]: WRITING_SYSTEM_PROMPT_V3.replace(WRITING_CEFR_DESCRIPTORS, '').replace('No numeric score is requested.', '') + WRITING_EVIDENCE_IDS_INSTRUCTION
         + prompt,
       'writing-prompt-v1': WRITING_SYSTEM_PROMPT,
@@ -46,25 +50,28 @@ export class WritingAssessmentService {
     };
     const systemInstruction = prompts[config.promptVersion];
     if (!systemInstruction) throw new Error('WRITING_PROMPT_VERSION_UNSUPPORTED');
-    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION].includes(config.promptVersion);
+    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
     const catalog = useIds ? writingEvidenceCatalog(input) : [];
     const schema = writingOutputSchema(input.scope, true);
     const outputSchema = input.scope === 'PART' ? withoutPartCefr(useIds ? evidenceIdSchema(schema) : schema) : (useIds ? evidenceIdSchema(schema) : schema);
-    if (scaled) {
+    if (gate) {
+      outputSchema.properties!.gate=gate.schema;
+      outputSchema.required!.push('gate');
+    } else if (scaled) {
       outputSchema.properties!.rating = ratingSchema;
       outputSchema.required!.push('rating');
     }
     const value = await this.provider.generateStructured({
       model: config.model,
       systemInstruction: systemInstruction + (input.scope === 'PART' ? PART_OUTPUT_INSTRUCTION : ''),
-      input: useIds ? { ...input, rubricVersion: config.rubricVersion, evidenceCatalog: catalog, repairInstruction: writingRepairInstruction(feedback) } : input,
+      input: useIds ? { ...input, rubricVersion: config.rubricVersion, evidenceCatalog: catalog, ...(gate?{measurements:gate.measurements}:{}), repairInstruction: writingRepairInstruction(feedback) } : input,
       outputSchema,
       maxOutputTokens: config.maxOutputTokens,
       signal: AbortSignal.timeout(config.timeoutMs),
     });
     let ratings: WritingAssessment['taskRatings'];
     if (scaled) {
-      ratings = [takeWritingRating(value, partNumber, catalog)];
+      ratings = [gate ? gate.rate(value,catalog) : takeWritingRating(value, partNumber, catalog)];
     }
     const restored = input.scope === 'PART' ? restorePartCefr(value) : value;
     const assessed = this.validator.validate(useIds ? resolveWritingEvidence(restored, schema, catalog) : restored, input);
@@ -81,11 +88,14 @@ export class WritingAssessmentService {
   ): Promise<WritingAssessment> {
     const cache: WritingStageResults = previous?.version === 1 && previous.inputHash === inputHash
       ? structuredClone(previous) : { version: 1, inputHash, parts: {} };
-    const scaled = config.promptVersion === WRITING_SCALE_PROMPT_VERSION;
+    const gated = config.promptVersion === WRITING_GATE_VERSION;
+    const scaled = gated || config.promptVersion === WRITING_SCALE_PROMPT_VERSION;
     const withRatings = (assessment: WritingAssessment) => scaled ? { ...assessment, taskRatings: cache.ratings } : assessment;
     if (cache.final) return withRatings(this.validator.validate(structuredClone(cache.final), input));
-    const parts: WritingAssessment['details']['parts'] = [];
-    for (const part of input.parts) {
+    let pendingSave=Promise.resolve();
+    const persist=()=>{const snapshot=structuredClone(cache);pendingSave=pendingSave.then(()=>save(snapshot));return pendingSave;};
+    const runPart=async(part:WritingInput['parts'][number])=>{
+
       const partInput: WritingInput = { ...input, scope: 'PART', parts: [part] };
       let assessed: WritingAssessment;
       if (part.questions.every(question => !question.response.trim())) assessed = this.blank(partInput);
@@ -93,7 +103,7 @@ export class WritingAssessmentService {
         assessed = this.validator.validate(structuredClone(cache.parts[String(part.partNumber)]), partInput);
       else {
         await beforeCall(`part_${part.partNumber}`);
-        // Keep the current rubric, prompt, evidence validation and output contract unchanged.
+
         assessed = await this.assess(partInput, config, feedback?.stage === `part_${part.partNumber}` ? feedback : undefined);
         if (scaled) {
           const { taskRatings, ...feedbackOnly } = assessed;
@@ -101,21 +111,30 @@ export class WritingAssessmentService {
           assessed = feedbackOnly;
         }
         cache.parts[String(part.partNumber)] = assessed;
-        await save(structuredClone(cache));
+        await persist();
       }
       if (scaled && part.questions.every(question => !question.response.trim())) {
         const number = part.partNumber as TaskRating['partNumber'];
         cache.ratings = [...(cache.ratings ?? []).filter(row => row.partNumber !== number), blankWritingRating(number)];
       }
-      parts.push(...assessed.details.parts);
-    }
+      return assessed.details.parts;
+    };
+    const parts:WritingAssessment['details']['parts']=[];
+    if(gated){
+      const settled=await Promise.allSettled(input.parts.map(runPart));
+      for(const [i,r] of settled.entries()){
+        if(r.status==='rejected'){if(r.reason instanceof Error)Object.assign(r.reason,{writingStage:'part_'+input.parts[i].partNumber});throw r.reason;}
+        parts.push(...r.value);
+      }
+    }else for(const part of input.parts)parts.push(...await runPart(part));
+    cache.ratings?.sort((a,b)=>a.partNumber-b.partNumber);
     const blank = this.blank(input);
     if (input.parts.every(part => part.questions.every(question => !question.response.trim()))) return withRatings(blank);
     if (input.scope === 'PART') return withRatings(cache.parts[String(input.parts[0].partNumber)]);
     await beforeCall('summary');
     const schema = writingOutputSchema('FULL_SKILL');
     const summarySchema = { type: 'object' as const, properties: { cefr: schema.properties!.cefr, summary: schema.properties!.summary }, required: ['cefr', 'summary'] };
-    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION].includes(config.promptVersion);
+    const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
     const catalog = useIds ? writingEvidenceCatalog(input) : [];
     const raw = await this.provider.generateStructured({
       model: config.model, systemInstruction: WRITING_SUMMARY_PROMPT_V1 + (useIds ? WRITING_EVIDENCE_IDS_INSTRUCTION : ''),
@@ -130,7 +149,7 @@ export class WritingAssessmentService {
     const resolved = useIds ? resolveWritingEvidence(raw, summarySchema, catalog) : raw;
     const result = this.validator.validate({ ...blank, details: { parts }, cefr: (resolved as any).cefr, summary: (resolved as any).summary }, input);
     cache.final = result;
-    await save(structuredClone(cache));
+    await persist();
     return withRatings(result);
   }
   blank(input: WritingInput): WritingAssessment {

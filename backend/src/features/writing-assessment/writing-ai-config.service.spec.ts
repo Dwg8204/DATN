@@ -17,7 +17,7 @@ describe('Writing AI configuration isolation', () => {
     expect(config.snapshot('vi').assessmentMode).toBe('PARTS_V1');
     expect(config.enabled).toBe(true);
     expect(config.snapshot('en').feedbackLocale).toBe('vi');
-    expect(config.snapshot('en').promptVersion).toBe('writing-prompt-v5-aptis-scales');
+    expect(config.snapshot('en').promptVersion).toBe('writing-prompt-v6-evidence-gated');
   });
   it('supports a dedicated paid project without shared Gemini credentials', () => {
     const paid = { WRITING_AI_ENABLED: true, GEMINI_PAID_GRADING_API_KEY: 'paid-test-key-long-enough' };

@@ -73,15 +73,15 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
           },
           async nextStage => {
             stage = nextStage;
-            await this.jobs.checkpoint(currentJob);
-            const nextCallAt = lastCallAt + this.config.minIntervalMs;
+            const nextCallAt = Math.max(Date.now(), lastCallAt + this.config.minIntervalMs);
+            lastCallAt = nextCallAt;
             while (Date.now() < nextCallAt) {
               await new Promise(resolve => setTimeout(resolve, Math.min(30000, nextCallAt - Date.now())));
               await this.jobs.checkpoint(currentJob);
             }
             await this.jobs.checkpoint(currentJob);
-            lastCallAt = Date.now();
-            this.logger.log(`Writing provider call: job=${currentJob.id} stage=${stage} model=${currentJob.config_snapshot.model}`);
+
+            this.logger.log(`Writing provider call: job=${currentJob.id} stage=${nextStage} model=${currentJob.config_snapshot.model}`);
           }, job.last_validation_failure)
         : await this.assessor.assess(input, job.config_snapshot);
       writing.metadata = {
@@ -125,6 +125,7 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
       await this.personalization?.afterLearning(data.student_id);
       this.logger.log(`Writing assessment completed: job=${job.id} elapsedMs=${Date.now() - started}`);
     } catch (error) {
+      if(error instanceof Error && 'writingStage' in error) stage=String(error.writingStage);
       const failure = error instanceof AiError ? error : new AiError('WRITING_AI_UNAVAILABLE', true);
       const rule = failure.validationRule?.replace(/[^a-zA-Z0-9_.:[\]-]/g, '').slice(0, 240);
       const location = failure instanceof WritingEvidenceError ? failure.location : undefined;

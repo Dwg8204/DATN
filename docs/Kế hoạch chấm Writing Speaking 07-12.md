@@ -537,3 +537,10 @@ Mỗi giai đoạn dừng để nghiệm thu. Commit tiếng Việt theo từng 
 11. Cách chấm theo mức (đã chốt 07/12): theo đúng quy trình hai bước của Hội đồng Anh (TR/2017/001, tr. 14–15). Mức 1–4 xếp theo best fit rồi xét có duy trì được không, không bắt đủ mọi gạch đầu dòng. Mức 5 bắt buộc đủ mọi tiêu chí mức mục tiêu và vượt ở ít nhất một mặt. Muốn ≥ 3 phải có dẫn chứng ngữ pháp mức mục tiêu (mục 3.3(b)).
 
 &nbsp;
+### Kết quả triển khai GĐ 2 ngày 07/12/2026
+
+- Job Writing mới dùng `writing-prompt-v6-evidence-gated`. Máy chủ gửi đặc tả riêng từng Part cùng phép đo BNC hiện có, cấu trúc ngữ pháp và các đoạn dẫn chứng. Máy chủ tính điểm theo mức, số câu đạt yêu cầu, chủ đề, văn phong và dẫn chứng. Trường hợp cấu trúc chưa xác minh quyết định việc vượt 2 điểm có cờ rà soát và thông báo điểm tạm tính.
+- Bốn Part có thể chấm đồng thời, các lượt bắt đầu tuân thủ khoảng cách cấu hình. Mỗi Part hợp lệ được lưu checkpoint. Bước tổng hợp chỉ chạy sau khi đủ các Part. Kết quả gồm điểm quy đổi, giải thích trần điểm và gợi ý từ tài liệu PART_STRATEGY đã duyệt theo Part.
+- Kiểm tra offline đạt 180/180 test trong 14 suite và TypeScript backend đạt. Test checkpoint dùng provider giả lập, bao gồm tình huống ba Part thành công trong khi một Part lỗi và lần tiếp theo chỉ gọi Part thiếu cùng bước tổng hợp.
+- Phép đo thật trên bài tổng hợp đã gửi 4 request Gemini cho 4 Part, cả 4 trả HTTP 429. Dừng sau 45,402 giây, không retry và không gọi tổng hợp. Còn thiếu phép đo thành công và số liệu p95. Cần duyệt riêng trước khi gọi lại.
+- Cần bổ sung nguyên văn A.13.1 và A.13.7 để đối chiếu nghiệm thu hai tham chiếu này.

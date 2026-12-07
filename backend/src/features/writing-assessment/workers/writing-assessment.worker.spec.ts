@@ -17,7 +17,7 @@ describe('Writing worker validates before persistence', () => {
   it('allows invalid output through run seven, stops at eight, and only persists valid feedback', async () => {
     const fixture = writingFixture(2);
     const config = new WritingAiConfig(new ConfigService());
-    const snapshot = config.snapshot('vi');
+    const snapshot = { ...config.snapshot('vi'), promptVersion: 'writing-prompt-v5-aptis-scales' };
     const job: WritingJob = {
       id: 'job',
       attempt_id: 'attempt',
