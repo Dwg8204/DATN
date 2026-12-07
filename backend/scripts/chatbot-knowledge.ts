@@ -17,7 +17,13 @@ import { AiProviderError } from '../src/features/ai-shared/ai-provider.error';
 type Document=KnowledgeDocument;
 const hash=(value:unknown)=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 async function main(){
-  const docs:Document[]=JSON.parse(readFileSync(resolve(__dirname,'../resources/chatbot-knowledge/corpus.json'),'utf8'));
+  const strategiesOnly=process.argv.includes('--productive-strategies');
+  const directory=resolve(__dirname,'../resources/chatbot-knowledge');
+  const read=(name:string):Document[]=>JSON.parse(readFileSync(resolve(directory,name),'utf8'));
+  const strategies=read('productive-strategies.json');
+  const docs=strategiesOnly?strategies:[...read('corpus.json'),...strategies];
+  if(strategiesOnly && (docs.length!==4 || docs.some(d=>d.sections.length!==1))) throw Error('Expected four single-section strategies');
+  let calls=0;
   validateCorpus(docs);
   const keys=new Set<string>();
   for(const d of docs){
@@ -36,6 +42,11 @@ async function main(){
   const provider=new ChatbotProvider(config,client,generation);provider.assertReady();
   const embeddings=new EmbeddingService(client,new AiRequestRecorder(db));
   const retry=async<T>(operation:()=>Promise<T>):Promise<T>=>{
+    if(strategiesOnly){
+      if(++calls>8) throw Error('Approved request limit reached');
+      console.log('RAG request '+calls+'/8');
+      return operation();
+    }
     for(let attempt=0;;attempt++)try{return await operation();}catch(error){
       if(!(error instanceof AiProviderError)||!['QUOTA','TIMEOUT','UNAVAILABLE'].includes(error.reason)||attempt>=4)throw error;
       const delay=Math.min(120000,Math.max(1000,error.retryAfterMs??15000));
@@ -57,7 +68,11 @@ async function main(){
       const digest=hash({document:d,chunker:'section-token-v1',embedding:'gemini-embedding-001:768'});
       const [latest]=await db.query('SELECT id,version_no,content_hash,status FROM knowledge_documents WHERE document_key=$1 ORDER BY version_no DESC LIMIT 1',[d.key]);
       if(latest?.content_hash===digest&&latest.status==='READY'){console.log(`${d.key}: unchanged`);continue;}
-      const chunks=await chunkSections(d.title,d.sections,text=>retry(()=>embeddings.count(text,AbortSignal.timeout(30000))));
+      const chunks=await chunkSections(d.title,d.sections,async text=>{
+        const n=await retry(()=>embeddings.count(text,AbortSignal.timeout(30000)));
+        if(strategiesOnly && n>600) throw Error('Oversized strategy; stop before additional requests');
+        return n;
+      });
       const vectors=await retry(()=>embeddings.embedMany(chunks.map(c=>c.content),AbortSignal.timeout(90000),actor.id));
       await db.transaction(async m=>{
         const [document]=await m.query(`INSERT INTO knowledge_documents(document_key,version_no,title,source_uri,document_type,component,language_code,access_scope,status,content_hash,rights_note,created_by,metadata)

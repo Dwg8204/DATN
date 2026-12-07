@@ -1,0 +1,90 @@
+[
+  {
+    "key": "productive-strategy-writing-4",
+    "title": "Hai email và hai người nhận",
+    "component": "WRITING",
+    "part": 4,
+    "variant": "ENGLISH",
+    "usage": "PART_STRATEGY",
+    "source": null,
+    "verifiedAt": "2026-12-07",
+    "reviewStatus": "AI_APPROVED",
+    "review": {
+      "type": "Codex source and task-spec review",
+      "humanReviewed": false,
+      "contentHash": "da15129e616a26ab8aee92d4d400b869d3def84bc8c9833828cfd977982a87f5"
+    },
+    "sections": [
+      {
+        "heading": "Hai email và hai người nhận",
+        "text": "Đọc thông báo, gạch dưới người nhận và việc cần phản hồi. Với bạn bè, có thể mở bằng “Hi Tim” rồi nói ngay tin mới ảnh hưởng đến bạn thế nào. Với quản lý, nêu mục đích, đề xuất cụ thể và giải thích lý do. Đối chiếu 40–50 và 120–150 từ. Câu chào hoặc lời kết học thuộc chỉ là khung; nội dung ở giữa cần gắn với tình huống."
+      }
+    ]
+  },
+  {
+    "key": "productive-strategy-speaking-2",
+    "title": "Miêu tả một ảnh",
+    "component": "SPEAKING",
+    "part": 2,
+    "variant": "ENGLISH",
+    "usage": "PART_STRATEGY",
+    "source": null,
+    "verifiedAt": "2026-12-07",
+    "reviewStatus": "AI_APPROVED",
+    "review": {
+      "type": "Codex source and task-spec review",
+      "humanReviewed": false,
+      "contentHash": "9b916ade1e6ca1737cdfdc639b945de17ffe37d8f7a020db75d918abdf05f032"
+    },
+    "sections": [
+      {
+        "heading": "Miêu tả một ảnh",
+        "text": "Dùng “Looking at the picture, I can see…” để bắt đầu nếu cần, rồi nói một chi tiết thực sự nhìn thấy. Với câu hai, kể trải nghiệm có liên quan. Với câu ba, nêu ý kiến và giải thích lý do. Tránh lặp một đoạn tả người đang cười khi ảnh không có người."
+      }
+    ]
+  },
+  {
+    "key": "productive-strategy-speaking-3",
+    "title": "So sánh hai ảnh",
+    "component": "SPEAKING",
+    "part": 3,
+    "variant": "ENGLISH",
+    "usage": "PART_STRATEGY",
+    "source": null,
+    "verifiedAt": "2026-12-07",
+    "reviewStatus": "AI_APPROVED",
+    "review": {
+      "type": "Codex source and task-spec review",
+      "humanReviewed": false,
+      "contentHash": "1df560595f31a041a1772497cbad069a4739fa6acb8eef3b9ebbaad32d9d81a2"
+    },
+    "sections": [
+      {
+        "heading": "So sánh hai ảnh",
+        "text": "Chọn một đặc điểm có thể đối chiếu ở cả hai ảnh. Ví dụ, dùng “Both pictures show …, but …” rồi điền chi tiết riêng của từng ảnh. Trả lời phần so sánh và câu hỏi về sở thích bằng lý do của chính bạn."
+      }
+    ]
+  },
+  {
+    "key": "productive-strategy-speaking-4",
+    "title": "Phát triển một lượt nói",
+    "component": "SPEAKING",
+    "part": 4,
+    "variant": "ENGLISH",
+    "usage": "PART_STRATEGY",
+    "source": null,
+    "verifiedAt": "2026-12-07",
+    "reviewStatus": "AI_APPROVED",
+    "review": {
+      "type": "Codex source and task-spec review",
+      "humanReviewed": false,
+      "contentHash": "30b3b98347806df57c0477648425e58030eb33fb7b9e39a95df13c52a03e8470"
+    },
+    "sections": [
+      {
+        "heading": "Phát triển một lượt nói",
+        "text": "Ghi ba ý trong thời gian chuẩn bị: một trải nghiệm cụ thể, cảm nhận của bạn và góc nhìn rộng hơn. Nối ba ý thành một lượt nói. Đoạn tự giới thiệu thuộc lòng hoặc câu “I don’t understand the question” không thay thế câu trả lời cho chủ đề."
+      }
+    ]
+  }
+]
