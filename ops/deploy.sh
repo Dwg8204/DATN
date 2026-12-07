@@ -109,6 +109,12 @@ if [[ ! -e "$seed_marker" ]]; then
   touch "$seed_marker"
 fi
 
+aptis_marker="$state/seed-aptis4success-v1.done"
+if [[ ! -e "$aptis_marker" ]]; then
+  dc "$candidate" run --rm -T --no-deps backend npm run db:seed:aptis4success
+  touch "$aptis_marker"
+fi
+
 # Apply to the existing production volume as well as newly migrated databases.
 dc "$candidate" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U aptimate -d aptimate <<'SQL'
 BEGIN;

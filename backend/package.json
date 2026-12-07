@@ -34,6 +34,7 @@
     "db:migrate:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
     "db:seed": "ts-node src/database/seeds/run-seeds.ts",
     "db:seed:samples": "ts-node src/database/seeds/seed-sample-tests.ts",
+    "db:seed:aptis4success": "node dist/database/seeds/seed-aptis4success.js",
     "db:seed:full-tests:additional": "node dist/database/seeds/seed-additional-full-tests.js",
     "db:seed:full-tests": "ts-node src/database/seeds/seed-full-tests.ts",
     "db:seed:expanded": "ts-node src/database/seeds/seed-expanded-tests.ts",
