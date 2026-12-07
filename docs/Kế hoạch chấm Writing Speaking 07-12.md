@@ -544,3 +544,11 @@ Mỗi giai đoạn dừng để nghiệm thu. Commit tiếng Việt theo từng 
 - Kiểm tra offline đạt 180/180 test trong 14 suite và TypeScript backend đạt. Test checkpoint dùng provider giả lập, bao gồm tình huống ba Part thành công trong khi một Part lỗi và lần tiếp theo chỉ gọi Part thiếu cùng bước tổng hợp.
 - Phép đo thật trên bài tổng hợp đã gửi 4 request Gemini cho 4 Part, cả 4 trả HTTP 429. Dừng sau 45,402 giây, không retry và không gọi tổng hợp. Còn thiếu phép đo thành công và số liệu p95. Cần duyệt riêng trước khi gọi lại.
 - Cần bổ sung nguyên văn A.13.1 và A.13.7 để đối chiếu nghiệm thu hai tham chiếu này.
+
+### Kết quả triển khai và nghiệm thu offline GĐ3 Speaking
+
+- Luồng chấm chính dùng `speaking-rubric-v8-evidence-gated`. S1–S4 chạy độc lập và có thể chạy đồng thời. S4 có một bản ghi và ba câu hỏi. Phần bỏ trống nhận điểm tại máy chủ. Khôi phục checkpoint theo model, phiên bản và Part trong cùng lượt làm.
+- Mỗi Part chỉ gửi ảnh, audio, câu hỏi và dẫn chứng của Part đó. Máy chủ đo transcript với bộ BNC hiện có và Core Inventory, đánh dấu phần chép đề/câu mẫu, đo thời lượng và hoạt động âm thanh. Đếm token trên đúng payload rồi đặt trước ngân sách cho từng Part.
+- Điểm do máy chủ tính từ mức tổng thể, số câu đúng chủ đề và đủ nội dung, cấu trúc có dẫn chứng, điều kiện so sánh ở S3 và lượt nói liền mạch ở S4. Trường hợp cần rà soát được ghi trong kết quả. Full test quy đổi sang /50 và CEFR trên máy chủ.
+- Test offline bao gồm từng mã lỗi trong đặc tả, trần điểm, dẫn chứng chép hoặc sai ID, transcript chưa chắc chắn, điểm 5–6, ngân sách, khôi phục từng Part, luồng 4 Part với 10 bản ghi giả lập và kiểm tra âm thanh bằng FFmpeg. Bộ hồi quy Speaking, Writing, productive-evidence và aptis-productive-scale đạt 346/346 test trong 26 suite. TypeScript backend đạt.
+- Full test giả lập kiểm tra 1 lượt kiểm tra model, 4 lượt đếm token và 4 lượt chấm, tất cả qua HTTP mock. Phép đo này kiểm tra điều phối, không xác lập độ trễ production hoặc p95. Số request thực tới Gemini và Groq trong đợt nghiệm thu bằng 0. Chưa đối chiếu được nguyên văn A.13.2 từ kế hoạch Full Test.

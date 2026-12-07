@@ -13,7 +13,7 @@ export type SpeakingFeedbackDetail = {
 };
 export type AiResponse = { key: string; status: 'ASSESSED' | 'NO_SPEECH' | 'INSUFFICIENT_EVIDENCE';
   criteria: Criteria; feedback: string; qualityFlags: string[]; details?: SpeakingFeedbackDetail };
-export type AiAssessment = { taskRatings?: TaskRating[]; responses: AiResponse[]; estimatedCefr: string | null; cefrReason: string; partFeedback?: SpeakingPartFeedback[] };
+export type AiAssessment = { version?:string; audit?:Record<string,ReturnType<ReturnType<typeof import('./speaking-gate').speakingGate>['rate']>['audit']>; taskRatings?: TaskRating[]; responses: AiResponse[]; estimatedCefr: string | null; cefrReason: string; partFeedback?: SpeakingPartFeedback[] };
 const object = (value: unknown): Record<string, unknown> => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('AI_INVALID_RESPONSE');
   return value as Record<string, unknown>;
@@ -128,7 +128,7 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
   return { ...previous, method: 'AI', score: estimate?.score ?? part?.taskRating ?? Math.round(averagePercentage * 50) / 100,
     maxScore: part ? taskDescriptors('SPEAKING', part.partNumber).length - 1 : 50,
     ...(ratings ? { scorePolicy: PRODUCTIVE_SCALE_VERSION } : {}),
-    gradingNotice: !isFullSkill ? SPEAKING_PART_NOTICE : hasEvidence ? 'CEFR do AI ước lượng, không phải kết quả chứng chỉ. Điểm /50 chỉ dùng luyện tập nội bộ.'
+    gradingNotice: assessed.audit && Object.values(assessed.audit).some(a=>a.reviewRequired) ? 'Điểm tạm tính, cần rà soát dẫn chứng ngữ pháp.' : !isFullSkill ? SPEAKING_PART_NOTICE : hasEvidence ? (assessed.audit ? 'CEFR và điểm /50 được ước tính từ điểm từng Part để phục vụ luyện tập.' : 'CEFR do AI ước lượng, không phải kết quả chứng chỉ. Điểm /50 chỉ dùng luyện tập nội bộ.')
       : 'Không đủ lời nói rõ ràng để ước lượng CEFR. Điểm /50 chỉ phản ánh bài luyện tập.',
     parts: [...new Set(paper.items.map(item => item.partNumber))].map(partNumber => {
       const rating = ratings?.find(row => row.partNumber === partNumber);
@@ -144,8 +144,8 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
         maxScore: 50, ...(response ? { assessment: { transcript: response.status === 'NO_SPEECH' ? '' : transcripts[item.key] ?? '', feedback: response.feedback,
           criteria: response.criteria, ...(response.details ? { details: response.details } : {}), qualityFlags: [...response.qualityFlags, ...(response.status === 'ASSESSED' ? [] : [response.status])] } } : {}) };
     }),
-    speaking: { provider: 'LLM', version: SPEAKING_PROMPT_VERSION, assessedAt: new Date().toISOString(), model,
-      criteria, averagePercentage, taskRatings: ratings, qualityFlags: estimate ? scaleQualityFlags(estimate.estimatedCefr, assessed.estimatedCefr) : [], aiCefrOpinion: assessed.estimatedCefr, estimatedCefr: estimate ? estimate.estimatedCefr : isFullSkill && hasEvidence ? assessed.estimatedCefr : null,
+    speaking: { provider: 'LLM', version: assessed.version ?? SPEAKING_PROMPT_VERSION, ...(assessed.audit?{audit:assessed.audit}:{}), assessedAt: new Date().toISOString(), model,
+      criteria, averagePercentage, taskRatings: ratings, qualityFlags: assessed.audit ? [...new Set(Object.values(assessed.audit).flatMap(a=>a.flags))] : estimate ? scaleQualityFlags(estimate.estimatedCefr, assessed.estimatedCefr) : [], aiCefrOpinion: assessed.estimatedCefr, estimatedCefr: estimate ? estimate.estimatedCefr : isFullSkill && hasEvidence ? assessed.estimatedCefr : null,
       cefrReason: isFullSkill ? (estimate ? 'Điểm ước tính được quy đổi từ điểm từng Part theo chính sách AptiMate.' : assessed.cefrReason) : SPEAKING_PART_NOTICE,
       partFeedback: [...new Set(paper.items.map(item => item.partNumber))].flatMap(partNumber => {
         const recorded = paper.items.some(item => item.partNumber === partNumber && byKey.has(item.key));
