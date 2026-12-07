@@ -1,3 +1,4 @@
+import { GRADING_RELEASE, ISSUE_TAXONOMY_VERSION } from '../../productive-evidence/grading-release';
 import {
   taskSpec,
   ProductiveTask,
@@ -388,7 +389,8 @@ export function speakingGate(
         strategy: strategy
           ? { key: strategy.key, text: strategy.sections[0].text }
           : undefined,
-        taxonomyVersion: "issue-taxonomy-v1",
+        release: GRADING_RELEASE,
+        taxonomyVersion: ISSUE_TAXONOMY_VERSION,
         reviewRequired: provisional,
       },
     };

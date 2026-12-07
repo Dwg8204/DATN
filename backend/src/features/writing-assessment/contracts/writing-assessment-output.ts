@@ -70,6 +70,7 @@ export type WritingAssessment = {
   };
   details: { parts: WritingPartFeedback[] };
   metadata?: {
+    gradingRelease?: string;
     provider: string;
     model: string;
     rubricVersion: string;

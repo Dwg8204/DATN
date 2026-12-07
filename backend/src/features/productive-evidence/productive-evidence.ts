@@ -1,4 +1,5 @@
 import { writingWordCount } from "../writing-assessment/services/writing-input-builder.service";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -35,7 +36,14 @@ export function vocabularyIndex(rows: Entry[]) {
 }
 let cached: ReturnType<typeof vocabularyIndex> | undefined;
 export function localVocabulary() {
-  return (cached ??= vocabularyIndex(resource("bnc-local.json").entries));
+  if (!cached) {
+    const data = resource("bnc-local.json");
+    const expected = resource("grading-v2.lock.json").bnc.sha256;
+    const digest = createHash("sha256").update(JSON.stringify(data)).digest("hex");
+    if (digest !== expected) throw new Error("BNC_GRADING_RELEASE_MISMATCH");
+    cached = vocabularyIndex(data.entries);
+  }
+  return cached;
 }
 const rules: [string, RegExp][] = [
   ["Present perfect", /(?<!\/MD |will |\/TO )\b(?:have|has)\s+(?:\w+\/VBN)\b/],

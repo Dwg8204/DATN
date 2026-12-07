@@ -98,7 +98,7 @@ export type AssessmentResult = {
   gradingNotice?: string;
   writing?: WritingAssessment;
   speaking?: {
-    provider: 'RANDOM' | 'LLM'; version: string; assessedAt: string;
+    provider: 'RANDOM' | 'LLM'; gradingRelease?: string; version: string; assessedAt: string;
     criteria: { grammarVocabulary: number; pronunciation: number; fluency: number; taskFulfillment: number };
     audit?: import('../assessments/speaking-ai-policy').AiAssessment['audit'];
     taskRatings?: import('../policies/aptis-productive-scale').TaskRating[];

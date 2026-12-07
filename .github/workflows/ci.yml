@@ -69,6 +69,14 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require a new grading release when the frozen manifest changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node scripts/check-grading-release.cjs
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -1,3 +1,4 @@
+import { GRADING_RELEASE, ISSUE_TAXONOMY_VERSION } from '../../productive-evidence/grading-release';
 import { JsonSchema } from "../../../common/ai/ai-provider.interface";
 import { AiError } from "../../../common/ai/ai-error";
 import {
@@ -448,7 +449,8 @@ export function writingGate(part: Part) {
         ...g,
         measurements,
         reasons,
-        taxonomyVersion: "issue-taxonomy-v1",
+        release: GRADING_RELEASE,
+        taxonomyVersion: ISSUE_TAXONOMY_VERSION,
         sourcePage: spec.page,
       },
     };

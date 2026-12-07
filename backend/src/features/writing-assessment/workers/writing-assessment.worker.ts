@@ -1,3 +1,5 @@
+import { GRADING_RELEASE } from '../../productive-evidence/grading-release';
+import { WRITING_GATE_VERSION } from '../writing-prompt-version';
 import { applyWritingScale } from '../services/writing-scale-result';
 import { PRODUCTIVE_SCALE_VERSION } from '../../test-attempts/policies/aptis-productive-scale';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
@@ -85,6 +87,7 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
           }, job.last_validation_failure)
         : await this.assessor.assess(input, job.config_snapshot);
       writing.metadata = {
+        ...(job.config_snapshot.promptVersion === WRITING_GATE_VERSION ? { gradingRelease: GRADING_RELEASE } : {}),
         provider: job.config_snapshot.provider,
         model: job.config_snapshot.model,
         rubricVersion: job.config_snapshot.rubricVersion,

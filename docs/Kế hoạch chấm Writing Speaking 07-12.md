@@ -552,3 +552,7 @@ Mỗi giai đoạn dừng để nghiệm thu. Commit tiếng Việt theo từng 
 - Điểm do máy chủ tính từ mức tổng thể, số câu đúng chủ đề và đủ nội dung, cấu trúc có dẫn chứng, điều kiện so sánh ở S3 và lượt nói liền mạch ở S4. Trường hợp cần rà soát được ghi trong kết quả. Full test quy đổi sang /50 và CEFR trên máy chủ.
 - Test offline bao gồm từng mã lỗi trong đặc tả, trần điểm, dẫn chứng chép hoặc sai ID, transcript chưa chắc chắn, điểm 5–6, ngân sách, khôi phục từng Part, luồng 4 Part với 10 bản ghi giả lập và kiểm tra âm thanh bằng FFmpeg. Bộ hồi quy Speaking, Writing, productive-evidence và aptis-productive-scale đạt 346/346 test trong 26 suite. TypeScript backend đạt.
 - Full test giả lập kiểm tra 1 lượt kiểm tra model, 4 lượt đếm token và 4 lượt chấm, tất cả qua HTTP mock. Phép đo này kiểm tra điều phối, không xác lập độ trễ production hoặc p95. Số request thực tới Gemini và Groq trong đợt nghiệm thu bằng 0. Chưa đối chiếu được nguyên văn A.13.2 từ kế hoạch Full Test.
+
+### GĐ4 · Tầng phụ và khóa version ngày 07/12/2026
+
+Đã khóa `productive-grading-v2.0.0` và BNC hiện dùng. Tầng phụ có 8 mốc trên, 3 bản viết lại và 8 bài bẫy. Đã chạy 57 lượt phát lại offline, 407/407 test đạt trong 28 suite. Chưa đo độ ổn định của model bằng lượt chấm thật. Bộ đối chứng chờ yêu cầu riêng của người dùng. Chi tiết về dữ liệu, điểm từng nhóm, manifest và cách chạy ở [báo cáo GĐ4](GRADING_V2_REPORT.md).

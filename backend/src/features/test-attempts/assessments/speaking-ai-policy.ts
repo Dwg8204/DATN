@@ -1,3 +1,5 @@
+import { GRADING_RELEASE } from '../../productive-evidence/grading-release';
+import { SPEAKING_GATE_VERSION } from './speaking-gate';
 import { SPEAKING_TASK_SCALES } from './aptis-speaking-scales-v1';
 import { fullProductiveEstimate, scaleQualityFlags, PRODUCTIVE_SCALE_VERSION, TaskRating, taskDescriptors, validateRating } from '../policies/aptis-productive-scale';
 import { AssessmentPaper, AssessmentResult } from '../types/attempt.type';
@@ -144,7 +146,7 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
         maxScore: 50, ...(response ? { assessment: { transcript: response.status === 'NO_SPEECH' ? '' : transcripts[item.key] ?? '', feedback: response.feedback,
           criteria: response.criteria, ...(response.details ? { details: response.details } : {}), qualityFlags: [...response.qualityFlags, ...(response.status === 'ASSESSED' ? [] : [response.status])] } } : {}) };
     }),
-    speaking: { provider: 'LLM', version: assessed.version ?? SPEAKING_PROMPT_VERSION, ...(assessed.audit?{audit:assessed.audit}:{}), assessedAt: new Date().toISOString(), model,
+    speaking: { provider: 'LLM', ...(assessed.version === SPEAKING_GATE_VERSION ? { gradingRelease: GRADING_RELEASE } : {}), version: assessed.version ?? SPEAKING_PROMPT_VERSION, ...(assessed.audit?{audit:assessed.audit}:{}), assessedAt: new Date().toISOString(), model,
       criteria, averagePercentage, taskRatings: ratings, qualityFlags: assessed.audit ? [...new Set(Object.values(assessed.audit).flatMap(a=>a.flags))] : estimate ? scaleQualityFlags(estimate.estimatedCefr, assessed.estimatedCefr) : [], aiCefrOpinion: assessed.estimatedCefr, estimatedCefr: estimate ? estimate.estimatedCefr : isFullSkill && hasEvidence ? assessed.estimatedCefr : null,
       cefrReason: isFullSkill ? (estimate ? 'Điểm ước tính được quy đổi từ điểm từng Part theo chính sách AptiMate.' : assessed.cefrReason) : SPEAKING_PART_NOTICE,
       partFeedback: [...new Set(paper.items.map(item => item.partNumber))].flatMap(partNumber => {
