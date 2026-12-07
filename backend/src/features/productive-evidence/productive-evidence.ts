@@ -2,10 +2,12 @@ import { writingWordCount } from "../writing-assessment/services/writing-input-b
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createRequire } from "node:module";
 
 type Tagged = { value: string; normal: string; pos: string; lemma?: string };
-const tagger: { tagSentence(text: string): Tagged[] } =
-  require("wink-pos-tagger")();
+const createTagger: () => { tagSentence(text: string): Tagged[] } =
+  createRequire(__filename)("wink-pos-tagger");
+const tagger = createTagger();
 const resource = (name: string) =>
   JSON.parse(
     readFileSync(
