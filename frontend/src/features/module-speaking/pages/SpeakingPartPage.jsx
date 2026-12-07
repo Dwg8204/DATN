@@ -171,12 +171,12 @@ export default function SpeakingPartPage({ partNumber }) {
         <SaveIndicator status={saveStatus} />
       </header>
       <InstructionBlock title={ui("Question {{value0}} of {{value1}}", {value0:(currentIndex + 1),value1:(questions.length)})}>
-        {TITLES[partNumber]}{ui(". Record your response when you are ready.")}</InstructionBlock>
+        {TITLES[partNumber]}. Record your response when you are ready.</InstructionBlock>
       {narration.speaking && <p role="status">{ui("Reading the instructions and question…")}</p>}
       {narration.needsGesture && <button type="button" onClick={narration.retry}>{ui("Read question aloud")}</button>}
       <section className={styles.workspace}>
         <div className={styles.promptColumn}>
-          <article data-attempt-question={current.key} className={styles.prompt}>
+          <article lang="en" translate="no" data-attempt-question={current.key} className={styles.prompt}>
             <span>{currentIndex + 1}</span>
             <div><RichTextContent value={current.text} />
               {current.prompts?.map((prompt, index) => <RichTextContent key={index} value={`${index + 1}. ${prompt.text}`} />)}
@@ -204,3 +204,4 @@ export default function SpeakingPartPage({ partNumber }) {
     <SubmitModal title={submitLabel} confirmLabel={submitLabel} message={submitMessage} isOpen={showSubmit} onBack={() => setShowSubmit(false)} onNext={confirmSubmit} />
   </div>;
 }
+

@@ -9,3 +9,4 @@ test
 scripts
 *.log
 *.tsbuildinfo
+/resources/productive-evidence/bnc-local.json*

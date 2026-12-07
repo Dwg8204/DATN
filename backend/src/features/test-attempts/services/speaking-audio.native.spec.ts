@@ -14,6 +14,10 @@ describe('Speaking audio native smoke tests (offline, no paid API)', () => {
       '-c:a','libopus','-f','webm','pipe:1'], { encoding: 'buffer', windowsHide: true, timeout: 15_000 });
     jest.spyOn(service, 'download').mockResolvedValue(Buffer.from(generated.stdout));
     const normalized = await service.normalize('offline-fixture');
+    const activity = await service.measureNormalizedAudio(normalized);
+    expect(activity.durationSeconds).toBeCloseTo(1, 0);
+    expect(activity.activeSeconds).toBeGreaterThan(.9);
+    expect(activity.activeSeconds).toBeLessThanOrEqual(activity.durationSeconds);
     expect(normalized.length).toBeGreaterThan(1000);
     expect(normalized.subarray(0,3).toString()).toBe('ID3');
   }, 30_000);

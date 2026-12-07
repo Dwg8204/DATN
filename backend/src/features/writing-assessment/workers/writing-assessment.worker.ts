@@ -1,3 +1,5 @@
+import { GRADING_RELEASE } from '../../productive-evidence/grading-release';
+import { PREVIOUS_WRITING_GATE_VERSION, WRITING_GATE_VERSION } from '../writing-prompt-version';
 import { applyWritingScale } from '../services/writing-scale-result';
 import { PRODUCTIVE_SCALE_VERSION } from '../../test-attempts/policies/aptis-productive-scale';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
@@ -73,18 +75,19 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
           },
           async nextStage => {
             stage = nextStage;
-            await this.jobs.checkpoint(currentJob);
-            const nextCallAt = lastCallAt + this.config.minIntervalMs;
+            const nextCallAt = Math.max(Date.now(), lastCallAt + this.config.minIntervalMs);
+            lastCallAt = nextCallAt;
             while (Date.now() < nextCallAt) {
               await new Promise(resolve => setTimeout(resolve, Math.min(30000, nextCallAt - Date.now())));
               await this.jobs.checkpoint(currentJob);
             }
             await this.jobs.checkpoint(currentJob);
-            lastCallAt = Date.now();
-            this.logger.log(`Writing provider call: job=${currentJob.id} stage=${stage} model=${currentJob.config_snapshot.model}`);
+
+            this.logger.log(`Writing provider call: job=${currentJob.id} stage=${nextStage} model=${currentJob.config_snapshot.model}`);
           }, job.last_validation_failure)
         : await this.assessor.assess(input, job.config_snapshot);
       writing.metadata = {
+        ...(job.config_snapshot.promptVersion === WRITING_GATE_VERSION ? { gradingRelease: GRADING_RELEASE } : job.config_snapshot.promptVersion === PREVIOUS_WRITING_GATE_VERSION ? { gradingRelease: 'productive-grading-v2.0.0' } : {}),
         provider: job.config_snapshot.provider,
         model: job.config_snapshot.model,
         rubricVersion: job.config_snapshot.rubricVersion,
@@ -125,6 +128,7 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
       await this.personalization?.afterLearning(data.student_id);
       this.logger.log(`Writing assessment completed: job=${job.id} elapsedMs=${Date.now() - started}`);
     } catch (error) {
+      if(error instanceof Error && 'writingStage' in error) stage=String(error.writingStage);
       const failure = error instanceof AiError ? error : new AiError('WRITING_AI_UNAVAILABLE', true);
       const rule = failure.validationRule?.replace(/[^a-zA-Z0-9_.:[\]-]/g, '').slice(0, 240);
       const location = failure instanceof WritingEvidenceError ? failure.location : undefined;

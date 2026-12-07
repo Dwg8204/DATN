@@ -145,7 +145,7 @@ export default function Part3SpeakingPage() {
           <div className={styles.partTitle}>{ui("Part 3: Describe, compare and provide reasons and explanations")}</div>
         </div>
 
-        <InstructionBlock title={ui("Question {{value0}} of {{value1}}", {value0:(currentPage),value1:(totalPages)})}>{ui("In this part, I'm going to ask you to compare two pictures. You will have 45 seconds to reply to each question. Begin speaking when you are ready.")}</InstructionBlock>
+        <InstructionBlock title={ui("Question {{value0}} of {{value1}}", {value0:(currentPage),value1:(totalPages)})}>In this part, I'm going to ask you to compare two pictures. You will have 45 seconds to reply to each question. Begin speaking when you are ready.</InstructionBlock>
 
         <div className={styles.mainArea}>
           {/* Left column: question + 2 pictures side by side */}
@@ -206,3 +206,4 @@ export default function Part3SpeakingPage() {
     </div>
   );
 }
+

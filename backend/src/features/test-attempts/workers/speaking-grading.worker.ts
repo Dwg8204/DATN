@@ -1,3 +1,4 @@
+import { SPEAKING_GATE_VERSION } from '../assessments/speaking-gate';
 import { taskDescriptors, TaskRating } from '../policies/aptis-productive-scale';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
 import { Injectable, Logger, Optional, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
@@ -42,7 +43,7 @@ export class SpeakingGradingWorker implements OnModuleInit, OnModuleDestroy {
         return answer?.kind === 'AUDIO' && answer.mediaKey.trim() ? [{ key: item.key, mediaKey: answer.mediaKey }] : [];
       });
       const assessed = recordings.length ? await this.provider.assess(job, paper, recordings)
-        : { taskRatings: [...new Set(paper.items.map(item => item.partNumber as TaskRating['partNumber']))].map(partNumber => ({
+        : { version:SPEAKING_GATE_VERSION, taskRatings: [...new Set(paper.items.map(item => item.partNumber as TaskRating['partNumber']))].map(partNumber => ({
             partNumber, taskRating: 0, ratingDescriptorLevel: taskDescriptors('SPEAKING', partNumber)[0], hasLanguage: false,
           })), responses: [], estimatedCefr: null, cefrReason: 'Không có bản ghi âm; không đủ dữ liệu để ước lượng CEFR.' };
       const result = finalizeSpeaking(paper, job.responses, assessed, this.config.model, attempt.result as AssessmentResult);
@@ -53,7 +54,7 @@ export class SpeakingGradingWorker implements OnModuleInit, OnModuleDestroy {
       const code = /^[A-Z][A-Z0-9_]{1,99}$/.test(message) ? message : 'SPEAKING_AI_UNAVAILABLE';
       this.logger.warn(`Speaking grading failed: attempt=${job?.attempt_id ?? 'unclaimed'} run=${job?.failures ?? 0} code=${code}.`); // No audio, text or secrets.
       if (job) {
-        const retry = /HTTP_(429|5\d\d)$/.test(code) || ['SPEAKING_AI_UNAVAILABLE','AUDIO_DOWNLOAD_FAILED','SPEAKING_CEFR_INCONSISTENT'].includes(code);
+        const retry = /HTTP_(429|5\d\d)$/.test(code) || ['SPEAKING_AI_UNAVAILABLE','AUDIO_DOWNLOAD_FAILED','SPEAKING_CEFR_INCONSISTENT','AI_INVALID_RESPONSE','SPEAKING_GATE_INVALID','AI_RESPONSE_INCOMPLETE'].includes(code);
         await this.jobs.fail(job, code, retry, code === 'SPEAKING_BUDGET_EXCEEDED'
           ? 'Đã hết ngân sách chấm AI tháng này. Bản ghi âm vẫn được lưu; bài sẽ được thử lại vào tháng sau.'
           : `Chưa chấm được bài (${code}). ${retry && job.failures < 3 ? 'Hệ thống sẽ thử lại sau.' : 'Vui lòng liên hệ quản trị viên.'}`,

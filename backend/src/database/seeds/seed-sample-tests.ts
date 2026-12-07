@@ -160,7 +160,7 @@ function listeningSample(): ListeningTestAggregate {
   } };
 }
 
-function writingSample(): WritingTestAggregate {
+export function writingSample(): WritingTestAggregate {
   return { mode: 'full', purpose: 'EXAM', details: details('Writing'), parts: {
     1: { context: 'You are joining a community activity club. Answer each question in 1–5 words.',
       questions: ['What is your full name?', 'Where do you live?', 'What do you do?', 'What is your favourite activity?', 'When are you free?'],
@@ -183,7 +183,7 @@ function writingSample(): WritingTestAggregate {
   } };
 }
 
-function speakingSample(): SpeakingTestAggregate {
+export function speakingSample(): SpeakingTestAggregate {
   const questions = (part: number, prompts: string[], samples: string[]) => prompts.map((text, i) => ({ id: `p${part}-${i + 1}`, text,
     sampleAnswer: samples[i], explanation: 'Trả lời trực tiếp, bổ sung lý do và ví dụ phù hợp với trải nghiệm hoặc hình ảnh.' }));
   return { mode: 'full', purpose: 'EXAM', details: details('Speaking'), parts: {
