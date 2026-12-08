@@ -1,3 +1,4 @@
+import type { Baseline, Measurement } from '../policies/cycle-measurement';
 import { AbilityProfile } from '../../ai-shared/ability-profile';
 import { SkillComponent } from '../../test-attempts/types/attempt.type';
 
@@ -13,7 +14,7 @@ export type TopicLabelStatus = 'SUGGESTED' | 'APPROVED' | 'REJECTED';
 
 // Repository projections cast calendar dates to text; timestamps remain Date.
 export interface LearningGoalRow {
-  baseline_profile?: AbilityProfile | null;
+  baseline_profile?: (AbilityProfile & { estimate?: Baseline }) | null;
   id: string;
   user_id: string;
   target_cefr: TargetCefr;
@@ -74,6 +75,7 @@ export interface PlanRetrieval {
 }
 
 export interface StudyPlanRow {
+  measurement?: Measurement | null;
   replanned_after_placement_at?: Date | null;
   id: string;
   goal_id: string;

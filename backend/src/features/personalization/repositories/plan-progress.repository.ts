@@ -1,4 +1,6 @@
-import { localDay } from '../policies/calendar';
+import { syncBaseline, freezeMeasurement } from './cycle-measurement.repository';
+import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
+import { addDays, localDay } from '../policies/calendar';
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { StudyPlansRepository } from './study-plans.repository';
@@ -16,9 +18,15 @@ export class PlanProgressRepository {
       `SELECT *,starts_on::text starts_on,ends_on::text ends_on FROM study_plans WHERE goal_id=$1 AND user_id=$2 AND progress_finalized_at IS NULL ORDER BY week_index`,
       [goal.id, goal.user_id],
     );
+    const dynamic = dynamicEnabled();
+    const baseline = dynamic ? await syncBaseline(manager, goal, plans, asOf) : undefined;
     for (const plan of plans) {
       await this.syncPlan(manager, goal, plan, asOf);
-      if (localDay(asOf, goal.timezone) > plan.ends_on)
+      if (dynamic) {
+        const deadline = addDays(plan.ends_on, cyclePolicy.checkpoint.makeupThroughNextWeekDay);
+        if (localDay(asOf, goal.timezone) > deadline)
+          await freezeMeasurement(manager, goal, plan, asOf, baseline);
+      } else if (localDay(asOf, goal.timezone) > plan.ends_on)
         await manager.query(
           'UPDATE study_plans SET progress_finalized_at=$2 WHERE id=$1 AND progress_finalized_at IS NULL',
           [plan.id, asOf],

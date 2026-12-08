@@ -1,3 +1,6 @@
+import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
+import { PlanProgressRepository } from '../repositories/plan-progress.repository';
+import { LearningGoalRow } from '../types/personalization.type';
 import {
   Injectable,
   Logger,
@@ -29,6 +32,7 @@ export class PersonalizationWorker implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly comments?: CommentGenerationWorker,
     @Optional() private readonly reportJobs?: ReportJobsService,
     @Optional() private readonly reports?: ReportsService,
+    @Optional() private readonly progress?: PlanProgressRepository,
   ) {}
   onModuleInit() {
     if (process.env.PERSONALIZATION_WORKER_ENABLED !== 'true') return;
@@ -113,6 +117,16 @@ export class PersonalizationWorker implements OnModuleInit, OnModuleDestroy {
           'One learner could not be reconciled; continuing the batch.',
         );
       }
+    }
+    if (dynamicEnabled() && this.progress) {
+      // Ended goals no longer enter the active-goal loop during the makeup period.
+      await this.db.transaction(async manager=>{
+        const ended=await manager.query<LearningGoalRow[]>(`SELECT g.*,g.start_date::text start_date FROM learning_goals g
+          WHERE g.status<>'ACTIVE' AND EXISTS (SELECT 1 FROM study_plans p WHERE p.goal_id=g.id
+            AND p.progress_finalized_at IS NULL AND p.ends_on+$2::int<($1::timestamptz AT TIME ZONE g.timezone)::date)
+          ORDER BY g.updated_at,g.id LIMIT 50 FOR UPDATE OF g SKIP LOCKED`,[this.clock.now(),cyclePolicy.checkpoint.makeupThroughNextWeekDay]);
+        for(const goal of ended) await this.progress!.syncGoal(manager,goal,this.clock.now());
+      });
     }
     await this.reportJobs?.scheduleBatch();
     await this.comments?.runBatch();

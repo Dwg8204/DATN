@@ -1,3 +1,5 @@
+import { dynamicEnabled } from '../../../config/personalization-dynamic';
+import { syncBaseline } from './cycle-measurement.repository';
 import { Injectable } from '@nestjs/common';
 import { TOPIC_COVERAGE_SQL } from '../../topics/topics.service';
 import { DataSource, EntityManager } from 'typeorm';
@@ -69,6 +71,10 @@ export class StudyPlansRepository {
     );
     const plan = rows[0];
     await this.insertItems(userId, plan, items, manager);
+    if (dynamicEnabled()) {
+      const [goal] = await manager.query('SELECT *,start_date::text start_date FROM learning_goals WHERE id=$1 AND user_id=$2', [input.goalId,userId]);
+      if (goal) await syncBaseline(manager,goal,[plan],plan.created_at,plan);
+    }
     return plan;
   }
 
