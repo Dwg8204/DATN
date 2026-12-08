@@ -8,6 +8,9 @@ if (!url || !decodeURIComponent(new URL(url).pathname).endsWith('_test'))
 for (const name of [
   'personalization-database',
   'personalization-cycle',
+  'personalization-checkpoint',
+  'personalization-cycle-plan',
+  'personalization-cycle-report',
   'personalization-goals',
   'personalization-snapshot',
   'personalization-ability',
