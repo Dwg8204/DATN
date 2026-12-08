@@ -142,7 +142,8 @@ export async function syncBaseline(
   );
   return estimate;
 }
-export async function freezeMeasurement(
+// Số đo của một tuần, chưa ghi. Dùng khi chốt tuần và khi cần quyết định trước hạn làm bù.
+export async function measurePlan(
   manager: EntityManager,
   goal: LearningGoalRow,
   plan: StudyPlanRow,
@@ -155,7 +156,7 @@ export async function freezeMeasurement(
   );
   const start = await midnight(manager, plan.starts_on, goal.timezone);
   const end = await midnight(manager, addDays(plan.ends_on, 1), goal.timezone);
-  const measured = measureCycle(
+  return measureCycle(
     await evidence(manager, goal, start, end, false, plan.id),
     {
       start,
@@ -168,6 +169,15 @@ export async function freezeMeasurement(
       baseline,
     },
   );
+}
+export async function freezeMeasurement(
+  manager: EntityManager,
+  goal: LearningGoalRow,
+  plan: StudyPlanRow,
+  now: Date,
+  baseline?: Baseline,
+) {
+  const measured = await measurePlan(manager, goal, plan, now, baseline);
   await manager.query(
     "UPDATE study_plans SET measurement=$2::jsonb,progress_finalized_at=$3 WHERE id=$1 AND progress_finalized_at IS NULL",
     [plan.id, JSON.stringify(measured), now],

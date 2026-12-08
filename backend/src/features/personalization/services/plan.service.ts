@@ -3,6 +3,7 @@ import { decideCycle } from '../policies/cycle-decision';
 import { readBaseline, readMeasurement } from '../policies/cycle-measurement';
 import { readCycleDecision } from '../policies/checkpoint-selection';
 import { recordPlanGap, syncCheckpoints } from '../repositories/checkpoints';
+import { measurePlan } from '../repositories/cycle-measurement.repository';
 import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from '@nestjs/config';
@@ -513,10 +514,21 @@ export class PlanService {
       [plan.id]);
     if (!locked?.baseline_profile?.estimate) return;
     const baseline = readBaseline(locked.baseline_profile.estimate);
-    if (baseline.source !== 'PLACEMENT') return;
+    // Mục tiêu có mốc lịch sử chỉ chạy luật chu kỳ từ tuần sau mốc.
+    if (plan.week_index <= baseline.week) return;
+    if (locked.decision && readCycleDecision(locked.decision).basedOnWeek >= plan.week_index - 1) {
+      plan.decision = readCycleDecision(locked.decision);
+      return;
+    }
     const history = await manager.query(
       'SELECT week_index,measurement,decision FROM study_plans WHERE goal_id=$1 AND week_index<$2 AND measurement IS NOT NULL ORDER BY week_index DESC LIMIT 2',
       [goal.id,plan.week_index]);
+    // Tuần trước chưa chốt (còn hạn làm bù) thì quyết định ngay từ số đo tạm, không quyết định lại khi chốt.
+    const [open] = await manager.query(
+      'SELECT *,starts_on::text starts_on,ends_on::text ends_on FROM study_plans WHERE goal_id=$1 AND week_index=$2 AND measurement IS NULL AND week_index>$3',
+      [goal.id,plan.week_index-1,baseline.week]);
+    if (open && today > open.ends_on)
+      history.unshift({week_index:open.week_index,measurement:await measurePlan(manager,goal,open,this.clock.now(),baseline),decision:open.decision});
     const measured = history[0] ? readMeasurement(history[0].measurement) : baseline;
     if (locked.decision && readCycleDecision(locked.decision).basedOnWeek >= measured.week) {
       plan.decision = readCycleDecision(locked.decision);
