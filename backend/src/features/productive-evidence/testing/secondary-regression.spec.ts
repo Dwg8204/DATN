@@ -1,7 +1,7 @@
 import { GRADING_RELEASE } from "../grading-release";
 import { regressionCases } from "./regression-cases";
 import { evaluateRegression, Trial } from "./evaluate-regression";
-import { replay } from "./replay-regression";
+import { observations, replay } from "./replay-regression";
 
 describe("secondary grading regression (offline)", () => {
   const trials = regressionCases.flatMap((c) =>
@@ -16,6 +16,14 @@ describe("secondary grading regression (offline)", () => {
       expect(result.issues).toEqual(expect.arrayContaining(c.issues ?? []));
     },
   );
+  it("reads one frozen observation per case and scores its contents independently of the ID", () => {
+    expect(Object.keys(observations).sort()).toEqual(regressionCases.map(c => c.id).sort());
+    const c = regressionCases.find(c => c.id === "W2-anchor")!;
+    const original = observations[c.id];
+    expect(replay({...c, id:"renamed"}, original)).toEqual(replay(c));
+    expect(replay(c, { ...(original as object), language: "NONE" }).score).toBe(0);
+    expect(replay(c).score).toBeGreaterThan(0);
+  });
   it("checks the rewrite order and three-run spread", () => {
     expect(evaluateRegression(GRADING_RELEASE, trials)).toMatchObject({
       cases: 19,

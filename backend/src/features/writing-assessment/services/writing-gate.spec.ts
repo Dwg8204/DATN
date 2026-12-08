@@ -33,7 +33,7 @@ function sample(number: number, response?: string) {
     levelPlacement: "TARGET",
     sustained: "YES",
     targetCriteriaMet: "NO",
-    exceededAreas: [],
+    exceededAreas: [] as { criterion: string; evidenceId: string; level: string }[],
     detectedIssues: [] as {
       code: string;
       questionKey: string;
@@ -72,6 +72,28 @@ describe("Writing server rules", () => {
     const h = sample(4);
     h.observations.levelPlacement = "C2";
     expect(h.rate).not.toThrow();
+  });
+  it("requires complete evidence for W4 scores of five and six and enforces the register cap", () => {
+    const h = sample(4, "The manager who runs the club has closed it.");
+    const g = h.observations;
+    const grammar = g.descriptorEvidence[0];
+    grammar.structure = "Relative clauses";
+    g.levelPlacement = "C2";
+    g.targetCriteriaMet = "YES";
+    for (const criterion of ["TASK", "VOCABULARY", "COHERENCE"])
+      g.descriptorEvidence.push({ ...grammar, criterion });
+    const above = { criterion: "VOCABULARY", evidenceId: grammar.evidenceId, level: "C1" };
+    g.exceededAreas.push(above);
+    expect(h.rate().taskRating).toBe(4);
+    g.descriptorEvidence.push({ ...grammar, criterion: "REGISTER" });
+    expect(h.rate().taskRating).toBe(5);
+    above.level = "C2";
+    expect(h.rate().taskRating).toBe(6);
+    g.detectedIssues.push({code:"W4_SAME_REGISTER",questionKey:h.questions[0].questionKey,evidenceIds:[grammar.evidenceId],reason:"Same tone in both emails"});
+    expect(h.rate().taskRating).toBe(4);
+  });
+  it("rejects grammar evidence copied directly from the question", () => {
+    expect(sample(4, "Write to your friend.").rate().taskRating).toBe(2);
   });
   it("caps a W2 noun list without an AI issue", () => {
     expect(sample(2, "Blue bags, red apples and tea.").rate()).toMatchObject({
