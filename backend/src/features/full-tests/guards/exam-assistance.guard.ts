@@ -1,3 +1,4 @@
+import { activeCheckpoint } from '../../personalization/policies/checkpoint-access';
 import { hasRunningExam } from '../repositories/running-exam';
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -14,6 +15,8 @@ export class ExamAssistanceGuard implements CanActivate {
         'Assistance is unavailable during a Full Test exam.',
         403,
       );
+    if (await activeCheckpoint(this.db.manager,user.id))
+      throw new ApplicationError('CHECKPOINT_ASSISTANCE_LOCKED','Công cụ hỗ trợ tạm ẩn trong bài kiểm tra tuần.',403);
     return true;
   }
 }

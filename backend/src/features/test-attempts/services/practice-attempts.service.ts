@@ -1,3 +1,5 @@
+import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
+import { activeCheckpoint } from '../../personalization/policies/checkpoint-access';
 import { presentHistoryRows } from './history-rows';
 import { attemptMetadata } from '../../full-tests/attempt-metadata';
 import { createSkillAttempt } from '../repositories/create-skill-attempt';
@@ -46,6 +48,13 @@ export class PracticeAttemptsService {
         if (existing.full_test_attempt_id || existing.test_id !== dto.testId || existing.purpose !== 'PRACTICE') this.conflict('This attempt ID is already in use.');
         return existing;
       }
+      if(dynamicEnabled() && dto.checkpointItemId){
+        const [item]=await manager.query(`SELECT i.id FROM study_plan_items i JOIN study_plans p ON p.id=i.plan_id
+          JOIN learning_goals g ON g.id=p.goal_id WHERE i.id=$1 AND p.user_id=$2 AND i.test_id=$3 AND i.reason='CHECKPOINT'
+          AND i.completed_at IS NULL AND p.measurement IS NULL AND (now() AT TIME ZONE g.timezone)::date BETWEEN i.scheduled_on AND p.ends_on+$4::int FOR UPDATE OF i`,
+          [dto.checkpointItemId,actor.id,dto.testId,cyclePolicy.checkpoint.makeupThroughNextWeekDay]);
+        if(!item)throw new ApplicationError('CHECKPOINT_UNAVAILABLE','Bài kiểm tra tuần chưa mở, đã nộp hoặc đã hết hạn làm bù.',409);
+      }
       if (await this.repository.idExists(dto.attemptId, manager)) this.conflict('This attempt ID is already in use.');
       // Practice has no resume contract. Starting the same exercise again removes
       // its unfinished predecessor while completed history remains immutable.
@@ -89,6 +98,7 @@ export class PracticeAttemptsService {
     const attempt = await this.owned(attemptId, actor);
     if (attempt.status !== 'IN_PROGRESS') this.conflict('Only an active practice attempt can reveal answers.');
     const paper = await this.paper(attempt);
+    if(dynamicEnabled() && await activeCheckpoint(this.repository.dataSource.manager,actor.id,attemptId)) throw new ApplicationError('CHECKPOINT_ASSISTANCE_LOCKED','Bạn có thể xem đáp án sau khi nộp bài kiểm tra tuần.',403);
     const item = paper.items.find(candidate => candidate.key === key);
     if (!item) throw new ApplicationError('PRACTICE_UNKNOWN_QUESTION', 'This question does not belong to the practice test.', 422);
     return {
@@ -218,6 +228,7 @@ export class PracticeAttemptsService {
   private async present(attempt: AttemptRow) {
     const paper = await this.paper(attempt);
     return {
+      ...(dynamicEnabled() && await activeCheckpoint(this.repository.dataSource.manager,attempt.student_id,attempt.id) && { checkpoint:true }),
       attemptId: attempt.id, fullTest: attempt.full_test_attempt_id ? await attemptMetadata(this.repository.dataSource.manager, attempt.full_test_attempt_id, attempt.component) : null, testId: attempt.test_id, snapshotVersion: attempt.version,
       component: attempt.component, purpose: 'PRACTICE', scope: attempt.scope, partNumber: attempt.part_number,
       status: attempt.status, gradingStatus: attempt.grading_status, startedAt: attempt.started_at,

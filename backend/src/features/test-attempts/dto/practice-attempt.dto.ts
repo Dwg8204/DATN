@@ -8,6 +8,10 @@ export class StartPracticeAttemptDto {
   @IsUUID()
   testId!: string;
 
+  @IsOptional()
+  @IsUUID()
+  checkpointItemId?: string;
+
   @IsUUID()
   attemptId!: string;
 
