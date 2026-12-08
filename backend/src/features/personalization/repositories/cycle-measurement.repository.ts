@@ -116,7 +116,7 @@ export async function syncBaseline(
         : s.status === "FULL",
     );
     if (!complete) return undefined;
-    estimate = { ...initial, source: "PLACEMENT" };
+    estimate = { ...initial, source: "PLACEMENT", ...(profile?.estimate === null && {goalCriterion: "CEFR" as const}) };
   } else {
     // A pre-existing plan adopts measurement at the next plan boundary.
     if (!newPlan || newPlan.week_index <= 1) return undefined;

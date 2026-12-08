@@ -62,7 +62,7 @@ export class ReportJobsService {
        AND ((w.week=0 AND g.status='ACTIVE' AND ($1::timestamptz AT TIME ZONE g.timezone)::date<g.start_date+7)
          OR (w.week>0 AND ((g.start_date+w.week*7)::timestamp AT TIME ZONE g.timezone)<=LEAST($1::timestamptz,COALESCE(g.ended_at,$1::timestamptz))))
        ${dynamicEnabled() ? `AND (w.week=0 OR NOT (coalesce(g.baseline_profile ? 'estimate',false)
-           AND coalesce(g.baseline_profile#>>'{estimate,source}','PLACEMENT')='PLACEMENT')
+           AND (g.baseline_profile->'estimate'='null'::jsonb OR g.baseline_profile#>>'{estimate,goalCriterion}' IS NOT DISTINCT FROM 'CEFR'))
            OR EXISTS(SELECT 1 FROM study_plans p WHERE p.goal_id=g.id AND p.week_index=w.week AND p.measurement IS NOT NULL))` : ''}
        AND NOT EXISTS(SELECT 1 FROM learning_insights i WHERE i.goal_id=g.id AND i.period_key=CASE WHEN w.week=0 THEN 'START' ELSE 'W'||w.week END)
        ORDER BY g.start_date,w.week,g.id LIMIT 50`, [now],

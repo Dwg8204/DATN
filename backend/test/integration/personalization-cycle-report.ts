@@ -19,7 +19,7 @@ withPersonalizationDatabase(async(db,user,oldUser)=>{
   const service=new GoalsService(db,goals,{now:()=>later} as never,new PlanProgressRepository(new StudyPlansRepository(db)));
   const insertGoal=async(id:string,profile:unknown)=>(await db.query(`INSERT INTO learning_goals(user_id,target_cefr,target_test_count,duration_days,start_date,timezone,baseline_profile)
     VALUES($1,'B2',1,21,current_date-7,'UTC',$2) RETURNING *,start_date::text AS start_date`,[id,JSON.stringify(profile)]))[0];
-  const goal=await insertGoal(user,{estimate:baseline}),old=await insertGoal(oldUser,{estimate:{...baseline,source:'HISTORY'}});
+  const goal=await insertGoal(user,{estimate:{...baseline,goalCriterion:'CEFR'}}),old=await insertGoal(oldUser,{estimate:baseline});
   const paper=async(component:string)=>{
     const id=randomUUID(),pin=randomUUID();
     await db.query("INSERT INTO tests(id,created_by,title,component,scope,purpose) VALUES($1,$2,'GĐ4',$3,'FULL_SKILL','EXAM')",[id,user,component]);

@@ -6,7 +6,7 @@ import { cycleTrend, Measurement } from './cycle-measurement';
 
 export function usesCycleGoal(goal: Pick<LearningGoalRow,'baseline_profile'>) {
   const profile = goal.baseline_profile;
-  return dynamicEnabled() && !!profile && (profile.estimate === null || profile.estimate?.source === 'PLACEMENT');
+  return dynamicEnabled() && !!profile && (profile.estimate === null || profile.estimate?.goalCriterion === 'CEFR');
 }
 export interface FullTestEvidence {
   id: string;

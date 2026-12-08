@@ -72,6 +72,7 @@ export interface Measurement {
   skills: Skill[];
 }
 export interface Baseline extends Measurement {
+  goalCriterion?: "CEFR";
   source: "HISTORY" | "PLACEMENT";
 }
 const component = Joi.string()
@@ -138,6 +139,7 @@ export function readBaseline(raw: unknown): Baseline {
     raw,
     schema.keys({
       source: Joi.string().valid("HISTORY", "PLACEMENT").required(),
+      goalCriterion: Joi.string().valid("CEFR"),
     }),
     { convert: false },
   );
