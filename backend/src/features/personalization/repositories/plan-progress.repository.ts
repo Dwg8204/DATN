@@ -1,4 +1,4 @@
-import { syncBaseline, freezeMeasurement } from './cycle-measurement.repository';
+import { syncBaseline, freezeMeasurement, hasProductivePlacement } from './cycle-measurement.repository';
 import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
 import { addDays, localDay } from '../policies/calendar';
 import { Injectable } from '@nestjs/common';
@@ -20,9 +20,11 @@ export class PlanProgressRepository {
     );
     const dynamic = dynamicEnabled();
     const baseline = dynamic ? await syncBaseline(manager, goal, plans, asOf) : undefined;
+    const pendingPlacement = dynamic && !baseline && plans.length && await hasProductivePlacement(manager, goal);
     for (const plan of plans) {
       await this.syncPlan(manager, goal, plan, asOf);
-      if (dynamic) {
+      const measuredWeek = baseline ? plan.week_index > baseline.week : pendingPlacement;
+      if (measuredWeek) {
         const deadline = addDays(plan.ends_on, cyclePolicy.checkpoint.makeupThroughNextWeekDay);
         if (localDay(asOf, goal.timezone) > deadline)
           await freezeMeasurement(manager, goal, plan, asOf, baseline);

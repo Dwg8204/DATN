@@ -62,6 +62,17 @@ async function midnight(
   );
   return row.instant;
 }
+export async function hasProductivePlacement(
+  manager: EntityManager,
+  goal: LearningGoalRow,
+) {
+  const [row] = await manager.query(
+    `SELECT 1 FROM study_plan_items i JOIN study_plans p ON p.id=i.plan_id
+     WHERE p.goal_id=$1 AND i.reason='PLACEMENT' AND i.component IN ('WRITING','SPEAKING') LIMIT 1`,
+    [goal.id],
+  );
+  return Boolean(row);
+}
 export async function syncBaseline(
   manager: EntityManager,
   goal: LearningGoalRow,
@@ -72,14 +83,12 @@ export async function syncBaseline(
   const profile = goal.baseline_profile;
   if (profile?.estimate) return readBaseline(profile.estimate);
   if (!plans.length) return undefined;
-  const [productivePlacement] = await manager.query(
-    `SELECT 1 FROM study_plan_items i JOIN study_plans p ON p.id=i.plan_id
-     WHERE p.goal_id=$1 AND i.reason='PLACEMENT' AND i.component IN ('WRITING','SPEAKING') LIMIT 1`,
-    [goal.id],
-  );
   const start = new Date(0);
   let estimate: Baseline;
-  if (productivePlacement || newPlan?.week_index === 1) {
+  if (
+    newPlan?.week_index === 1 ||
+    (await hasProductivePlacement(manager, goal))
+  ) {
     const end = new Date(now.getTime() + 1);
     const initial = measureCycle(
       await evidence(manager, goal, start, end, true),

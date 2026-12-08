@@ -54,57 +54,47 @@ withPersonalizationDatabase(async (db, user, other) => {
       answers[key] = { kind: "CHOICE", optionId: i % 2 ? "a" : "b" };
     }
   const full = grader.grade(items, answers, "READING");
-  for (const p of full.parts) {
-    const result = grader.grade(
-      items.filter((i) => i.partNumber === p.partNumber),
-      answers,
-      "READING",
-    );
-    const test = randomUUID(),
-      snapshot = randomUUID();
-    await db.query(
-      "INSERT INTO tests(id,created_by,title,component,purpose,scope,part_number) VALUES($1,$2,'Cycle','READING','PRACTICE','PART',$3)",
-      [test, user, p.partNumber],
-    );
-    await db.query(
-      "INSERT INTO test_snapshots(id,test_id,version,schema_version,snapshot,content_hash) VALUES($1,$2,1,1,'{}',$3)",
-      [snapshot, test, "a".repeat(64)],
-    );
-    const submit = (day: string, r: CycleAttempt["result"]) =>
-      db.query(
-        `INSERT INTO test_attempts(student_id,snapshot_id,component,scope,part_number,status,purpose,started_at,submitted_at,score,max_score,result)
-      VALUES($1,$2,'READING','PART',$3,'SUBMITTED','PRACTICE',$4,$4,$5,$6,$7)`,
-        [user, snapshot, p.partNumber, day, result.score, result.maxScore, r],
+  async function submitWeek(first: string, retry: string) {
+    for (const p of full.parts) {
+      const result = grader.grade(
+        items.filter((i) => i.partNumber === p.partNumber),
+        answers,
+        "READING",
       );
-    await submit("2026-12-02T01:00Z", result);
-    await submit("2026-12-03T01:00Z", {
-      ...result,
-      assistance: { revealedKeys: result.items.map((i) => i.key) },
-    });
+      const test = randomUUID(),
+        snapshot = randomUUID();
+      await db.query(
+        "INSERT INTO tests(id,created_by,title,component,purpose,scope,part_number) VALUES($1,$2,'Cycle','READING','PRACTICE','PART',$3)",
+        [test, user, p.partNumber],
+      );
+      await db.query(
+        "INSERT INTO test_snapshots(id,test_id,version,schema_version,snapshot,content_hash) VALUES($1,$2,1,1,'{}',$3)",
+        [snapshot, test, "a".repeat(64)],
+      );
+      const submit = (day: string, r: CycleAttempt["result"]) =>
+        db.query(
+          `INSERT INTO test_attempts(student_id,snapshot_id,component,scope,part_number,status,purpose,started_at,submitted_at,score,max_score,result)
+      VALUES($1,$2,'READING','PART',$3,'SUBMITTED','PRACTICE',$4,$4,$5,$6,$7)`,
+          [user, snapshot, p.partNumber, day, result.score, result.maxScore, r],
+        );
+      await submit(first, result);
+      await submit(retry, {
+        ...result,
+        assistance: { revealedKeys: result.items.map((i) => i.key) },
+      });
+    }
   }
+  await submitWeek("2026-12-02T01:00Z", "2026-12-03T01:00Z");
   const progress = new PlanProgressRepository(new StudyPlansRepository(db));
-  const sync = () =>
-    db.transaction((m) =>
-      progress.syncGoal(m, goal, new Date("2026-12-10T01:00Z")),
-    );
-  const get = async () =>
-    readMeasurement(
-      (
-        await db.query("SELECT measurement FROM study_plans WHERE id=$1", [
-          plan.id,
-        ])
-      )[0].measurement,
-    );
-  await sync();
-  const frozen = await get();
-  assert.equal(
-    frozen.skills.find((s) => s.component === "READING")!.score50,
-    (50 * full.score!) / full.maxScore!,
+  await db.transaction((m) =>
+    progress.syncGoal(m, goal, new Date("2026-12-08T02:00Z")),
   );
-  assert.equal(
-    frozen.parts.reduce((n, p) => n + p.items, 0),
-    items.length,
+  const [legacy] = await db.query(
+    "SELECT measurement,progress_finalized_at FROM study_plans WHERE id=$1",
+    [plan.id],
   );
+  assert.equal(legacy.measurement, null);
+  assert.ok(legacy.progress_finalized_at);
   const [next] = await db.query(
     "INSERT INTO study_plans(user_id,goal_id,starts_on,ends_on,source,week_index) VALUES($1,$2,'2026-12-08','2026-12-14','RULE',2) RETURNING *,starts_on::text starts_on",
     [user, goal.id],
@@ -120,6 +110,33 @@ withPersonalizationDatabase(async (db, user, other) => {
   assert.equal(
     migrated?.skills.find((s) => s.component === "READING")?.score50,
     (50 * full.score!) / full.maxScore!,
+  );
+  const updatedGoal = await new LearningGoalsRepository(db).findById(
+    user,
+    goal.id,
+  );
+  await submitWeek("2026-12-09T01:00Z", "2026-12-10T01:00Z");
+  const sync = () =>
+    db.transaction((m) =>
+      progress.syncGoal(m, updatedGoal!, new Date("2026-12-17T01:00Z")),
+    );
+  const get = async () =>
+    readMeasurement(
+      (
+        await db.query("SELECT measurement FROM study_plans WHERE id=$1", [
+          next.id,
+        ])
+      )[0].measurement,
+    );
+  await sync();
+  const frozen = await get();
+  assert.equal(
+    frozen.skills.find((s) => s.component === "READING")!.score50,
+    (50 * full.score!) / full.maxScore!,
+  );
+  assert.equal(
+    frozen.parts.reduce((n, p) => n + p.items, 0),
+    items.length,
   );
   await readAbilityProfile(db.manager, user, new Date("2026-12-10T00:00Z"));
   await placementTests(db.manager);
