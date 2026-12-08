@@ -36,9 +36,9 @@ describe('Speaking AI config safety', () => {
     expect(config.ffmpeg).toBe('C:/tools/ffmpeg.exe');
     expect(config.ffprobe).toBe('C:/tools/ffprobe.exe');
   });
-  it('accepts the confirmed USD1 paid-audio configuration', () => expect(new SpeakingAiConfig(new ConfigService(configured)).cap).toBe(1));
+  it('defaults to a daily Speaking budget of one USD', () => expect(new SpeakingAiConfig(new ConfigService(configured)).cap).toBe(1));
   it.each(['GEMINI_PAID_PROJECT_CONFIRMED','GROQ_FREE_TIER_CONFIRMED','SPEAKING_ADULT_ONLY_CONFIRMED','SPEAKING_AI_PRICING_VERIFIED'])(
     'cannot enable without %s', flag => expect(() => new SpeakingAiConfig(new ConfigService({ ...configured, [flag]: false }))).toThrow());
-  it.each([2,0,-1,NaN])('rejects cap %s', cap => expect(() => new SpeakingAiConfig(new ConfigService({ ...configured, SPEAKING_AI_MONTHLY_BUDGET_USD: cap }))).toThrow());
+  it.each([0,-1,NaN])('rejects cap %s', cap => expect(() => new SpeakingAiConfig(new ConfigService({ ...configured, SPEAKING_AI_DAILY_BUDGET_USD: cap }))).toThrow());
   it('rejects underestimating audio input price', () => expect(() => new SpeakingAiConfig(new ConfigService({ ...configured, GEMINI_INPUT_USD_PER_MILLION: .3 }))).toThrow());
 });

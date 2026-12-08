@@ -1,5 +1,5 @@
 {
-  "release": "productive-grading-v2.1.0",
+  "release": "productive-grading-v2.1.1",
   "writing": "writing-prompt-v8-grammar-evidence",
   "speaking": "speaking-rubric-v9-grammar-evidence",
   "taxonomy": "issue-taxonomy-v1",
@@ -38,10 +38,10 @@
     "resources/chatbot-knowledge/productive-strategies.json": "b7303666d585af0aeb74f78635da896012dc7b9bc1d98ba838c609d1e41648e5",
     "resources/productive-evidence/core-inventory.json": "0ae37195dea8da1dc11a55c4019f94ac257929104193dd1efd1f5b9c750c012b",
     "resources/productive-evidence/templates.json": "0b57cdc24a166394f281735fbd8f2d9e3d1945d65b77613e4630d30a831539bd",
-    "src/common/ai/providers/gemini.provider.ts": "ea8250fea1bdb0a7821087af726567f7a0804664d8428f287fa0c1ee2590d068",
+    "src/common/ai/providers/gemini.provider.ts": "09cd7b154dd0231467872e1a947e1b7ee1169008842e663e1562ba55d900f447",
     "src/features/productive-evidence/aptis-task-specs-v1.ts": "50d0a66fb7978b49e9c5324a54ce2c9c40b3391f18795792d826bab4cf116b69",
     "src/features/productive-evidence/audio-activity.ts": "eb03163d4486d85d0eb1d58ae5c83f2074a55e6a1c8b434de534e8cd462266b3",
-    "src/features/productive-evidence/grading-release.ts": "b63acf64ccef42c1f18fb4337990fe1138eb326218f44ecd3abead97ddbc48ec",
+    "src/features/productive-evidence/grading-release.ts": "245288ce68cb88a5d9bf1b62421ede45d9448f51ea5f97d51f4dda1facc9e45b",
     "src/features/productive-evidence/productive-evidence.ts": "15de2f400ef77611cd1ea8495b6cadb96ced2f3983aae3779e50bf9fc806a023",
     "src/features/productive-evidence/testing/evaluate-regression.ts": "3f151814733d5904f9b31df51f1e64a61160c987eb05e39e76de7845269d7294",
     "src/features/productive-evidence/testing/regression-cases.ts": "5d315ea444b039d3ff0981a61e0d28310010eb2440cc95fed3e19d67fc3dbd12",
@@ -52,8 +52,8 @@
     "src/features/test-attempts/assessments/speaking-gate.ts": "644289c9ae24a38a752a3a525e570ec758be1d788124f419555d6240e0c7a30f",
     "src/features/test-attempts/policies/aptis-general-cut-scores.ts": "5107ce430d8e56d314a5e19ce00199df442d14e83ad0226a5298935e8445f28d",
     "src/features/test-attempts/policies/aptis-productive-scale.ts": "c21b7141dde73fcfc31ab175b908c25ffd237001198c81058395cc90c389acb5",
-    "src/features/test-attempts/services/speaking-ai-config.service.ts": "a492df619788a7478ec30020c85f79c54d6bd6db2c625d09224777f50fe62016",
-    "src/features/test-attempts/services/speaking-ai-provider.service.ts": "01563eb5ff314fc5d6c5be0e6706af377558b0912060b3f2855b899bcfa55266",
+    "src/features/test-attempts/services/speaking-ai-config.service.ts": "d4d90a9c8259ca2e63e5a2bd06b8bfb051ffad86bffe0d79532bfbf78c683568",
+    "src/features/test-attempts/services/speaking-ai-provider.service.ts": "56c3d38825b1cf4272c289430685135199de1ea749810194d89b3d5bce7e130c",
     "src/features/test-attempts/services/speaking-audio.service.ts": "c0f776a91aeefd7ea35380353a90634e6d99294be689b55bb78dd009f5229172",
     "src/features/writing-assessment/contracts/writing-assessment.schema.ts": "3b86fbe8c6c974bf5558978b7116d4ed28d1351c8d9eb53346928ef127081738",
     "src/features/writing-assessment/contracts/writing-part-output.ts": "e3c4c85d87c9bf7a62441f81bed590c509e9223b194c9b7b51850306f2d5dd4f",
@@ -73,7 +73,7 @@
     "src/features/productive-evidence/sentence-matches.ts": "40628eed85087ee67fc795e308b9d9fe77a6737d4e240f64709a39a61751ac01",
     "src/features/productive-evidence/testing/observations.json": "319d3a877a535f6baf45027147fb91c70a92004815d799e458458b9937ef44d5",
     "src/features/writing-assessment/workers/writing-assessment.worker.ts": "ed72ce73ba6d75fea1e7def7ca9cb1b579fb4827598ea0c191c978b9a214cfb1",
-    "src/features/test-attempts/repositories/speaking-grading.repository.ts": "7c683008f3021506286a77e2acf022cecc8ae01576cbf8e64cde2e373ca5ec5e"
+    "src/features/test-attempts/repositories/speaking-grading.repository.ts": "47b8cd1c540ac61bcc9fc8e4723033e4f75929bd849d57903bdcf4de5206f4a8"
   },
   "secondaryCasesSha256": "3f290cf7f9c18419ecff4266a79231359da0af1d365faa757cf0a1a73d2a475b"
 }

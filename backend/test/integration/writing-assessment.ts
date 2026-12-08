@@ -3,6 +3,8 @@ import 'dotenv/config';
 import * as assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
+import { WritingGeminiBudget } from '../../src/common/ai/writing-gemini-budget';
+import { AddWritingAiCosts1760000028300 } from '../../src/database/migrations/1760000028300-AddWritingAiCosts';
 import { ConfigService } from '@nestjs/config';
 import { AddWritingAiGrading1760000012000 } from '../../src/database/migrations/1760000012000-AddWritingAiGrading';
 import { AddSpeakingAiGrading1760000011000 } from '../../src/database/migrations/1760000011000-AddSpeakingAiGrading';
@@ -66,6 +68,20 @@ async function main() {
     await new AddWritingAiGrading1760000012000().up(runner);
     await new AddWritingPartCheckpoints1760000020000().up(runner);
     await new AddWritingRetryDiagnostics1760000021000().up(runner);
+    await new AddWritingAiCosts1760000028300().up(runner);
+    const budget = new WritingGeminiBudget(db, new ConfigService({ WRITING_AI_DAILY_BUDGET_USD: 0.003 }));
+    // A reservation directly before midnight in Vietnam belongs to the previous day.
+    await db.query(`INSERT INTO writing_ai_costs (reserved_usd, created_at) VALUES
+      (1, ((current_timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') - interval '1 second')`);
+    const reservations = await Promise.allSettled([budget.reserve(100, 1000), budget.reserve(100, 1000)]);
+    const successful = reservations.filter(result => result.status === 'fulfilled');
+    assert.equal(successful.length, 1);
+    assert.ok(reservations.some(result => result.status === 'rejected' && result.reason.code === 'WRITING_BUDGET_EXCEEDED'));
+    await budget.settle(successful[0].value, undefined);
+    await assert.rejects(() => budget.reserve(100, 1000), /WRITING_BUDGET_EXCEEDED/);
+    await budget.settle(successful[0].value, { promptTokenCount: 100, candidatesTokenCount: 10, thoughtsTokenCount: 2 });
+    assert.equal(Number((await db.query('SELECT charged_usd FROM writing_ai_costs WHERE id=$1', [successful[0].value]))[0].charged_usd), 0.00006);
+    await budget.reserve(100, 1000);
     const actor = { id: randomUUID() } as AuthUser;
     await db.query('INSERT INTO users(id) VALUES($1)', [actor.id]);
     const config = new WritingAiConfig(
@@ -97,6 +113,21 @@ async function main() {
         const fixture = writingFixture(input.scope === 'PART' ? input.parts[0].partNumber : undefined);
         const value = input.validatedPartFeedback ? { cefr: fixture.result.cefr, summary: fixture.result.summary } : fixture.result;
         const raw = input.evidenceCatalog ? evidenceFixture(value, input.evidenceCatalog) : value;
+        if (request.outputSchema.properties?.gate) {
+          const part = input.parts[0];
+          const questionAdequacy = part.questions.map(({ questionKey }) => ({
+            questionKey, status: 'ADEQUATE', onTopic: 'YES',
+            register: part.partNumber === 4 ? 'CONSISTENT' : 'NA',
+            evidenceIds: [input.evidenceCatalog!.find(entry => entry.questionKey === questionKey).id],
+          }));
+          raw.gate = {
+            language: 'PRESENT', levelPlacement: 'TARGET',
+            sustained: 'NO', targetCriteriaMet: 'NO',
+            questionAdequacy, detectedIssues: [], exceededAreas: [],
+            descriptorEvidence: [{ criterion: 'GRAMMAR', descriptor: 'Simple clause', structure: 'unlisted',
+              evidenceId: questionAdequacy[0].evidenceIds[0], accurate: 'YES' }],
+          };
+        }
         if (request.outputSchema.properties?.rating) raw.rating = sampleTaskRating(input.parts[0].partNumber, input.evidenceCatalog!);
         if (badPartFour && input.scope === 'PART' && input.parts[0].partNumber === 4)
           raw.details.parts[0].questions[1].criteria.VOCABULARY.evidenceIds = ['invalid-id'];
@@ -178,7 +209,9 @@ async function main() {
     const [inherited] = await db.query('SELECT * FROM writing_grading_jobs WHERE attempt_id=$1 ORDER BY assessment_revision DESC LIMIT 1', [resumable.id]);
     assert.deepEqual(Object.keys(inherited.stage_results.parts).sort(), ['1', '2', '3']);
     assert.equal(inherited.last_validation_failure.questionKey, 'p4:q2');
-    assert.deepEqual(inherited.stage_results.ratings.map((row: { taskRating: number }) => row.taskRating), [3, 5, 4]);
+    assert.deepEqual(Object.fromEntries(inherited.stage_results.ratings.map(
+      (row: { partNumber: number; taskRating: number }) => [row.partNumber, row.taskRating],
+    )), { 1: 3, 2: 3, 3: 3 });
     badPartFour = false;
     const beforeResume = calls;
     await run();

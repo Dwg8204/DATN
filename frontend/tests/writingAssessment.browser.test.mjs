@@ -41,7 +41,7 @@ if(window.writingOptions){
   if(options.part){window.writingSummary.scope='PART';window.writingSummary.partNumber=2;
     window.writingSummary.result.writing.scope='PART';window.writingSummary.result.writing.cefr.level=null;}
 }
-window.speakingSummary={attemptId:'speaking',component:'SPEAKING',scope:'PART',partNumber:1,gradingStatus:'PROCESSING',assessmentRevision:0,
+window.speakingSummary={attemptId:'speaking',component:'SPEAKING',scope:window.pendingSpeakingScope || 'PART',partNumber:1,gradingStatus:'PROCESSING',assessmentRevision:0,
 result:{method:'PENDING_AI',items:[{key:'p1:q1',partNumber:1,selectedAnswer:null}],parts:[{partNumber:1}],speaking:null}};
 window.speakingDetail={component:'SPEAKING',partNumber:1,paper:{questions:[{key:'p1:q1',text:'What do you enjoy?'}]},items:[{key:'p1:q1',selectedAnswer:null}]};
 if (window.speakingOptions) {
@@ -192,8 +192,9 @@ test('Speaking retains Gemini progress across model changes and reload, and free
       window.speakingSummary.gradingStatus='QUEUED';
       window.speakingSummary.assessment={enabled:true,errorCode:'GEMINI_HTTP_503',nextRetryAt:new Date(Date.now()+120000).toISOString()};
     });
-    await page.getByRole('button',{name:'Kiểm tra lại',exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:'Kiểm tra lại',exact:true}).count(),0);
     await page.getByText(/Thử lại sau khoảng/).waitFor();
+    assert.equal(await page.getByText('GEMINI_HTTP_503').count(),0);
     const value=await page.getByRole('progressbar').getAttribute('aria-valuenow');
     await page.waitForTimeout(1100);
     assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'),value);
@@ -324,16 +325,21 @@ test('Writing and Speaking show estimated progress while grading on summary and 
         page.on('pageerror', e=>errors.push(e.message));
         await page.route('**/*',r=>r.request().url()==='http://writing-ui.test/'?r.fulfill({contentType:'text/html',body:'<html data-theme="dark"><head><style>body{margin:0;font-family:Arial}*{box-sizing:border-box}</style></head><body><div id="root"></div></body></html>'}):r.abort());
         await page.goto('http://writing-ui.test/');
-        await page.evaluate(route=>{window.writingRoute=route+'?attemptId='+(route.includes('speaking')?'speaking':'test-writing')+'&part=part2';window.writingOptions={status:'PROCESSING'};},route);
+        await page.evaluate(route=>{window.writingRoute=route+'?attemptId='+(route.includes('speaking')?'speaking':'test-writing')+'&part=part2';window.writingOptions={status:'PROCESSING'};window.pendingSpeakingScope='FULL_SKILL';},route);
         await page.addStyleTag({content:css}); await page.addScriptTag({content:script});
         const progress=page.getByRole('progressbar'); await progress.waitFor();
         assert.ok(Number(await progress.getAttribute('aria-valuenow'))<100);
         assert.ok(await page.getByText(/Tiến độ ước lượng/).count());
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' width='+width);
+        if (route==='/speaking/result') {
+          const pending = page.getByText('Chưa được đánh giá',{exact:true});
+          assert.equal(await pending.count(),1);
+          assert.equal(await pending.evaluate(el=>getComputedStyle(el).textAlign),'center');
+        }
         if (width===390 && route==='/writing/result') await page.screenshot({path:process.env.TEMP+'/aptimate-writing-progress.png',fullPage:true});
         if (route==='/writing/result') {
           await page.evaluate(()=>{window.writingSummary.gradingStatus='COMPLETED';window.writingSummary.result.method='AI';window.writingSummary.result.writing={scope:'FULL_SKILL',feedbackLocale:'vi',cefr:{level:'B1',rationale:'Có thể diễn đạt các ý quen thuộc.',limitations:[]},summary:{overallComment:'Bạn có nội dung rõ ràng.',partSummaries:[],priorities:[]}};});
-          await page.getByRole('button',{name:'Kiểm tra lại',exact:true}).click();
+          assert.equal(await page.getByRole('button',{name:'Kiểm tra lại',exact:true}).count(),0);
           await page.getByRole('heading',{name:'Đánh giá chung của AI'}).waitFor();
           assert.equal(await progress.getAttribute('aria-valuenow'),'100');
           if(width===390) await page.screenshot({path:process.env.TEMP+'/aptimate-writing-summary.png',fullPage:true});
