@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import styles from "./ReportEvidence.module.css";
 import Modal from "../../../components/common/Modal";
 import { personalizationApi } from "../services/personalizationApi";
 import { practiceAttemptsApi } from "../../test-attempts/services/practiceAttemptsApi";
@@ -12,7 +13,7 @@ const skills = {
   WRITING: "writing",
   SPEAKING: "speaking",
 };
-function LessonModal({ id, onClose }) {
+export function LessonModal({ id, onClose, onReviewed }) {
   const { t } = useTranslation();
   const [data, setData] = useState(null),
     [error, setError] = useState(false);
@@ -41,9 +42,10 @@ function LessonModal({ id, onClose }) {
       {data && (
         <>
           <h3>{data.title}</h3>
-          <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          <div className={styles.lessonContent}>
             {data.content}
           </div>
+          {onReviewed && <button type="button" className={styles.reviewLesson} onClick={onReviewed}>{t("personalization.markReviewed")}</button>}
         </>
       )}
     </Modal>
@@ -88,13 +90,7 @@ export default function ReportEvidence({
   };
   return (
     <div
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: 8,
-        marginTop: 8,
-        overflowWrap: "anywhere",
-      }}
+      className={styles.reportSources}
     >
       {citations
         .filter((c) => c.nextStepIndex === index)

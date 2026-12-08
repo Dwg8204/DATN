@@ -1,0 +1,5 @@
+/* goddesign | existing lesson dialog | learning dashboard | inherited accent */
+.lessonContent { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reportSources { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; overflow-wrap: anywhere; }
+
+.reviewLesson:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

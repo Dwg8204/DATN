@@ -1,3 +1,5 @@
+import { LessonModal } from './ReportEvidence';
+import { personalizationApi } from '../services/personalizationApi';
 import controls from '../../../components/common/LearningControls.module.css';
 import { ArrowRight, Check, Play } from 'lucide-react';
 import PageLoader from '../../../components/common/PageLoader.jsx';
@@ -18,7 +20,7 @@ const routes = {
 };
 const ruleReasons = new Set([
   'PLACEMENT',
-  'CHECKPOINT',
+  'CHECKPOINT', 'SKILL_TEST', 'FOCUS_PART', 'MAINTENANCE', 'SCAFFOLD_PRACTICE', 'SCAFFOLD_LESSON', 'REUSED', 'VOCAB_REVIEW',
   'DAILY_VOCAB',
   'GOAL_PACE',
   'BAND_PRACTICE',
@@ -32,7 +34,10 @@ export default function StudyPlanCard({ data, loadError = false }) {
 
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [lesson,setLesson] = useState(null);
+  const [reviewed,setReviewed] = useState([]);
   const open = async (item) => {
+    if (item.lessonChunkId) { setLesson(item); return; }
     if (item.activityType === 'VOCAB_REVIEW') {
       navigate('/dictation?mode=flashcard');
       return;
@@ -70,14 +75,14 @@ export default function StudyPlanCard({ data, loadError = false }) {
       setBusy(false);
     }
   };
-  const canOpen = item => item.completedAt && ['TEST', 'TOPIC_REVIEW'].includes(item.activityType)
-    ? Boolean(item.reviewAttempt)
+  const canOpen = item => item.lessonChunkId || item.completedAt && ['TEST', 'TOPIC_REVIEW'].includes(item.activityType)
+    ? Boolean(item.lessonChunkId || item.reviewAttempt)
     : item.available && item.checkpointOpen !== false;
   const renderItem = (item) => (
     <li key={item.id} className={styles.task} data-complete={Boolean(item.completedAt)}>
-      {item.completedAt ? <Check className={ui.taskMark} size={20} aria-hidden="true" /> : <Play className={ui.taskMark} size={20} aria-hidden="true" /> }
+      {(item.completedAt || reviewed.includes(item.id)) ? <Check className={ui.taskMark} size={20} aria-hidden="true" /> : <Play className={ui.taskMark} size={20} aria-hidden="true" /> }
       <button className={ui.taskTitle} disabled={busy || !canOpen(item)} onClick={() => open(item)}>
-        {item.activityType === 'TOPIC_REVIEW' && `${item.topicName ?? ''} · `}
+        {item.activityType === 'TOPIC_REVIEW' && !item.lessonChunkId && `${item.topicName ?? ''} · `}
         {['TEST', 'TOPIC_REVIEW'].includes(item.activityType)
           ? `${item.title} · ${(item.component==='FULL_TEST'?[t('nav.fullTest'),item.durationMinutes && `${item.durationMinutes} ${t('fullTest.min')}`].filter(Boolean).join(' · '):t(`personalization.skills.${item.component}`))}${item.partNumber ? ` · Part ${item.partNumber}` : ''}`
           : t(`personalization.activities.${item.activityType}`, {
@@ -160,6 +165,14 @@ export default function StudyPlanCard({ data, loadError = false }) {
           </details>
         </>
       )}
+      {lesson && <LessonModal id={lesson.lessonChunkId} onClose={() => setLesson(null)}
+        onReviewed={lesson.completedAt || reviewed.includes(lesson.id) ? undefined : async () => {
+          try {
+            await personalizationApi.markReviewed(lesson.id);
+            setReviewed(ids => [...ids,lesson.id]);
+            setLesson(null);
+          } catch { setError(true); }
+        }} />}
     </section>
   );
 }
