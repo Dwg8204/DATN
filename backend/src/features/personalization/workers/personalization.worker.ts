@@ -74,8 +74,8 @@ export class PersonalizationWorker implements OnModuleInit, OnModuleDestroy {
         ($1::timestamptz AT TIME ZONE g.timezone)::date >= g.start_date+g.duration_days
         OR NOT EXISTS(SELECT 1 FROM study_plans p WHERE p.goal_id=g.id AND ($1::timestamptz AT TIME ZONE g.timezone)::date BETWEEN p.starts_on AND p.ends_on)
         OR EXISTS(SELECT 1 FROM study_plans p WHERE p.goal_id=g.id AND p.progress_finalized_at IS NULL AND p.ends_on<($1::timestamptz AT TIME ZONE g.timezone)::date)
-        OR (($1::timestamptz AT TIME ZONE g.timezone)::time>=COALESCE(pref.reminder_time,'19:00'::time)
-          AND pref.last_reminded_on IS DISTINCT FROM ($1::timestamptz AT TIME ZONE g.timezone)::date)
+        OR (($1::timestamptz AT TIME ZONE u.timezone)::time>=COALESCE(pref.reminder_time,'19:00'::time)
+          AND pref.last_reminded_on IS DISTINCT FROM ($1::timestamptz AT TIME ZONE u.timezone)::date)
       ) ORDER BY g.updated_at,g.id LIMIT 50`,
       [this.clock.now()],
     );

@@ -67,6 +67,7 @@ withPersonalizationDatabase(async (db, alice, bob) => {
     ensureLocked: async (_manager: unknown, actor: { id: string }) => ({
       plan: { id: ids.get(actor.id)! },
     }),
+    replanAfterPlacementBatch: async () => undefined,
   } as unknown as PlanService;
   const workers = [0, 1].map(
     () => new PersonalizationWorker(db, goals, planService, clock, reminders),
@@ -116,9 +117,11 @@ withPersonalizationDatabase(async (db, alice, bob) => {
   );
   for (let day = 0; day < 5; day++) {
     now = new Date(`${addDays(start, day)}T12:00:00Z`);
+    // Lượt ôn trong tuần được trả cho việc còn thiếu sớm nhất trước, nên ngày 1 cần 2 lượt:
+    // một lượt bù việc ngày 0, một lượt cho việc ngày 1.
     if (day === 1)
       await db.query(
-        "INSERT INTO vocabulary_review_events(notebook_item_id,client_event_id,rating,reviewed_at) VALUES($1,gen_random_uuid(),'LEARNING',$2)",
+        "INSERT INTO vocabulary_review_events(notebook_item_id,client_event_id,rating,reviewed_at) SELECT $1,gen_random_uuid(),'LEARNING',$2 FROM generate_series(1,2)",
         [card, now],
       );
     await run();
