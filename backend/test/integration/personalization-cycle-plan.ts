@@ -10,7 +10,7 @@ import { StudyPlansRepository } from "../../src/features/personalization/reposit
 import { PlanProgressRepository } from "../../src/features/personalization/repositories/plan-progress.repository";
 import { measureCycle } from "../../src/features/personalization/policies/cycle-measurement";
 
-withPersonalizationDatabase(async (db, user) => {
+withPersonalizationDatabase(async (db, user, other) => {
   assert.match(
     (await db.query("SELECT current_database() name"))[0].name,
     /_test$/,
@@ -218,6 +218,76 @@ withPersonalizationDatabase(async (db, user) => {
   console.log(
     "PASS: rule decision persisted on next week, day 4 exclusive, day 7 checkpoint, idempotent second sync.",
   );
+
+  // Mục A: ngày 1 của tuần mới, tuần trước còn hạn làm bù nên chưa chốt.
+  // Quyết định ngay từ số đo tạm và không quyết định lại khi tuần trước được chốt.
+  instant = now;
+  const openFor = (g: { id: string }) =>
+    db.transaction((m) =>
+      service.ensureLocked(m, { id: other, role: "STUDENT" } as never, g as never),
+    );
+  const newGoal = async (source: "PLACEMENT" | "HISTORY", week: number) => {
+    await db.query(
+      "UPDATE learning_goals SET status='REPLACED',ended_at=now() WHERE user_id=$1 AND status='ACTIVE'",
+      [other],
+    );
+    const [row] = await db.query(
+      `INSERT INTO learning_goals(user_id,target_cefr,target_test_count,duration_days,start_date,timezone,baseline_profile)
+      VALUES($1,'B2',56,28,current_date-7,'UTC',$2) RETURNING *,start_date::text start_date`,
+      [other, JSON.stringify({ estimate: { ...estimate, week, source } })],
+    );
+    const [plan] = await db.query(
+      `INSERT INTO study_plans(user_id,goal_id,starts_on,ends_on,source,week_index)
+      VALUES($1,$2,current_date-7,current_date-1,'RULE',1) RETURNING id`,
+      [other, row.id],
+    );
+    return { goal: row, previous: plan.id as string };
+  };
+  const placement = await newGoal("PLACEMENT", 0);
+  await openFor(placement.goal);
+  const provisional = (await plans.findWeek(other, placement.goal.id, 2))!;
+  assert.equal(provisional.decision?.basedOnWeek, 1, "decided from week 1 on day 1");
+  assert.equal(
+    (
+      await db.query("SELECT measurement FROM study_plans WHERE id=$1", [
+        placement.previous,
+      ])
+    )[0].measurement,
+    null,
+    "the provisional measurement is not frozen",
+  );
+  await db.query("UPDATE study_plans SET measurement=$2 WHERE id=$1", [
+    placement.previous,
+    JSON.stringify({ ...estimate, week: 1 }),
+  ]);
+  instant = new Date(now.getTime() + 2 * 86400000);
+  await openFor(placement.goal);
+  assert.equal(
+    (await plans.findWeek(other, placement.goal.id, 2))!.decision?.decidedAt,
+    provisional.decision?.decidedAt,
+    "freezing week 1 does not re-decide week 2",
+  );
+  console.log(
+    "PASS: day 1 uses the provisional measurement; freezing the previous week keeps the decision.",
+  );
+
+  // Mục B: mục tiêu có mốc lịch sử chạy luật chu kỳ từ tuần sau mốc.
+  instant = now;
+  const history = await newGoal("HISTORY", 1);
+  await openFor(history.goal);
+  const afterHistory = (await plans.findWeek(other, history.goal.id, 2))!;
+  assert.equal(afterHistory.decision?.basedOnWeek, 1, "history baseline drives week 2");
+  assert.equal(afterHistory.decision?.focusParts[0].part, 4);
+  assert.equal(
+    (
+      await db.query("SELECT decision FROM study_plans WHERE id=$1", [
+        history.previous,
+      ])
+    )[0].decision,
+    null,
+    "the baseline week itself is not re-planned",
+  );
+  console.log("PASS: a history baseline runs cycle rules from the following week.");
 }).catch((e) => {
   console.error(e);
   process.exitCode = 1;
