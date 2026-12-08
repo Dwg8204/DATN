@@ -1,3 +1,4 @@
+import { usesCycleGoal } from './cycle-goal';
 import { createHash } from 'node:crypto';
 import { learningStats } from '../../ai-shared/learning-statistics';
 import { buildAbilityProfile, ABILITY_SKILLS } from '../../ai-shared/ability-profile';
@@ -60,7 +61,7 @@ export function goalProgress(
       Math.max(0, goal.target_test_count - completed) /
         Math.max(1, remainingDays),
     ),
-    targetReached: completed >= goal.target_test_count,
+    targetReached: usesCycleGoal(goal) ? !!goal.target_reached_at && new Date(goal.target_reached_at) <= asOf : completed >= goal.target_test_count,
     lifecycle: goal.status,
   };
 }

@@ -98,7 +98,7 @@ export async function syncBaseline(
   const start = new Date(0);
   let estimate: Baseline;
   if (
-    newPlan?.week_index === 1 ||
+    profile?.estimate === null || newPlan?.week_index === 1 ||
     (await hasProductivePlacement(manager, goal))
   ) {
     const end = new Date(now.getTime() + 1);
@@ -137,7 +137,7 @@ export async function syncBaseline(
     profile ?? (await readAbilityProfile(manager, goal.user_id, now));
   await manager.query(
     `UPDATE learning_goals SET baseline_profile=jsonb_set(COALESCE(baseline_profile,$3::jsonb),'{estimate}',$2::jsonb)
-    WHERE id=$1 AND baseline_profile->'estimate' IS NULL`,
+    WHERE id=$1 AND baseline_profile->>'estimate' IS NULL`,
     [goal.id, JSON.stringify(estimate), JSON.stringify(original)],
   );
   return estimate;

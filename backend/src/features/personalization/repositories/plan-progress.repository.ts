@@ -20,7 +20,7 @@ export class PlanProgressRepository {
     );
     const dynamic = dynamicEnabled();
     const baseline = dynamic ? await syncBaseline(manager, goal, plans, asOf) : undefined;
-    const pendingPlacement = dynamic && !baseline && plans.length && await hasProductivePlacement(manager, goal);
+    const pendingPlacement = dynamic && !baseline && plans.length && (goal.baseline_profile?.estimate === null || await hasProductivePlacement(manager, goal));
     for (const plan of plans) {
       await this.syncPlan(manager, goal, plan, asOf);
       const measuredWeek = baseline ? plan.week_index > baseline.week : pendingPlacement;

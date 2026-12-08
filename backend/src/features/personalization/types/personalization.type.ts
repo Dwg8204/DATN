@@ -14,7 +14,7 @@ export type TopicLabelStatus = 'SUGGESTED' | 'APPROVED' | 'REJECTED';
 
 // Repository projections cast calendar dates to text; timestamps remain Date.
 export interface LearningGoalRow {
-  baseline_profile?: (AbilityProfile & { estimate?: Baseline }) | null;
+  baseline_profile?: (AbilityProfile & { estimate?: Baseline | null }) | null;
   id: string;
   user_id: string;
   target_cefr: TargetCefr;
