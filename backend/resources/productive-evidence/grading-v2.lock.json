@@ -54,7 +54,7 @@
     "src/features/test-attempts/policies/aptis-productive-scale.ts": "c21b7141dde73fcfc31ab175b908c25ffd237001198c81058395cc90c389acb5",
     "src/features/test-attempts/services/speaking-ai-config.service.ts": "a492df619788a7478ec30020c85f79c54d6bd6db2c625d09224777f50fe62016",
     "src/features/test-attempts/services/speaking-ai-provider.service.ts": "01563eb5ff314fc5d6c5be0e6706af377558b0912060b3f2855b899bcfa55266",
-    "src/features/test-attempts/services/speaking-audio.service.ts": "ca575ffdb41d3baa198ebd85d68bde96d1a0c0717369f8e8dae9badb8d87e833",
+    "src/features/test-attempts/services/speaking-audio.service.ts": "c0f776a91aeefd7ea35380353a90634e6d99294be689b55bb78dd009f5229172",
     "src/features/writing-assessment/contracts/writing-assessment.schema.ts": "3b86fbe8c6c974bf5558978b7116d4ed28d1351c8d9eb53346928ef127081738",
     "src/features/writing-assessment/contracts/writing-part-output.ts": "e3c4c85d87c9bf7a62441f81bed590c509e9223b194c9b7b51850306f2d5dd4f",
     "src/features/writing-assessment/prompts/writing-summary-v1.ts": "08d4eca95ec57344ca8df39013b525cf32ecfdfbc02b162bdc405de71c173706",
