@@ -363,7 +363,7 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
     expect(published.maxScore).toBe(50);
     expect(published.score).toEqual(expect.any(Number));
     expect(published.speaking).toMatchObject({
-      version: "speaking-rubric-v8-evidence-gated",
+      version: "speaking-rubric-v9-grammar-evidence",
       audit: final.audit,
     });
     expect(global.fetch).toHaveBeenCalledTimes(9);

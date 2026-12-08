@@ -29,6 +29,7 @@ function DashboardSkeleton() {
 export default function AdminDashboardPage() {
   const { t } = useTranslation();
   const ui = useUiTranslation();
+  const missing = t("writingAi.registerNotObserved");
   const [urlState, setUrlState] = useUrlQueryState(DASHBOARD_QUERY_SCHEMA);
   const { period, testSkill, activitySkill } = urlState;
   const setPeriod = value => setUrlState({ period: value });
@@ -59,6 +60,15 @@ export default function AdminDashboardPage() {
             <DashboardMetricCard id="learners" title={ui("Active Learners")} metric={data.metrics.activeLearners} />
             <DashboardMetricCard id="users" title={ui("New Users")} metric={data.metrics.newUsers} />
           </section>
+          {data.registerReviews?.length > 0 && <details className={styles.chartPanel}>
+            <summary>{t("writingAi.registerReviews")}</summary>
+            {data.registerReviews.map(row => <div key={row.id}>
+              <strong>{row.id}</strong>
+              <ul>{row.emails.map((email, i) => <li key={email.questionKey}>
+                {t("writingAi.registerEmail", {number: i + 1, opening: email.opening || missing, closing: email.closing || missing, contractions: email.contractions.join(", ") || missing, informal: email.informalWords.join(", ") || missing})}
+              </li>)}</ul>
+            </div>)}
+          </details>}
           {data.scaleReviews?.length > 0 && <details className={styles.chartPanel}>
             <summary>{t('writingAi.scaleReviews')}</summary>
             <ul>{data.scaleReviews.map(row => <li key={row.id}>

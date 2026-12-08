@@ -33,6 +33,33 @@ const routes = [
   ...['reading', 'listening', 'speaking', 'writing', 'grammar'].map(skill => `/admin/tests/new/${skill}/part/1?purpose=PRACTICE&mode=part1`),
 ];
 
+test('admin can inspect Writing email register signals in English and Vietnamese', async () => {
+  for (const [language, width] of [['en', 1280], ['vi', 390]]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    try {
+      await context.addInitScript(lang => localStorage.setItem('aptimate-language', lang), language);
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (!url.pathname.startsWith('/api/v1/')) return url.origin === origin ? route.continue() : route.abort();
+        const json = url.pathname.endsWith('/admin/dashboard') ? {
+          metrics: { activeLearners: metric, newUsers: metric }, series: { testsCreated: [], testActivity: [] },
+          registerReviews: [{id: 'writing-review', emails: [{questionKey:'p4:q1', opening:'Hi Sam', closing:'Cheers', contractions:["can't"], informalWords:['mate']}]}],
+        } : {id:'admin-qa', role:'ADMIN', firstName:'QA', lastName:'Admin'};
+        return route.fulfill({json, headers:{'access-control-allow-origin':origin, 'access-control-allow-credentials':'true'}});
+      });
+      const page = await context.newPage();
+      await page.goto(origin + '/admin/dashboard', { waitUntil: 'commit' });
+      page.setDefaultTimeout(90000);
+      const section = page.locator('details').filter({hasText:'writing-review'});
+      await section.locator('summary').click();
+      const row = await section.locator('li').innerText();
+      assert.ok(row.includes(language === 'vi' ? 'Mở thư: Hi Sam' : 'Opening: Hi Sam'));
+      for (const word of ['Cheers', "can't", 'mate']) assert.ok(row.includes(word));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    } finally { await context.close(); }
+  }
+});
+
 for (const language of ['en', 'vi']) {
   test(`sidebar test navigation works on mobile and keeps its desktop label on one line (${language})`, { timeout: 90_000 }, async () => {
     const context = await browser.newContext();

@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
+import { localVocabulary } from './features/productive-evidence/productive-evidence';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -12,6 +14,12 @@ import { RequestContextMiddleware } from './common/middleware/request-context.mi
 import { createValidationPipe } from './common/validation/create-validation.pipe';
 
 async function bootstrap() {
+  try {
+    localVocabulary();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    Logger.warn('BNC-20 resource missing; vocabulary profiling is disabled.', 'ProductiveEvidence');
+  }
   const app = await NestFactory.create(AppModule, { bufferLogs: true, bodyParser: false });
   const config = app.get(ConfigService);
   app.getHttpAdapter().getInstance().set('trust proxy', config.get<number>('TRUST_PROXY_HOPS', 0));

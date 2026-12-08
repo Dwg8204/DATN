@@ -40,13 +40,14 @@ describe('Speaking AI budget reservations', () => {
   }
   it('rejects a request before dispatch if used + reserved + ceiling exceeds cap', async () => {
     const { repository, query } = fixture(.99);
-    await expect(repository.reserve(job,.02,'model',{},1)).rejects.toMatchObject({ code: 'SPEAKING_BUDGET_EXCEEDED' });
+    await expect(repository.reserve(job,.02,'model',{partNumber:1},1)).rejects.toMatchObject({ code: 'SPEAKING_BUDGET_EXCEEDED' });
     expect(query.mock.calls.some(([sql]) => sql.includes('INSERT INTO speaking_ai_costs'))).toBe(false);
     expect(query.mock.calls[0][0]).toContain('pg_advisory_xact_lock');
   });
   it('persists a reservation under the transaction lock', async () => {
     const { repository, query } = fixture(.2);
-    await expect(repository.reserve(job,.02,'model',{ promptVersion: 'v1' },1)).resolves.toBe('ledger');
-    expect(query.mock.calls.some(([sql]) => sql.includes('config_snapshot'))).toBe(true);
+    await expect(repository.reserve(job,.02,'model',{ partNumber:2, promptVersion: 'v1' },1)).resolves.toBe('ledger');
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("config_snapshot->'parts'"),
+      ['attempt','lease',JSON.stringify({partNumber:2,promptVersion:'v1'}),'2']);
   });
 });

@@ -1,7 +1,13 @@
-import { GRADING_RELEASE, ISSUE_TAXONOMY_VERSION } from '../../productive-evidence/grading-release';
+import {
+  GRADING_RELEASE,
+  ISSUE_TAXONOMY_VERSION,
+} from "../../productive-evidence/grading-release";
 import { JsonSchema } from "../../../common/ai/ai-provider.interface";
 import { AiError } from "../../../common/ai/ai-error";
 import {
+  grammarEvidenceLevel,
+  partTemplateSignals,
+  majorityCopied,
   measureResponse,
   localVocabulary,
 } from "../../productive-evidence/productive-evidence";
@@ -68,6 +74,8 @@ const fail = (reason: string): never => {
 const explanations: Record<string, string> = {
   NO_MEANINGFUL_OR_ON_TOPIC_RESPONSE:
     "Không có câu trả lời có nghĩa và đúng chủ đề.",
+  W2_NOT_SENTENCES: "Part 2 chưa có câu với động từ chia.",
+  MEMORISED_OFF_TOPIC: "Toàn bộ phần trả lời dùng câu né đề.",
   W2_SENTENCES_AND_TOPIC:
     "Part 2 cần viết thành câu và trả lời đúng chủ đề để đạt từ 3 điểm.",
   W3_TOPIC: "Số câu trả lời đúng chủ đề giới hạn điểm Part 3.",
@@ -95,7 +103,7 @@ export function writingGate(part: Part) {
       "BELOW_TARGET",
       "TARGET",
       "ABOVE_TARGET",
-      "C2",
+      ...(number === 4 ? ["C2"] : []),
     ),
     sustained: choice("YES", "NO"),
     targetCriteriaMet: choice("YES", "NO"),
@@ -154,12 +162,18 @@ export function writingGate(part: Part) {
     );
     return {
       ...data,
+      ...(number === 4 ? {registerSignals: {
+        opening: q.response.trimStart().match(/^(?:dear\s+[^,\n.!?]{1,45}|hi(?:\s+[a-z-]+)?|hello(?:\s+[a-z-]+)?|hey(?:\s+[a-z-]+)?)(?=[,!\n]|$)/i)?.[0] ?? null,
+        closing: q.response.match(/(?:^|[\n.!?]\s*)(yours (?:faithfully|sincerely)|(?:best|kind) regards|cheers|take care|best wishes|love|see you soon)[,!]?(?:\s+[a-z-]+){0,3}[.!]?\s*$/i)?.[1] ?? null,
+        contractions: [...new Set(data.contractions)],
+        informalWords: [...new Set(q.response.match(/\b(?:mate|buddy|cheers|gonna|wanna|hey)\b/gi) ?? [])],
+      }} : {}),
       questionKey: q.questionKey,
       vocabulary: index ? data.vocabulary : null,
     };
   });
   const prompt =
-    "Rate this single task using the task specification and Appendix H below. Return observations in gate. Never supply a numeric score. Assess every expected response, including missing responses. ADEQUATE in W1 means intelligible and responsive. Mark onTopic separately. Register applies only to W4. Cite a same-question passage for every nonblank response and issue; for missing content explain the absence. For each descriptor behind your best-fit placement, cite evidence. For grammar give the English structure name from local measurements when applicable, and whether it was used accurately in context. Measurements are observational and incomplete. Absence of a match does not prove absence of grammar. Diagnose GRAMMAR_TARGET_LEVEL_MISSING only when independently supported. For ABOVE_TARGET cite a descriptor for each target criterion and identify each exceeded area by the same criterion, evidenceId and performance level. Explain each issue in Vietnamese and include an actionable suggestion in its reason. Reserve C2 for Part 4. Use the feedback language for comments. " +
+    "Rate this single task using the task specification and Appendix H below. Return observations in gate. Never supply a numeric score. Assess every expected response, including missing responses. ADEQUATE in W1 means intelligible and responsive. Mark onTopic separately. Register applies only to W4. Opening, closing, contractions and informal words are observations to interpret in context, never automatic penalties. Cite a same-question passage for every nonblank response and issue; for missing content explain the absence. For each descriptor behind your best-fit placement, cite evidence. For grammar give the English structure name from local measurements when applicable, and whether it was used accurately in context. Measurements are observational and incomplete. Absence of a match does not prove absence of grammar. Diagnose GRAMMAR_TARGET_LEVEL_MISSING only when independently supported. For ABOVE_TARGET cite a descriptor for each target criterion and identify each exceeded area by the same criterion, evidenceId and performance level. Explain each issue in Vietnamese and include an actionable suggestion in its reason. Reserve C2 for Part 4. Use the feedback language for comments. " +
     JSON.stringify(spec);
   function rate(value: unknown, catalog: EvidencePassage[]) {
     const row = value as Record<string, unknown>;
@@ -230,7 +244,7 @@ export function writingGate(part: Part) {
         (i) => i.questionKey === q.questionKey && codes.includes(i.code),
       );
     const topical = (q: Q) =>
-      q.onTopic === "YES" &&
+      (q.onTopic === "YES" || (number === 1 && q.onTopic === "PARTIAL")) &&
       q.status !== "MISSING" &&
       q.status !== "OFF_TOPIC" &&
       !flagged(
@@ -264,16 +278,18 @@ export function writingGate(part: Part) {
         pos = q.response.indexOf(passage.text, pos + 1)
       ) {
         if (
-          !m.spans.some(
-            (s) => s.start < pos + passage.text.length && s.end > pos,
-          )
+          !majorityCopied(passage.text, pos, m.spans)
         )
           return true;
       }
       return false;
     }
+    const target = levels.indexOf(spec.targetGrammar!);
     const descriptors = g.descriptorEvidence.filter(
-      (d) => d.accurate === "YES" && eligible(d),
+      (d) =>
+        d.accurate === "YES" &&
+        eligible(d) &&
+        (d.criterion !== "GRAMMAR" || (structureLevel(d) ?? target) >= target),
     );
     function structureLevel(d: D) {
       const passage = passages.get(d.evidenceId)!;
@@ -285,9 +301,8 @@ export function writingGate(part: Part) {
           s.label.toLowerCase() === d.structure.toLowerCase() &&
           passage.text.includes(s.quote),
       );
-      return structure ? levels.indexOf(structure.level) : undefined;
+      return grammarEvidenceLevel(d.structure, target, !!structure);
     }
-    const target = levels.indexOf(spec.targetGrammar!);
     const required = [
       "TASK",
       "GRAMMAR",
@@ -339,7 +354,7 @@ export function writingGate(part: Part) {
       g.language === "NONE" ||
       questions.every(
         (q) =>
-          q.status === "OFF_TOPIC" ||
+          q.onTopic === "NO" || q.status === "OFF_TOPIC" ||
           q.status === "MISSING" ||
           flagged(q, "NO_MEANINGFUL_LANGUAGE", "MEMORISED_OFF_TOPIC"),
       )
@@ -350,6 +365,10 @@ export function writingGate(part: Part) {
       (has("W2_NOT_SENTENCES") || has("WORDS_PHRASES_ONLY") || onTopic !== 1)
     )
       cap(2, "W2_SENTENCES_AND_TOPIC");
+    const local = partTemplateSignals(measurements);
+    if (local.avoidanceOnly) cap(0, "MEMORISED_OFF_TOPIC");
+    const notSentences = number === 2 && !measurements.some(m => m.finiteVerbCandidate);
+    if (notSentences) cap(2, "W2_NOT_SENTENCES");
     if (number === 3) {
       cap(onTopic < 2 ? 1 : onTopic === 2 ? 3 : 5, "W3_TOPIC");
       if (adequate < 2) cap(2, "W3_ADEQUACY");
@@ -390,6 +409,9 @@ export function writingGate(part: Part) {
     }
     const strategy = strategies.get(number);
     const flags = new Set<string>();
+    if (local.templateHeavy) flags.add("TEMPLATE_HEAVY");
+    if (local.avoidanceOnly) flags.add("MEMORISED_OFF_TOPIC");
+    if (notSentences) flags.add("W2_NOT_SENTENCES");
     if (
       reasons.some(
         (r) =>
@@ -406,7 +428,13 @@ export function writingGate(part: Part) {
       reasons.includes("GRAMMAR_TARGET_LEVEL_MISSING")
     )
       flags.add("RATING_CAPPED_EVIDENCE");
-    if (g.descriptorEvidence.some((d) => !eligible(d)))
+    if (
+      g.descriptorEvidence.some(
+        (d) =>
+          !eligible(d) ||
+          (d.criterion === "GRAMMAR" && (structureLevel(d) ?? target) < target),
+      )
+    )
       flags.add("EVIDENCE_REJECTED");
     for (const code of ["TEMPLATE_HEAVY", "MEMORISED_OFF_TOPIC"])
       if (has(code)) flags.add(code);
@@ -445,6 +473,7 @@ export function writingGate(part: Part) {
         (reasons.length
           ? " · " + reasons.map((r) => explanations[r]).join(" ")
           : ""),
+      ...(number === 4 ? {registerObservations: measurements.map(m => ({questionKey: m.questionKey, ...m.registerSignals}))} : {}),
       gate: {
         ...g,
         measurements,

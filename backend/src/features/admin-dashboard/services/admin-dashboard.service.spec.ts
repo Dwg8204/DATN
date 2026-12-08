@@ -11,6 +11,7 @@ describe('AdminDashboardService', () => {
       newUserTrend: jest.fn().mockResolvedValue([]),
       testsCreated: jest.fn().mockResolvedValue([]),
       fullTests:jest.fn().mockResolvedValue({}),
+      registerReviews: jest.fn().mockResolvedValue([]),
       scaleReviews: jest.fn().mockResolvedValue([]),
       testActivity: jest.fn().mockResolvedValue([]),
     } as unknown as AdminDashboardRepository;

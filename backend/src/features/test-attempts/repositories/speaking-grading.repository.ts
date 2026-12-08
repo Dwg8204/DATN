@@ -98,7 +98,7 @@ export class SpeakingGradingRepository {
     return rows[0] as { used: number; reserved: number };
   }
 
-  async reserve(job: SpeakingJob, amount: number, model: string, snapshot: Record<string, unknown>, cap: number): Promise<string> {
+  async reserve(job: SpeakingJob, amount: number, model: string, snapshot: Record<string, unknown> & { partNumber: number }, cap: number): Promise<string> {
     return this.db.transaction(async manager => {
       await manager.query('SELECT pg_advisory_xact_lock(1760000011)');
       const valid = await manager.query(`SELECT attempt_id FROM speaking_grading_jobs WHERE attempt_id=$1 AND lease_token=$2
@@ -107,8 +107,11 @@ export class SpeakingGradingRepository {
       const rows = await manager.query(`SELECT COALESCE(sum(CASE WHEN state='RESERVED' THEN reserved_usd ELSE charged_usd END),0)::float8 AS total
         FROM speaking_ai_costs WHERE state='RESERVED' OR created_at>=date_trunc('month',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`);
       if (rows[0].total + amount > cap) throw new ApplicationError('SPEAKING_BUDGET_EXCEEDED', 'Ngân sách chấm AI tháng này đã hết.', 503);
-      await manager.query(`UPDATE speaking_grading_jobs SET config_snapshot=$3::jsonb WHERE attempt_id=$1 AND lease_token=$2`,
-        [job.attempt_id, job.lease_token, JSON.stringify(snapshot)]);
+      await manager.query(`UPDATE speaking_grading_jobs SET config_snapshot=jsonb_build_object('parts',
+        (CASE WHEN config_snapshot ? 'parts' THEN config_snapshot->'parts'
+              WHEN config_snapshot->>'partNumber' IN ('1','2','3','4') THEN jsonb_build_object(config_snapshot->>'partNumber',config_snapshot)
+              ELSE '{}'::jsonb END) || jsonb_build_object($4::text, $3::jsonb)) WHERE attempt_id=$1 AND lease_token=$2`,
+        [job.attempt_id, job.lease_token, JSON.stringify(snapshot), String(snapshot.partNumber)]);
       const result = await manager.query(`INSERT INTO speaking_ai_costs(attempt_id,provider,stage,model,reserved_usd)
         VALUES($1,'GEMINI','assessment',$2,$3) RETURNING id`, [job.attempt_id, model, amount]);
       return firstMutationRow<{ id: string }>(result).id;

@@ -1,8 +1,8 @@
 export const PREVIOUS_WRITING_GATE_VERSION = 'writing-prompt-v6-evidence-gated';
-export const WRITING_GATE_VERSION = 'writing-prompt-v7-teacher-feedback';
+export const WRITING_GATE_VERSION = 'writing-prompt-v8-grammar-evidence';
 export const WRITING_SCALE_PROMPT_VERSION = 'writing-prompt-v5-aptis-scales';
 export function usesWritingGate(version: string) {
-  return version === WRITING_GATE_VERSION || version === PREVIOUS_WRITING_GATE_VERSION;
+  return version === WRITING_GATE_VERSION || version === PREVIOUS_WRITING_GATE_VERSION || version === "writing-prompt-v7-teacher-feedback";
 }
 export const TEACHER_FEEDBACK = `
 Write learner-facing feedback as a teacher speaking directly to the learner (use “bạn” in Vietnamese).

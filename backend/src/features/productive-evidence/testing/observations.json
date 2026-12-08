@@ -1,0 +1,844 @@
+{
+  "W1-anchor": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p1:q1",
+        "evidenceIds": [
+          "p1:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p1:q2",
+        "evidenceIds": [
+          "p1:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p1:q3",
+        "evidenceIds": [
+          "p1:q3:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p1:q4",
+        "evidenceIds": [
+          "p1:q4:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p1:q5",
+        "evidenceIds": [
+          "p1:q5:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p1:q1:e0",
+        "structure": "Personal information",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "S1-anchor": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p1:q1",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p1:q1:e0"
+        ]
+      },
+      {
+        "key": "p1:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p1:q2:e0"
+        ]
+      },
+      {
+        "key": "p1:q3",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p1:q3:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p1:q3",
+        "evidenceId": "p1:q3:e0",
+        "structure": "Connecting words expressing cause and effect, contrast etc.",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "A2",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  },
+  "W2-anchor": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p2:q1",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p2:q1:e0",
+        "structure": "Would like + infinitive",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "S2-anchor": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p2:q1",
+        "status": "INADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ]
+      },
+      {
+        "key": "p2:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p2:q2:e0"
+        ]
+      },
+      {
+        "key": "p2:q3",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p2:q3:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p2:q1",
+        "evidenceId": "p2:q1:e0",
+        "structure": "Conditional modal",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "B1",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  },
+  "W3-anchor": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p3:q1",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q2",
+        "evidenceIds": [
+          "p3:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q3",
+        "evidenceIds": [
+          "p3:q3:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p3:q1:e0",
+        "structure": "Simple past",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "S3-anchor": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p3:q1",
+        "status": "INADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ]
+      },
+      {
+        "key": "p3:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p3:q2:e0"
+        ]
+      },
+      {
+        "key": "p3:q3",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p3:q3:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p3:q1",
+        "evidenceId": "p3:q1:e0",
+        "structure": "Conditional modal",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "B1",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  },
+  "W4-anchor": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p4:q1",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "CONSISTENT"
+      },
+      {
+        "questionKey": "p4:q2",
+        "evidenceIds": [
+          "p4:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "CONSISTENT"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p4:q1:e0",
+        "structure": "Present perfect passive",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "S4-anchor": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p4:q1",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ]
+      },
+      {
+        "key": "p4:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ]
+      },
+      {
+        "key": "p4:q3",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p4:q1",
+        "evidenceId": "p4:q1:e0",
+        "structure": "Relative clause",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "B2",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  },
+  "ladder-A2": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p3:q1",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q2",
+        "evidenceIds": [
+          "p3:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q3",
+        "evidenceIds": [
+          "p3:q3:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p3:q1:e0",
+        "structure": "Past continuous",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "ladder-B1": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "NO",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p3:q1",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q2",
+        "evidenceIds": [
+          "p3:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q3",
+        "evidenceIds": [
+          "p3:q3:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p3:q1:e0",
+        "structure": "Past perfect",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "ladder-B2": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p3:q1",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q2",
+        "evidenceIds": [
+          "p3:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      },
+      {
+        "questionKey": "p3:q3",
+        "evidenceIds": [
+          "p3:q3:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p3:q1:e0",
+        "structure": "Past perfect continuous",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "joined-templates": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p2:q1",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "status": "OFF_TOPIC",
+        "onTopic": "NO",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [
+      {
+        "questionKey": "p2:q1",
+        "code": "TEMPLATE_HEAVY",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "reason": "Offline replay of a recorded observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p2:q1:e0",
+        "structure": "Would like + infinitive",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "prompt-copy": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p2:q1",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "status": "OFF_TOPIC",
+        "onTopic": "NO",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [
+      {
+        "questionKey": "p2:q1",
+        "code": "PROMPT_COPY",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "reason": "Offline replay of a recorded observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p2:q1:e0",
+        "structure": "Would like + infinitive",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "avoidance": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p2:q1",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "status": "OFF_TOPIC",
+        "onTopic": "NO",
+        "register": "NA"
+      }
+    ],
+    "detectedIssues": [
+      {
+        "questionKey": "p2:q1",
+        "code": "MEMORISED_OFF_TOPIC",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "reason": "Offline replay of a recorded observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p2:q1:e0",
+        "structure": "Would like + infinitive",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "long-a2": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p4:q1",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "CONSISTENT"
+      },
+      {
+        "questionKey": "p4:q2",
+        "evidenceIds": [
+          "p4:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "CONSISTENT"
+      }
+    ],
+    "detectedIssues": [],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p4:q1:e0",
+        "structure": "Present perfect",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "wrong-register": {
+    "language": "PRESENT",
+    "levelPlacement": "TARGET",
+    "sustained": "YES",
+    "targetCriteriaMet": "NO",
+    "exceededAreas": [],
+    "questionAdequacy": [
+      {
+        "questionKey": "p4:q1",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "CONSISTENT"
+      },
+      {
+        "questionKey": "p4:q2",
+        "evidenceIds": [
+          "p4:q2:e0"
+        ],
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "register": "INCONSISTENT"
+      }
+    ],
+    "detectedIssues": [
+      {
+        "questionKey": "p4:q2",
+        "code": "W4_INFORMAL_IN_FORMAL",
+        "evidenceIds": [
+          "p4:q2:e0"
+        ],
+        "reason": "Offline replay of a recorded observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "descriptor": "Grammar in the cited passage",
+        "evidenceId": "p4:q1:e0",
+        "structure": "Present perfect passive",
+        "accurate": "YES"
+      }
+    ]
+  },
+  "no-comparison": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p3:q1",
+        "status": "INADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ]
+      },
+      {
+        "key": "p3:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p3:q2:e0"
+        ]
+      },
+      {
+        "key": "p3:q3",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p3:q3:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [
+      {
+        "code": "S3_NO_COMPARISON",
+        "questionKey": "p3:q1",
+        "evidenceIds": [
+          "p3:q1:e0"
+        ],
+        "reason": "Offline semantic observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p3:q1",
+        "evidenceId": "p3:q1:e0",
+        "structure": "Conditional modal",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "B1",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  },
+  "personal-only": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p4:q1",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ]
+      },
+      {
+        "key": "p4:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ]
+      },
+      {
+        "key": "p4:q3",
+        "status": "INADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [
+      {
+        "code": "S4_NO_ABSTRACT_DISCUSSION",
+        "questionKey": "p4:q3",
+        "evidenceIds": [
+          "p4:q1:e0"
+        ],
+        "reason": "Offline semantic observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p4:q1",
+        "evidenceId": "p4:q1:e0",
+        "structure": "Relative clause",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "B2",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  },
+  "no-photo": {
+    "placement": "TARGET",
+    "sustained": "YES",
+    "coherentTurn": "YES",
+    "questionAdequacy": [
+      {
+        "key": "p2:q1",
+        "status": "INADEQUATE",
+        "onTopic": "NO",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ]
+      },
+      {
+        "key": "p2:q2",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p2:q2:e0"
+        ]
+      },
+      {
+        "key": "p2:q3",
+        "status": "ADEQUATE",
+        "onTopic": "YES",
+        "evidenceIds": [
+          "p2:q3:e0"
+        ]
+      }
+    ],
+    "detectedIssues": [
+      {
+        "code": "S2_NO_PHOTO_DESCRIPTION",
+        "questionKey": "p2:q1",
+        "evidenceIds": [
+          "p2:q1:e0"
+        ],
+        "reason": "Offline semantic observation."
+      }
+    ],
+    "descriptorEvidence": [
+      {
+        "criterion": "GRAMMAR",
+        "questionKey": "p2:q1",
+        "evidenceId": "p2:q1:e0",
+        "structure": "Conditional modal",
+        "accurate": "YES",
+        "transcriptReliable": "YES",
+        "level": "B1",
+        "observation": "Provisional transcript-only fixture."
+      }
+    ]
+  }
+}

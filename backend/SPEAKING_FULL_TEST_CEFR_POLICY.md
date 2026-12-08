@@ -2,7 +2,7 @@
 
 ## Lượt chấm mới theo GĐ3
 
-Rubric `speaking-rubric-v8-evidence-gated` chấm riêng S1–S4. Mỗi Part dùng audio, ảnh của Part, transcript và đặc tả tương ứng. Máy chủ kiểm tra dẫn chứng, số câu đạt yêu cầu, mức ngữ pháp và điều kiện riêng của Part trước khi quy đổi bằng `aptis-productive-scale-v1`. Pronunciation và fluency dựa trên audio. Mức CEFR của full test được tính từ điểm /50, còn bài luyện một Part hiển thị điểm task.
+Rubric `speaking-rubric-v9-grammar-evidence` chấm riêng S1–S4. Mỗi Part dùng audio, ảnh của Part, transcript và đặc tả tương ứng. Máy chủ kiểm tra dẫn chứng, số câu đạt yêu cầu, mức ngữ pháp và điều kiện riêng của Part trước khi quy đổi bằng `aptis-productive-scale-v1`. Pronunciation và fluency dựa trên audio. Mức CEFR của full test được tính từ điểm /50, còn bài luyện một Part hiển thị điểm task.
 
 Khi một dẫn chứng ngữ pháp có thật nhưng chưa xác minh được và có thể quyết định việc vượt 2 điểm, kết quả ghi điểm tạm tính. Máy chủ lưu lý do, cờ rà soát và các dẫn chứng theo Part. Nếu một Part lỗi, các checkpoint của Part đã hoàn tất được dùng lại.
 

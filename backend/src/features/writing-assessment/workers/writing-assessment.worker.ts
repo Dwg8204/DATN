@@ -1,5 +1,5 @@
 import { GRADING_RELEASE } from '../../productive-evidence/grading-release';
-import { PREVIOUS_WRITING_GATE_VERSION, WRITING_GATE_VERSION } from '../writing-prompt-version';
+import { usesWritingGate, WRITING_GATE_VERSION } from '../writing-prompt-version';
 import { applyWritingScale } from '../services/writing-scale-result';
 import { PRODUCTIVE_SCALE_VERSION } from '../../test-attempts/policies/aptis-productive-scale';
 import { PersonalizationProgressService } from '../../personalization/services/personalization-progress.service';
@@ -13,7 +13,7 @@ import {
   writingInputHash,
 } from '../repositories/writing-grading-jobs.repository';
 import { WritingInputBuilder } from '../services/writing-input-builder.service';
-import { WritingAssessmentService } from '../services/writing-assessment.service';
+import { WritingAssessmentService, WritingPartErrors } from '../services/writing-assessment.service';
 import { WritingEvidenceError } from '../services/writing-evidence.error';
 import { isWritingInvalidOutput, writingAttemptLimit, writingRetryDelay } from '../writing-retry.policy';
 
@@ -67,8 +67,12 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
       stage = 'assess';
       const currentJob = job;
       let lastCallAt = 0;
-      const writing = job.config_snapshot.assessmentMode === 'PARTS_V1'
-        ? await this.assessor.assessByParts(input, job.config_snapshot, job.input_hash, job.stage_results,
+      const config = usesWritingGate(job.config_snapshot.promptVersion)
+        ? { ...job.config_snapshot, promptVersion: WRITING_GATE_VERSION }
+        : job.config_snapshot;
+      const effectiveHash = writingInputHash(input, config);
+      const writing = config.assessmentMode === 'PARTS_V1'
+        ? await this.assessor.assessByParts(input, config, effectiveHash, job.stage_results,
           async cache => {
             await this.jobs.checkpoint(currentJob, cache);
             this.logger.log(`Writing checkpoint: job=${currentJob.id} parts=${Object.keys(cache.parts).length} final=${!!cache.final}`);
@@ -84,14 +88,14 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
             await this.jobs.checkpoint(currentJob);
 
             this.logger.log(`Writing provider call: job=${currentJob.id} stage=${nextStage} model=${currentJob.config_snapshot.model}`);
-          }, job.last_validation_failure)
-        : await this.assessor.assess(input, job.config_snapshot);
+          }, effectiveHash === job.input_hash ? job.last_validation_failure : undefined)
+        : await this.assessor.assess(input, config);
       writing.metadata = {
-        ...(job.config_snapshot.promptVersion === WRITING_GATE_VERSION ? { gradingRelease: GRADING_RELEASE } : job.config_snapshot.promptVersion === PREVIOUS_WRITING_GATE_VERSION ? { gradingRelease: 'productive-grading-v2.0.0' } : {}),
+        ...(config.promptVersion === WRITING_GATE_VERSION ? { gradingRelease: GRADING_RELEASE } : {}),
         provider: job.config_snapshot.provider,
         model: job.config_snapshot.model,
         rubricVersion: job.config_snapshot.rubricVersion,
-        promptVersion: job.config_snapshot.promptVersion,
+        promptVersion: config.promptVersion,
         assessedAt: new Date().toISOString(),
         assessmentRevision: job.assessment_revision,
       };
@@ -134,7 +138,9 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
       const location = failure instanceof WritingEvidenceError ? failure.location : undefined;
       const limit = job ? writingAttemptLimit(job.config_snapshot.maxAttempts, failure.code) : 0;
       const retryAllowed = !!job && failure.retryable && job.attempt_count < limit;
-      this.logger.warn(`Writing assessment failed: job=${job?.id ?? 'none'} attempt=${job?.attempt_id ?? 'none'} stage=${stage} code=${failure.code} rule=${rule ?? 'none'} path=${location?.path ?? 'none'} questionKey=${location?.questionKey ?? 'none'} criterion=${location?.criterion ?? 'none'} run=${job?.attempt_count ?? 0} limit=${limit} retryable=${failure.retryable} retryAllowed=${retryAllowed} elapsedMs=${Date.now() - started}`);
+      const parallel = error instanceof WritingPartErrors ? error.parts : undefined;
+      const partSummary = parallel ? " parts=" + JSON.stringify(parallel) : "";
+      this.logger.warn(`Writing assessment failed: job=${job?.id ?? 'none'} attempt=${job?.attempt_id ?? 'none'} stage=${stage} code=${failure.code} rule=${rule ?? 'none'} path=${location?.path ?? 'none'} questionKey=${location?.questionKey ?? 'none'}${partSummary} criterion=${location?.criterion ?? 'none'} run=${job?.attempt_count ?? 0} limit=${limit} retryable=${failure.retryable} retryAllowed=${retryAllowed} elapsedMs=${Date.now() - started}`);
       if (job) {
         await this.jobs
           .fail(
@@ -142,7 +148,8 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
             failure.code,
             retryAllowed,
             writingRetryDelay(failure.code, job.attempt_count, failure.retryAfterMs),
-            isWritingInvalidOutput(failure.code) ? { stage, rule: rule ?? failure.code, ...location } : undefined,
+            parallel ? { stage, rule: rule ?? failure.code, parts: parallel } :
+              isWritingInvalidOutput(failure.code) ? { stage, rule: rule ?? failure.code, ...location } : undefined,
           )
           .catch((error) => {
             const code = error?.driverError?.code;
