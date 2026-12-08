@@ -282,3 +282,16 @@ it('v9 truyền nguyên điểm máy chủ, có Full Test và từ chối AI t�
   invented.report!.headline='Bạn đã tăng 9 điểm.';
   expect(()=>validateWeeklyContent(invented,'WEEKLY',job)).toThrow();
 });
+
+it('v9 chỉ cho AI viết "đã đạt mục tiêu" khi xét CEFR từng kỹ năng là REACHED',()=>{
+  const base=fixtureJob();
+  const cycle={version:'cycle-progress-v1' as const,target:'B2' as const,decision:null,week:1,checkpoint:null,
+    thresholds:{READING:38},baseline:null,history:[],measurement:null,reachedAt:null,fullTests:[]};
+  const learner={...base.learner,band:{...base.learner.band,overallEstimate:'B2',target:'B2' as const}};
+  const claim=()=>{const c=good();c.report!.bandClaim='TARGET_REACHED';return c;};
+  const notReached:ReportJob={...base,learner,promptVersion:'personal-weekly-v9',cycle:{...cycle,status:'NOT_REACHED'}};
+  expect(reportPromptInput('WEEKLY',notReached).validationContext.bandTargetStatus).toBe('NOT_REACHED');
+  expect(()=>validateWeeklyContent(claim(),'WEEKLY',notReached)).toThrow();
+  const reached:ReportJob={...notReached,cycle:{...cycle,status:'REACHED'}};
+  expect(validateWeeklyContent(claim(),'WEEKLY',reached)).toBeDefined();
+});

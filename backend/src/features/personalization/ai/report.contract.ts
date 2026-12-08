@@ -142,6 +142,13 @@ export function cyclePromptEvidence(cycle: NonNullable<ReportJob['cycle']>) {
   };
 }
 
+// v9 xét đạt mục tiêu theo CEFR từng kỹ năng, không theo band trung bình của hồ sơ cũ.
+function claimLearner(job: ReportJob) {
+  return job.cycle
+    ? { ...job.learner, outcome: { bandTargetStatus: job.cycle.status } }
+    : job.learner;
+}
+
 export function reportPromptInput(kind: ReportKind, job: ReportJob) {
   return {
     kind,
@@ -150,7 +157,7 @@ export function reportPromptInput(kind: ReportKind, job: ReportJob) {
     ...(job.cycle && {cycle: cyclePromptEvidence(job.cycle)}),
     isMidterm: kind === "MIDTERM",
     snapshot: job.learner,
-    validationContext: claimContext(job.learner),
+    validationContext: claimContext(claimLearner(job)),
     plan: {
       days: job.plan.days,
       minimumTestItems: minimumTestItems(job),
@@ -314,7 +321,7 @@ export function validateWeeklyContent(
     issues.push(
       ...groundedTextIssues(
         [value],
-        matchCount === undefined ? job.learner : { ...job.learner, matchCount },
+        matchCount === undefined ? claimLearner(job) : { ...claimLearner(job), matchCount },
       ),
     );
     if (groundedReport(job) && matchCount === undefined)
@@ -346,7 +353,7 @@ export function validateWeeklyContent(
       ])
     )
       throw new CommentValidationError(["REPORT_SCHEMA"]);
-    issues.push(...stateClaimIssues(report, job.learner));
+    issues.push(...stateClaimIssues(report, claimLearner(job)));
     issues.push(...citationIssues(report.nextSteps, report.citations, job));
     text(report.headline, 160, 40);
     text(report.narrative, 1600, 120);
