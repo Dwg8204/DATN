@@ -99,15 +99,29 @@ describe("Speaking evidence and server scoring", () => {
     h.raw.coherentTurn = "NO";
     expect(h.rate().rating.taskRating).toBe(2);
   });
-  it("uses review only when the unverified structure matters", () => {
+  it("marks an unreliable transcript even after a lower independent cap", () => {
     const h = sample(3);
     h.descriptor.transcriptReliable = "NO";
     expect(h.rate().rating.reviewRequired).toBe(true);
     h.rows[0].onTopic = h.rows[1].onTopic = "NO";
     expect(h.rate().rating).toMatchObject({
       taskRating: 1,
-      reviewRequired: false,
+      reviewRequired: true,
     });
+  });
+  it("rejects audio-only grammar and ignores a self-reported high band", () => {
+    const h = sample(4);
+    h.descriptor.structure = "Present simple";
+    h.descriptor.level = "C2";
+    expect(h.rate().rating.taskRating).toBe(2);
+    h.descriptor.structure = "Relative clauses";
+    h.descriptor.transcriptReliable = "NO";
+    h.descriptor.evidenceId = h.rows[0].key;
+    expect(h.rate().rating).toMatchObject({
+      taskRating: 2,
+      reviewRequired: true,
+    });
+    expect(h.rate().audit.flags).toContain("TRANSCRIPT_UNRELIABLE");
   });
   it("excludes copied passages and fabricated descriptor IDs", () => {
     const h = sample(4, "She had been waiting.");

@@ -181,6 +181,8 @@ function speaking(c: RegressionCase) {
     });
   }
   const gate = speakingGate(c.part, questions, evidence);
+  // S1: cite the third answer, "I admire my mother because she is patient and hardworking.".
+  const grammarRow = rows[c.part === 1 ? 2 : 0];
   const result = gate.rate(
     {
       placement: "TARGET",
@@ -191,10 +193,10 @@ function speaking(c: RegressionCase) {
       descriptorEvidence: [
         {
           criterion: "GRAMMAR",
-          questionKey: rows[0].key,
-          evidenceId: rows[0].evidenceIds[0],
+          questionKey: grammarRow.key,
+          evidenceId: grammarRow.evidenceIds[0],
           structure: {
-            1: "Present simple",
+            1: "Connecting words expressing cause and effect, contrast etc.",
             2: "Conditional modal",
             3: "Conditional modal",
             4: "Relative clause",

@@ -1,7 +1,11 @@
-import { GRADING_RELEASE, ISSUE_TAXONOMY_VERSION } from '../../productive-evidence/grading-release';
+import {
+  GRADING_RELEASE,
+  ISSUE_TAXONOMY_VERSION,
+} from "../../productive-evidence/grading-release";
 import { JsonSchema } from "../../../common/ai/ai-provider.interface";
 import { AiError } from "../../../common/ai/ai-error";
 import {
+  grammarEvidenceLevel,
   measureResponse,
   localVocabulary,
 } from "../../productive-evidence/productive-evidence";
@@ -272,8 +276,12 @@ export function writingGate(part: Part) {
       }
       return false;
     }
+    const target = levels.indexOf(spec.targetGrammar!);
     const descriptors = g.descriptorEvidence.filter(
-      (d) => d.accurate === "YES" && eligible(d),
+      (d) =>
+        d.accurate === "YES" &&
+        eligible(d) &&
+        (d.criterion !== "GRAMMAR" || (structureLevel(d) ?? target) >= target),
     );
     function structureLevel(d: D) {
       const passage = passages.get(d.evidenceId)!;
@@ -285,9 +293,8 @@ export function writingGate(part: Part) {
           s.label.toLowerCase() === d.structure.toLowerCase() &&
           passage.text.includes(s.quote),
       );
-      return structure ? levels.indexOf(structure.level) : undefined;
+      return grammarEvidenceLevel(d.structure, target, !!structure);
     }
-    const target = levels.indexOf(spec.targetGrammar!);
     const required = [
       "TASK",
       "GRAMMAR",
@@ -406,7 +413,13 @@ export function writingGate(part: Part) {
       reasons.includes("GRAMMAR_TARGET_LEVEL_MISSING")
     )
       flags.add("RATING_CAPPED_EVIDENCE");
-    if (g.descriptorEvidence.some((d) => !eligible(d)))
+    if (
+      g.descriptorEvidence.some(
+        (d) =>
+          !eligible(d) ||
+          (d.criterion === "GRAMMAR" && (structureLevel(d) ?? target) < target),
+      )
+    )
       flags.add("EVIDENCE_REJECTED");
     for (const code of ["TEMPLATE_HEAVY", "MEMORISED_OFF_TOPIC"])
       if (has(code)) flags.add(code);

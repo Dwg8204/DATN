@@ -9,7 +9,9 @@ import {
 function sample(number: number, response?: string) {
   const { input } = writingFixture(number);
   const part = input.parts[0];
-  if (response) part.questions[0].response = response;
+  if (response) {
+    for (const q of part.questions) q.response = response;
+  }
   const catalog = writingEvidenceCatalog(input);
   const gate = writingGate(part);
   const questions = part.questions.map((q) => ({
@@ -48,6 +50,36 @@ function sample(number: number, response?: string) {
   };
 }
 describe("Writing server rules", () => {
+  it.each([
+    [4, "I like dogs.", "Present simple", 2, false],
+    [
+      4,
+      "The manager that runs the club is helpful.",
+      "Relative clauses",
+      4,
+      false,
+    ],
+    [4, "They had already paid.", "Past perfect", 4, false],
+    [3, "I walked home.", "Past simple", 2, false],
+    [4, "They arrived.", "Unlisted structure", 4, true],
+  ] as const)(
+    "checks W%i grammar evidence in %s",
+    (part, text, label, score, review) => {
+      const h = sample(part, text);
+      h.observations.descriptorEvidence[0].structure = label;
+      expect(h.rate()).toMatchObject({
+        taskRating: score,
+        reviewRequired: review,
+      });
+    },
+  );
+  it("resolves a quoted clause after a semicolon and a newline", () => {
+    const h = sample(4, "We arrived;\nThey had already paid.");
+    h.observations.descriptorEvidence[0].structure = "Past perfect";
+    h.observations.descriptorEvidence[0].evidenceId =
+      h.questions[0].questionKey + ":e1";
+    expect(h.rate()).toMatchObject({ taskRating: 4, reviewRequired: false });
+  });
   it.each([
     [0, 0],
     [1, 1],
