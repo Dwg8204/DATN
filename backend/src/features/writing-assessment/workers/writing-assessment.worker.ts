@@ -13,7 +13,7 @@ import {
   writingInputHash,
 } from '../repositories/writing-grading-jobs.repository';
 import { WritingInputBuilder } from '../services/writing-input-builder.service';
-import { WritingAssessmentService } from '../services/writing-assessment.service';
+import { WritingAssessmentService, WritingPartErrors } from '../services/writing-assessment.service';
 import { WritingEvidenceError } from '../services/writing-evidence.error';
 import { isWritingInvalidOutput, writingAttemptLimit, writingRetryDelay } from '../writing-retry.policy';
 
@@ -134,7 +134,9 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
       const location = failure instanceof WritingEvidenceError ? failure.location : undefined;
       const limit = job ? writingAttemptLimit(job.config_snapshot.maxAttempts, failure.code) : 0;
       const retryAllowed = !!job && failure.retryable && job.attempt_count < limit;
-      this.logger.warn(`Writing assessment failed: job=${job?.id ?? 'none'} attempt=${job?.attempt_id ?? 'none'} stage=${stage} code=${failure.code} rule=${rule ?? 'none'} path=${location?.path ?? 'none'} questionKey=${location?.questionKey ?? 'none'} criterion=${location?.criterion ?? 'none'} run=${job?.attempt_count ?? 0} limit=${limit} retryable=${failure.retryable} retryAllowed=${retryAllowed} elapsedMs=${Date.now() - started}`);
+      const parallel = error instanceof WritingPartErrors ? error.parts : undefined;
+      const partSummary = parallel ? " parts=" + JSON.stringify(parallel) : "";
+      this.logger.warn(`Writing assessment failed: job=${job?.id ?? 'none'} attempt=${job?.attempt_id ?? 'none'} stage=${stage} code=${failure.code} rule=${rule ?? 'none'} path=${location?.path ?? 'none'} questionKey=${location?.questionKey ?? 'none'}${partSummary} criterion=${location?.criterion ?? 'none'} run=${job?.attempt_count ?? 0} limit=${limit} retryable=${failure.retryable} retryAllowed=${retryAllowed} elapsedMs=${Date.now() - started}`);
       if (job) {
         await this.jobs
           .fail(
@@ -142,7 +144,8 @@ export class WritingAssessmentWorker implements OnModuleInit, OnModuleDestroy {
             failure.code,
             retryAllowed,
             writingRetryDelay(failure.code, job.attempt_count, failure.retryAfterMs),
-            isWritingInvalidOutput(failure.code) ? { stage, rule: rule ?? failure.code, ...location } : undefined,
+            parallel ? { stage, rule: rule ?? failure.code, parts: parallel } :
+              isWritingInvalidOutput(failure.code) ? { stage, rule: rule ?? failure.code, ...location } : undefined,
           )
           .catch((error) => {
             const code = error?.driverError?.code;

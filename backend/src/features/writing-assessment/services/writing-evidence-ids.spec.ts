@@ -91,5 +91,25 @@ describe('Gemini Writing evidence-ID protocol', () => {
     await service.assessByParts(fixture.input, config, 'hash', cache, save, async () => {}, { ...repair, stage: 'summary' });
     expect(provider.generateStructured).toHaveBeenCalledTimes(1);
     expect(provider.generateStructured.mock.calls[0][0].input.repairInstruction).toBeDefined();
+
+    provider.generateStructured.mockClear();
+    provider.generateStructured
+      .mockRejectedValueOnce(new WritingEvidenceError('RULE_ONE', {path:'root.one',questionKey:'p1:q1'}))
+      .mockRejectedValueOnce(new WritingEvidenceError('RULE_TWO', {path:'root.two',questionKey:'p2:q1'}));
+    const failure = await service.assessByParts(fixture.input, config, 'hash', undefined, save, async () => {})
+      .then(() => { throw Error('Expected two failures'); }, error => error);
+    expect(failure.message).toBe('part_1=AI_WRITING_EVIDENCE_INVALID, part_2=AI_WRITING_EVIDENCE_INVALID');
+    expect(failure.parts.map((p: WritingRetryFeedback) => [p.stage, p.rule, p.questionKey])).toEqual([
+      ['part_1','RULE_ONE','p1:q1'], ['part_2','RULE_TWO','p2:q1'],
+    ]);
+    expect(Object.keys(cache!.parts).sort()).toEqual(['3','4']);
+    provider.generateStructured.mockClear();
+    await service.assessByParts(fixture.input, config, 'hash', cache, save, async () => {},
+      {stage:'part_1',rule:'RULE_ONE',parts:failure.parts});
+    expect(provider.generateStructured).toHaveBeenCalledTimes(3);
+    const requests = provider.generateStructured.mock.calls.map(([req]) => req.input.repairInstruction);
+    expect(requests[0]).toMatchObject({previousRule:'RULE_ONE',questionKey:'p1:q1'});
+    expect(requests[1]).toMatchObject({previousRule:'RULE_TWO',questionKey:'p2:q1'});
+    expect(requests[2]).toBeUndefined();
   });
 });

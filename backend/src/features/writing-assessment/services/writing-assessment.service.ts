@@ -1,3 +1,5 @@
+import { WritingEvidenceError } from './writing-evidence.error';
+import { isWritingInvalidOutput } from '../writing-retry.policy';
 import { writingGate } from './writing-gate';
 import { PREVIOUS_WRITING_GATE_VERSION, usesWritingGate, TEACHER_FEEDBACK, WRITING_GATE_VERSION, WRITING_SCALE_PROMPT_VERSION } from '../writing-prompt-version';
 import { blankWritingRating, takeWritingRating, writingRatingProtocol } from './writing-task-rating';
@@ -15,7 +17,7 @@ import { WritingAssessmentValidator } from './writing-assessment-validator.servi
 import { AiError } from '../../../common/ai/ai-error';
 import { WRITING_SUMMARY_PROMPT_V1 } from '../prompts/writing-summary-v1';
 import { evidenceIdSchema, resolveWritingEvidence, writingEvidenceCatalog, writingRepairInstruction,
-  WritingRetryFeedback, WRITING_EVIDENCE_IDS_INSTRUCTION } from './writing-evidence-ids';
+  WritingPartFailure, WritingRetryFeedback, WRITING_EVIDENCE_IDS_INSTRUCTION } from './writing-evidence-ids';
 
 export type WritingStageResults = {
   version: 1;
@@ -24,6 +26,13 @@ export type WritingStageResults = {
   ratings?: WritingAssessment['taskRatings'];
   final?: WritingAssessment;
 };
+
+export class WritingPartErrors extends AiError {
+  constructor(readonly parts: WritingPartFailure[], readonly writingStage: string, primary: AiError, retryAfterMs?: number) {
+    super(primary.code, primary.retryable, retryAfterMs, primary.validationRule);
+    this.message = parts.map(p => p.stage + "=" + p.code).join(", ");
+  }
+}
 
 @Injectable()
 export class WritingAssessmentService {
@@ -105,7 +114,9 @@ export class WritingAssessmentService {
       else {
         await beforeCall(`part_${part.partNumber}`);
 
-        assessed = await this.assess(partInput, config, feedback?.stage === `part_${part.partNumber}` ? feedback : undefined);
+        const stage = "part_" + part.partNumber;
+        const repair = feedback?.parts ? feedback.parts.find(p => p.stage === stage && isWritingInvalidOutput(p.code)) : feedback?.stage === stage ? feedback : undefined;
+        assessed = await this.assess(partInput, config, repair);
         if (scaled) {
           const { taskRatings, ...feedbackOnly } = assessed;
           cache.ratings = [...(cache.ratings ?? []).filter(row => row.partNumber !== part.partNumber), ...taskRatings!];
@@ -123,9 +134,28 @@ export class WritingAssessmentService {
     const parts:WritingAssessment['details']['parts']=[];
     if(gated){
       const settled=await Promise.allSettled(input.parts.map(runPart));
-      for(const [i,r] of settled.entries()){
-        if(r.status==='rejected'){if(r.reason instanceof Error)Object.assign(r.reason,{writingStage:'part_'+input.parts[i].partNumber});throw r.reason;}
-        parts.push(...r.value);
+      const failures: {stage: string; reason: unknown}[] = [];
+      for (const [i, result] of settled.entries()) {
+        if (result.status === "rejected") failures.push({stage: "part_" + input.parts[i].partNumber, reason: result.reason});
+        else parts.push(...result.value);
+      }
+      if (failures.length === 1) {
+        const {stage, reason} = failures[0];
+        throw Object.assign(reason instanceof Error ? reason : new AiError("WRITING_AI_UNAVAILABLE", true), {writingStage: stage});
+      }
+      if (failures.length) {
+        const errors = failures.map(({stage,reason}) => {
+          const error = reason instanceof AiError ? reason : new AiError("WRITING_AI_UNAVAILABLE", true);
+          const detail = {stage, code: error.code, rule: error.validationRule?.replace(/[^a-zA-Z0-9_.:[\]-]/g, "").slice(0,240) ?? error.code,
+            ...(reason instanceof WritingEvidenceError ? reason.location : {})};
+          return {error, detail};
+        });
+        // A validation error must not extend the retry budget of a provider outage.
+        const primary = errors.find(({error}) => !error.retryable)
+          ?? errors.find(({error}) => !isWritingInvalidOutput(error.code))
+          ?? errors[0];
+        throw new WritingPartErrors(errors.map(entry => entry.detail), primary.detail.stage, primary.error,
+          Math.max(...errors.map(({error}) => error.retryAfterMs ?? 0)) || undefined);
       }
     }else for(const part of input.parts)parts.push(...await runPart(part));
     cache.ratings?.sort((a,b)=>a.partNumber-b.partNumber);
