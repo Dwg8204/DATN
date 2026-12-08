@@ -6,16 +6,11 @@ import { SkillComponent } from '../../test-attempts/types/attempt.type';
 import { DEFAULT_ORDER } from './full-test-order.policy';
 import {
   APTIS_GENERAL_BANDS as bands,
+  APTIS_GENERAL_SEM as standardError,
   APTIS_GENERAL_CUT_SCORES as fullTestCutScores,
 } from '../../test-attempts/policies/aptis-general-cut-scores';
 export { fullTestCutScores };
 type Band = (typeof bands)[number];
-const standardError = {
-  LISTENING: 3.83,
-  READING: 4.03,
-  SPEAKING: 3.7,
-  WRITING: 2,
-};
 export interface CoreReference {
   mean: number | null;
   sd: number | null;

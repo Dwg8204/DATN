@@ -19,3 +19,7 @@ export const cyclePolicy = {
     exclusiveDay: true,
   },
 } as const;
+
+export function dynamicEnabled() {
+  return process.env.PERSONALIZATION_DYNAMIC_ENABLED?.toLowerCase() === 'true';
+}

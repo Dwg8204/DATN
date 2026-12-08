@@ -5,6 +5,10 @@ export function readingItemPoints(partNumber: number) {
   return pointsPerAnswer[partNumber];
 }
 
+export function roundReadingPoints(points: number) {
+  return Number(points.toFixed(2));
+}
+
 export function readingPartPoints(partNumber: number, count: number) {
-  return Number((count * readingItemPoints(partNumber)).toFixed(2));
+  return roundReadingPoints(count * readingItemPoints(partNumber));
 }
