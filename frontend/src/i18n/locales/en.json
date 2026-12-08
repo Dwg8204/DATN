@@ -1,7 +1,7 @@
 {
   "fullHistory": {
-    "rootCount":"Submitted skill attempts, including Full Test sections",
-    "started":"Sessions started",
+    "rootCount": "Submitted skill attempts, including Full Test sections",
+    "started": "Sessions started",
     "inside": "Within a Full Test",
     "include": "Include Full Test sections",
     "source": "Source",
@@ -29,7 +29,7 @@
     "status": "Status",
     "actions": "Actions",
     "view": "View result",
-    "coreSeparate":"reported separately",
+    "coreSeparate": "reported separately",
     "estimate": "AptiMate estimated CEFR",
     "COMPLETE": "Results ready",
     "WAITING_AI": "Waiting for assessment",
@@ -104,7 +104,7 @@
     "outputDevice": "Speakers and headphones",
     "inputDevice": "Microphone",
     "rules": "Test rules",
-    "nextSkill":"Up next",
+    "nextSkill": "Up next",
     "cancel": "Cancel",
     "scoreRule": "How scoring works",
     "resumedNotice": "Your active Full Test session has been reopened.",
@@ -180,7 +180,7 @@
     "unanswered": "Unanswered questions: {{count}}"
   },
   "fullTestAdmin": {
-    "order":"Section order",
+    "order": "Section order",
     "unpublishedChanges": "Unpublished changes",
     "searchTitle": "Search by test title",
     "noMatches": "No matching tests.",
@@ -273,10 +273,15 @@
       "taskFulfillment": "Task fulfillment"
     }
   },
-  "adminDashboardLabels": { "grammarVocab": "Grammar & Vocab" },
+  "adminDashboardLabels": {
+    "grammarVocab": "Grammar & Vocab"
+  },
   "passwordPolicy": {
     "logoutConfirmation": "Are you sure you want to log out?",
-    "moreInfo": "More information","requirements": "Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.", "nameLimit": "First name and last name must each be at most 100 characters."},
+    "moreInfo": "More information",
+    "requirements": "Password must contain at least 8 characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number and a special character.",
+    "nameLimit": "First name and last name must each be at most 100 characters."
+  },
   "personalization": {
     "grounding": {
       "coverage": "These groups include only analyzed errors with a matching lesson.",
@@ -311,8 +316,38 @@
     "refreshFailed": "Learning data could not be refreshed. Displayed data may be out of date. Please try again.",
     "retryLoad": "Try again",
     "placement": {
-      "assessedWithoutBand": "Assessment completed · Band unavailable","title":"Initial ability assessment","help":"Complete the three required skills for a suitable learning plan. Writing and Speaking are optional.","required":"Required","optional":"Optional","start":"Assess {{skill}}","unavailable":"No assessment available yet","goalWarning":"Your three required assessments are incomplete. You can still set a goal; the first week will prioritize missing assessments.","adminLabel":"Placement assessment","adminMissing":"No published placement assessment: {{skills}}","saveFailed":"Unable to update. Reload the list to get the latest version."},
-    "ability": {"missing":"Missing: {{skills}}","status":{"NONE":"No data","PRELIMINARY":"Preliminary","ESTIMATE":"Estimate"},"skills":{"GRAMMAR_VOCAB":"Grammar & Vocabulary","READING":"Reading","LISTENING":"Listening","WRITING":"Writing","SPEAKING":"Speaking"},"changeTitle":"Band changes by skill","skill":"Skill","baseline":"At the start","current":"Current","noBaseline":"No baseline profile was saved for this goal."},
+      "assessedWithoutBand": "Assessment completed · Band unavailable",
+      "title": "Initial ability assessment",
+      "help": "Complete the three required skills for a suitable learning plan. Writing and Speaking are optional.",
+      "required": "Required",
+      "optional": "Optional",
+      "start": "Assess {{skill}}",
+      "unavailable": "No assessment available yet",
+      "goalWarning": "Your three required assessments are incomplete. You can still set a goal; the first week will prioritize missing assessments.",
+      "adminLabel": "Placement assessment",
+      "adminMissing": "No published placement assessment: {{skills}}",
+      "saveFailed": "Unable to update. Reload the list to get the latest version."
+    },
+    "ability": {
+      "missing": "Missing: {{skills}}",
+      "status": {
+        "NONE": "No data",
+        "PRELIMINARY": "Preliminary",
+        "ESTIMATE": "Estimate"
+      },
+      "skills": {
+        "GRAMMAR_VOCAB": "Grammar & Vocabulary",
+        "READING": "Reading",
+        "LISTENING": "Listening",
+        "WRITING": "Writing",
+        "SPEAKING": "Speaking"
+      },
+      "changeTitle": "Band changes by skill",
+      "skill": "Skill",
+      "baseline": "At the start",
+      "current": "Current",
+      "noBaseline": "No baseline profile was saved for this goal."
+    },
     "recentReports": "Recent learning reports",
     "weeklyReport": "Week {{week}} report",
     "midtermReport": "Midterm report · Week {{week}}",
@@ -723,6 +758,8 @@
     }
   },
   "assessmentFlow": {
+    "budgetWait": "The daily {{skill}} grading budget has been reached. Your work is saved and grading will resume next day.",
+    "reconnecting": "Reconnecting to update your result.",
     "gradingWriting": "Your writing is being assessed by AI",
     "failedWriting": "Your writing could not be assessed because {{reason}}.",
     "grading": "Your submission is being assessed by AI",
@@ -952,7 +989,11 @@
     "bulkFolder": "Folder",
     "bulkStatus": "Status",
     "bulkNew": "new",
-    "bulkStatuses": { "ready": "Ready", "duplicate": "Duplicate — skip", "error": "Needs correction" },
+    "bulkStatuses": {
+      "ready": "Ready",
+      "duplicate": "Duplicate — skip",
+      "error": "Needs correction"
+    },
     "bulkConfirm": "Import valid words",
     "bulkClose": "Close",
     "bulkDone": "Imported {{created}} words, skipped {{duplicate}} duplicates, created {{folders}} folders.",

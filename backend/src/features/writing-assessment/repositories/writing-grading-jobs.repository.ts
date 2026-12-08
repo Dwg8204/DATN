@@ -37,7 +37,7 @@ export const writingInputHash = (input: WritingInput, config: WritingJobConfig) 
 
 @Injectable()
 export class WritingGradingJobsRepository {
-  constructor(readonly db: DataSource) {}
+  constructor(readonly db: DataSource) { }
   async enqueue(
     manager: EntityManager,
     attempt: LockedAttemptRow,
@@ -60,7 +60,7 @@ export class WritingGradingJobsRepository {
       `INSERT INTO writing_grading_jobs(attempt_id,assessment_revision,input_hash,config_snapshot,stage_results,last_validation_failure)
       VALUES($1,$2,$3,$4::jsonb,$5::jsonb,$6::jsonb)`,
       [attempt.id, revision, inputHash, JSON.stringify(config), JSON.stringify(inherited),
-        priorCache?.inputHash === inputHash && prior?.last_validation_failure ? JSON.stringify(prior.last_validation_failure) : null],
+      priorCache?.inputHash === inputHash && prior?.last_validation_failure ? JSON.stringify(prior.last_validation_failure) : null],
     );
     const rows = await manager.query(
       `UPDATE test_attempts SET assessment_revision=$2,grading_status='QUEUED',completed_at=NULL,
@@ -89,7 +89,7 @@ export class WritingGradingJobsRepository {
       const [job] = await manager.query('SELECT * FROM writing_grading_jobs WHERE id=$1 FOR UPDATE', [
         candidate.job_id,
       ]);
-      if (job.attempt_count >= writingAttemptLimit(job.config_snapshot.maxAttempts, job.error_code)) {
+      if (job.error_code !== 'WRITING_BUDGET_EXCEEDED' && job.attempt_count >= writingAttemptLimit(job.config_snapshot.maxAttempts, job.error_code)) {
         await manager.query(
           `UPDATE writing_grading_jobs SET status='FAILED',error_code='JOB_LEASE_EXPIRED',completed_at=now(),updated_at=now() WHERE id=$1`,
           [job.id],
@@ -101,7 +101,7 @@ export class WritingGradingJobsRepository {
         return null;
       }
       const result = await manager.query(
-        `UPDATE writing_grading_jobs SET status='PROCESSING',attempt_count=attempt_count+1,
+        `UPDATE writing_grading_jobs SET status='PROCESSING',attempt_count=attempt_count+1,error_code=CASE WHEN error_code='WRITING_BUDGET_EXCEEDED' THEN NULL ELSE error_code END,
         lease_token=$2,lease_expires_at=now()+interval '120 seconds',updated_at=now() WHERE id=$1 RETURNING *`,
         [job.id, randomUUID()],
       );
@@ -162,12 +162,15 @@ export class WritingGradingJobsRepository {
   async fail(job: WritingJob, code: string, retry: boolean, delayMs: number, feedback?: WritingRetryFeedback): Promise<void> {
     await this.db.transaction(async (manager) => {
       if (!(await this.ownedLease(manager, job))) return;
-      const status = retry && job.attempt_count < writingAttemptLimit(job.config_snapshot.maxAttempts, code) ? 'QUEUED' : 'FAILED';
+      const budgetWait = code === 'WRITING_BUDGET_EXCEEDED';
+      const shouldQueue = budgetWait || (retry && job.attempt_count < writingAttemptLimit(job.config_snapshot.maxAttempts, code));
+      const status = shouldQueue ? 'QUEUED' : 'FAILED';
       await manager.query(
-        `UPDATE writing_grading_jobs SET status=$2::varchar,error_code=$3,available_at=now()+($4::integer * interval '1 millisecond'),
+        `UPDATE writing_grading_jobs SET status=$2::varchar,error_code=$3,available_at=CASE WHEN $6 THEN (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh')+interval '1 day') AT TIME ZONE 'Asia/Ho_Chi_Minh' ELSE now()+($4::integer * interval '1 millisecond') END,
+        attempt_count=attempt_count-CASE WHEN $6 THEN 1 ELSE 0 END,
         lease_token=NULL,lease_expires_at=NULL,last_validation_failure=$5::jsonb,
         completed_at=CASE WHEN $2::varchar='FAILED' THEN now() ELSE NULL END,updated_at=now() WHERE id=$1`,
-        [job.id, status, code, Math.min(86400000, Math.max(1000, delayMs)), feedback ? JSON.stringify(feedback) : null],
+        [job.id, status, code, Math.min(86400000, Math.max(1000, delayMs)), feedback ? JSON.stringify(feedback) : null, budgetWait],
       );
       await manager.query(
         `UPDATE test_attempts SET grading_status=$2::grading_status,updated_at=now() WHERE id=$1 AND component='WRITING'`,

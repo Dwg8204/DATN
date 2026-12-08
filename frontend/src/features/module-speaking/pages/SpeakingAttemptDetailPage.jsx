@@ -59,7 +59,7 @@ export default function SpeakingAttemptDetailPage() {
     </nav>}
     {summary.data.result?.method === 'PENDING_AI' && <SpeakingAiConsentGate requireWhenDisabled><AssessmentProgress attemptId={attemptId} {...summary} /></SpeakingAiConsentGate>}
     <section className={styles.notice}><strong>{!isFullSkill ? t('speakingDetailedFeedback.partAssessment') : summary.data.result?.method === 'AI' ? ui("AI assessment · CEFR estimate") : ui("Assessment pending / legacy")}</strong>
-      <p>{!isFullSkill ? t('speakingDetailedFeedback.partCefrNotice') : summary.data.result?.gradingNotice || ui("Your recordings are saved. No AI assessment is available yet.")}</p></section>
+      <p>{!isFullSkill ? t('speakingDetailedFeedback.partCefrNotice') : (summary.data.result?.method !== 'PENDING_AI' && summary.data.result?.gradingNotice) || ui("Your recordings are saved. No AI assessment is available yet.")}</p></section>
     {!isFullSkill && speaking?.provider === 'RANDOM' && <p>{ui("Legacy simulated result; the audio has not been analyzed by AI.")}</p>}
     {isFullSkill && <section className={feedbackStyles.panel} aria-label={t('speakingDetailedFeedback.cefr')}>
       <h2>{t('speakingDetailedFeedback.cefr')}</h2>

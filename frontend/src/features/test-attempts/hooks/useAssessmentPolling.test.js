@@ -50,11 +50,10 @@ test('Writing and Speaking stop polling on completion and preserve data with a v
   }
 });
 
-test('long wait is explicit, refresh starts a new session, hidden tabs pause and attempt keys isolate data', async () => {
+test('long waits update automatically, hidden tabs pause and attempt keys isolate data', async () => {
   const h = harness(); h.render(); await settle();
   h.now = 300001; await h.tick();
-  assert.equal(h.render().paused, true); assert.equal(h.timers.size, 0);
-  h.render().refresh(); h.render(); await settle();
+  assert.equal(h.timers.size, 1);
   assert.equal(h.render().paused, false);
   const calls = h.calls; h.document.hidden = true; await h.tick(); assert.equal(h.calls, calls);
   h.document.hidden = false; h.listeners.get('visibilitychange')(); await settle(); assert.equal(h.calls, calls + 1);
@@ -63,17 +62,17 @@ test('long wait is explicit, refresh starts a new session, hidden tabs pause and
   h.dispose(); assert.equal(h.timers.size, 0);
 });
 
-test('scheduled retry extends polling, and returning to a paused tab rechecks without a submission', async () => {
+test('scheduled retry extends polling, and results update without a submission', async () => {
   const h = harness('SPEAKING');
   h.response = { component: 'SPEAKING', gradingStatus: 'QUEUED', assessment: { nextRetryAt: new Date(600000).toISOString() } };
   h.render(); await settle();
   h.now = 300001; await h.tick();
   assert.equal(h.render().paused, false);
   h.now = 900001; await h.tick();
-  assert.equal(h.render().paused, true);
+  assert.equal(h.render().paused, false);
   h.response = { component: 'SPEAKING', gradingStatus: 'COMPLETED' };
   const before = h.calls;
-  h.listeners.get('visibilitychange')(); await settle();
+  await h.tick();
   assert.equal(h.calls, before + 1);
   assert.equal(h.render().data.gradingStatus, 'COMPLETED');
   assert.equal(h.timers.size, 0);

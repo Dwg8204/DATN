@@ -33,7 +33,7 @@ export class TestAttemptsRepository {
     const job = rows[0];
     return {
       errorCode: job?.error_code ?? null,
-      nextRetryAt: job?.status === 'QUEUED' ? job.next_run_at : null,
+      nextRetryAt: (job?.status === 'QUEUED' || job?.status === 'BLOCKED') ? job.next_run_at : null,
       attempts: job?.failures ?? 0,
     };
   }

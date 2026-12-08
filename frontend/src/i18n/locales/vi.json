@@ -1,7 +1,7 @@
 {
   "fullHistory": {
-    "rootCount":"Lượt kỹ năng đã nộp, gồm các phần thuộc bài tổng hợp",
-    "started":"Phiên đã bắt đầu",
+    "rootCount": "Lượt kỹ năng đã nộp, gồm các phần thuộc bài tổng hợp",
+    "started": "Phiên đã bắt đầu",
     "inside": "Thuộc bài tổng hợp",
     "include": "Gồm lượt làm thuộc bài tổng hợp",
     "source": "Nguồn đề",
@@ -29,7 +29,7 @@
     "status": "Trạng thái",
     "actions": "Thao tác",
     "view": "Xem kết quả",
-    "coreSeparate":"báo riêng",
+    "coreSeparate": "báo riêng",
     "estimate": "CEFR ước tính của AptiMate",
     "COMPLETE": "Đã có kết quả",
     "WAITING_AI": "Đang chờ kết quả chấm",
@@ -104,7 +104,7 @@
     "outputDevice": "Loa và tai nghe",
     "inputDevice": "Micro thu âm",
     "rules": "Quy tắc làm bài",
-    "nextSkill":"Tiếp theo",
+    "nextSkill": "Tiếp theo",
     "cancel": "Hủy",
     "scoreRule": "Cách tính điểm",
     "resumedNotice": "Đã mở lại phiên Full Test bạn đang làm.",
@@ -180,7 +180,7 @@
     "unanswered": "Còn {{count}} câu chưa trả lời."
   },
   "fullTestAdmin": {
-    "order":"Thứ tự phần",
+    "order": "Thứ tự phần",
     "unpublishedChanges": "Có thay đổi chưa xuất bản",
     "searchTitle": "Tìm theo tên đề",
     "noMatches": "Không tìm thấy đề phù hợp.",
@@ -273,10 +273,15 @@
       "taskFulfillment": "Đáp ứng yêu cầu"
     }
   },
-  "adminDashboardLabels": { "grammarVocab": "Ng\u1eef ph\u00e1p & T\u1eeb v\u1ef1ng" },
+  "adminDashboardLabels": {
+    "grammarVocab": "Ng\u1eef ph\u00e1p & T\u1eeb v\u1ef1ng"
+  },
   "passwordPolicy": {
     "logoutConfirmation": "B\u1ea1n c\u00f3 ch\u1eafc ch\u1eafn mu\u1ed1n \u0111\u0103ng xu\u1ea5t kh\u1ecfi t\u00e0i kho\u1ea3n?",
-    "moreInfo": "Th\u00f4ng tin th\u00eam","requirements": "Mật khẩu phải có ít nhất 8 ký tự, gồm chữ hoa (A-Z), chữ thường (a-z), số và ký tự đặc biệt.", "nameLimit": "Họ và tên mỗi trường không được vượt quá 100 ký tự."},
+    "moreInfo": "Th\u00f4ng tin th\u00eam",
+    "requirements": "Mật khẩu phải có ít nhất 8 ký tự, gồm chữ hoa (A-Z), chữ thường (a-z), số và ký tự đặc biệt.",
+    "nameLimit": "Họ và tên mỗi trường không được vượt quá 100 ký tự."
+  },
   "personalization": {
     "grounding": {
       "coverage": "Các nhóm dưới đây chỉ gồm lỗi đã phân tích và tìm được bài học phù hợp.",
@@ -311,8 +316,38 @@
     "refreshFailed": "Chưa cập nhật được dữ liệu học tập. Dữ liệu đang hiển thị có thể chưa mới nhất. Vui lòng thử lại.",
     "retryLoad": "Thử lại",
     "placement": {
-      "assessedWithoutBand": "Đã đánh giá · Chưa có band ước lượng","title":"Đánh giá năng lực đầu vào","help":"Hoàn thành ba kỹ năng bắt buộc để AptiMate xây dựng lộ trình phù hợp. Viết và Nói là tùy chọn.","required":"Bắt buộc","optional":"Tùy chọn","start":"Đánh giá {{skill}}","unavailable":"Chưa có đề đánh giá","goalWarning":"Bạn chưa đánh giá đủ ba kỹ năng. Vẫn có thể đặt mục tiêu; tuần đầu sẽ ưu tiên các bài đánh giá còn thiếu.","adminLabel":"Đề đánh giá đầu vào","adminMissing":"Chưa có đề đánh giá đã xuất bản: {{skills}}","saveFailed":"Không thể cập nhật. Hãy tải lại danh sách để lấy phiên bản mới."},
-    "ability": {"missing":"Thiếu: {{skills}}","status":{"NONE":"Chưa có dữ liệu","PRELIMINARY":"Sơ bộ","ESTIMATE":"Ước lượng"},"skills":{"GRAMMAR_VOCAB":"Ngữ pháp & Từ vựng","READING":"Đọc","LISTENING":"Nghe","WRITING":"Viết","SPEAKING":"Nói"},"changeTitle":"Thay đổi band theo kỹ năng","skill":"Kỹ năng","baseline":"Đầu kỳ","current":"Hiện tại","noBaseline":"Mục tiêu này chưa lưu hồ sơ đầu kỳ."},
+      "assessedWithoutBand": "Đã đánh giá · Chưa có band ước lượng",
+      "title": "Đánh giá năng lực đầu vào",
+      "help": "Hoàn thành ba kỹ năng bắt buộc để AptiMate xây dựng lộ trình phù hợp. Viết và Nói là tùy chọn.",
+      "required": "Bắt buộc",
+      "optional": "Tùy chọn",
+      "start": "Đánh giá {{skill}}",
+      "unavailable": "Chưa có đề đánh giá",
+      "goalWarning": "Bạn chưa đánh giá đủ ba kỹ năng. Vẫn có thể đặt mục tiêu; tuần đầu sẽ ưu tiên các bài đánh giá còn thiếu.",
+      "adminLabel": "Đề đánh giá đầu vào",
+      "adminMissing": "Chưa có đề đánh giá đã xuất bản: {{skills}}",
+      "saveFailed": "Không thể cập nhật. Hãy tải lại danh sách để lấy phiên bản mới."
+    },
+    "ability": {
+      "missing": "Thiếu: {{skills}}",
+      "status": {
+        "NONE": "Chưa có dữ liệu",
+        "PRELIMINARY": "Sơ bộ",
+        "ESTIMATE": "Ước lượng"
+      },
+      "skills": {
+        "GRAMMAR_VOCAB": "Ngữ pháp & Từ vựng",
+        "READING": "Đọc",
+        "LISTENING": "Nghe",
+        "WRITING": "Viết",
+        "SPEAKING": "Nói"
+      },
+      "changeTitle": "Thay đổi band theo kỹ năng",
+      "skill": "Kỹ năng",
+      "baseline": "Đầu kỳ",
+      "current": "Hiện tại",
+      "noBaseline": "Mục tiêu này chưa lưu hồ sơ đầu kỳ."
+    },
     "recentReports": "Báo cáo học tập gần đây",
     "weeklyReport": "Báo cáo tuần {{week}}",
     "midtermReport": "Báo cáo giữa kỳ · Tuần {{week}}",
@@ -723,6 +758,8 @@
     }
   },
   "assessmentFlow": {
+    "budgetWait": "Đã hết ngân sách chấm {{skill}} hôm nay. Bài đã được lưu và sẽ tự động chấm tiếp vào ngày mai.",
+    "reconnecting": "Đang kết nối lại để cập nhật kết quả.",
     "gradingWriting": "Bài viết đang được chấm bởi AI",
     "failedWriting": "Bài viết không thể chấm xong do {{reason}}.",
     "grading": "Bài làm đang được chấm bởi AI",
@@ -952,7 +989,11 @@
     "bulkFolder": "Thư mục",
     "bulkStatus": "Trạng thái",
     "bulkNew": "mới",
-    "bulkStatuses": { "ready": "Sẵn sàng", "duplicate": "Trùng — bỏ qua", "error": "Cần sửa" },
+    "bulkStatuses": {
+      "ready": "Sẵn sàng",
+      "duplicate": "Trùng — bỏ qua",
+      "error": "Cần sửa"
+    },
     "bulkConfirm": "Nhập từ hợp lệ",
     "bulkClose": "Đóng",
     "bulkDone": "Đã thêm {{created}} từ, bỏ qua {{duplicate}} từ trùng, tạo {{folders}} folder.",
