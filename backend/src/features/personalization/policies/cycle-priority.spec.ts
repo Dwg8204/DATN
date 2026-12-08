@@ -2,7 +2,8 @@ import { decideCycle } from "./cycle-decision";
 import { cycleWeekPlan } from "./cycle-week-plan";
 import { PlanCandidate } from "./rule-plan";
 import { CycleDecision } from "./checkpoint-selection";
-import { Measurement, cycleTrend } from "./cycle-measurement";
+import { addDays } from "./calendar";
+import { CycleAttempt, Measurement, measureCycle } from "./cycle-measurement";
 
 type Step = "STANDARD" | "SCAFFOLD" | "MAINTENANCE";
 type Scenario = {
@@ -44,42 +45,52 @@ it.each(cases)("$name qua bốn tuần", ({ scores, expected, noEvidence }) => {
   const actual: Step[] = [];
   scores.forEach((score, index) => {
     const week = index + 1,
-      delta = index ? score - scores[index - 1] : null;
-    const measured: Measurement = {
-      version: "cycle-measure-v1",
-      measuredAt: new Date(Date.UTC(2026, 10, week * 7)).toISOString(),
+      startsOn = addDays("2026-11-02", index * 7);
+    const start = new Date(startsOn + "T00:00:00Z"),
+      nextWeek = addDays(startsOn, 7);
+    const end = new Date(nextWeek + "T00:00:00Z");
+    const attempts: CycleAttempt[] = [1, 2, 3, 4].flatMap((partNumber) => {
+      if (partNumber === 4 && week === noEvidence) return [];
+      const correct = score + (partNumber === 4 ? -3 : 1);
+      return [
+        {
+          component: "READING",
+          submittedAt: new Date(end.getTime() - 86400000),
+          status: "SUBMITTED",
+          reused: false,
+          source: partNumber === 4 ? "CHECKPOINT" : "PRACTICE",
+          result: {
+            schemaVersion: 1,
+            method: "OBJECTIVE",
+            score: correct,
+            maxScore: 50,
+            counts: { correct, incorrect: 50 - correct, skipped: 0 },
+            parts: [{ partNumber, score: correct, maxScore: 50 }],
+            items: Array.from({ length: 50 }, (_, i) => ({
+              key: `p${partNumber}:q${i + 1}`,
+              partNumber,
+              outcome: i < correct ? "CORRECT" : "INCORRECT",
+              score: Number(i < correct),
+              maxScore: 1,
+            })),
+          },
+        },
+      ];
+    });
+    const measured = measureCycle(attempts, {
+      start,
+      end,
+      measuredAt: end,
       week,
-      skills: [
-        {
-          component: "READING",
-          status: "FULL",
-          score50: score,
-          cefr: score >= 38 ? "B2" : "B1",
-          trendPrev: cycleTrend("READING", delta),
-          deltaPrev: delta,
-          deltaBaseline: null,
-          trendBaseline: null,
-          scoringVersion: null,
-        },
-      ],
-      parts: [
-        {
-          component: "READING",
-          part: 4,
-          ratio: score / 50,
-          earned: score,
-          possible: 50,
-          items: 50,
-          answered: 50,
-          weight: 50,
-          margin: null,
-          sources: { PRACTICE: 50 },
-          carriedFromWeek: week === noEvidence ? week - 1 : null,
-          scoringVersion: null,
-          hasLanguage: false,
-        },
-      ],
-    };
+      previous,
+    });
+    expect(
+      measured.skills.find((s) => s.component === "READING")?.score50,
+    ).toBeCloseTo(score);
+    if (week === noEvidence)
+      expect(measured.parts.find((p) => p.part === 4)?.carriedFromWeek).toBe(
+        week - 1,
+      );
     decision = decideCycle(
       measured,
       "B2",
@@ -110,10 +121,10 @@ it.each(cases)("$name qua bốn tuần", ({ scores, expected, noEvidence }) => {
       pool,
       decision,
       measured,
-      week,
-      "2026-12-07",
-      "2026-12-07",
-      "2026-12-13",
+      week + 1,
+      nextWeek,
+      nextWeek,
+      addDays(nextWeek, 6),
       2,
       14,
     );
@@ -123,7 +134,7 @@ it.each(cases)("$name qua bốn tuần", ({ scores, expected, noEvidence }) => {
     if (focus)
       expect(
         items
-          .filter((i) => i.scheduledOn === "2026-12-10")
+          .filter((i) => i.scheduledOn === addDays(nextWeek, 3))
           .map((i) => i.reason),
       ).toEqual(["SKILL_TEST"]);
     previous = measured;
