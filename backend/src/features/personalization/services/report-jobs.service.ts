@@ -1,3 +1,5 @@
+import { applyCyclePaperChoices } from '../repositories/cycle-paper-choice';
+import { readCycleDecision } from '../policies/checkpoint-selection';
 import { dynamicEnabled } from '../../../config/personalization-dynamic';
 import { PUBLIC_CHUNK_WHERE } from '../../retrieval/learner-knowledge.service';
 import { CommentValidationError } from '../ai/comment.contract';
@@ -247,7 +249,13 @@ export class ReportJobsService {
     if (today > job.plan.endsOn) return;
     let plan = await this.plans.findWeek(row.user_id, goal.id, job.plan.weekIndex, manager);
     // A START/queued report based on the pre-assessment snapshot must not undo R4.
-    if (dynamicEnabled() && (plan?.decision || goal.baseline_profile?.estimate?.source === 'PLACEMENT')) return;
+    if (dynamicEnabled() && (plan?.decision || goal.baseline_profile?.estimate?.source === 'PLACEMENT')) {
+      if (!plan?.decision) return;
+      const decision = readCycleDecision(plan.decision);
+      if (new Date(row.created_at) < new Date(decision.decidedAt)) return;
+      await applyCyclePaperChoices(manager,plan,decision,resolveAiItems(content,job),today);
+      return;
+    }
     if (plan?.replanned_after_placement_at && (row.kind === 'PLAN_START' ||
       new Date(row.created_at).getTime() <= new Date(plan.replanned_after_placement_at).getTime())) return;
     if (plan) await this.progress.syncPlan(manager, goal, plan, this.clock.now());

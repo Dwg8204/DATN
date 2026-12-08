@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { applyCyclePaperChoices } from "../../src/features/personalization/repositories/cycle-paper-choice";
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { withPersonalizationDatabase } from "./personalization-fixture";
@@ -139,16 +140,81 @@ withPersonalizationDatabase(async (db, user) => {
     )[0].decision,
     null,
   );
-  instant=new Date(now.getTime()+3*86400000);
-  const fixed=first.plan.items.find(i=>i.reason==='SKILL_TEST')!;
-  const result={method:'OBJECTIVE',items:[{key:'p4:q1',partNumber:4,outcome:'CORRECT',score:1,maxScore:1}],
-    parts:[{partNumber:4,score:1,maxScore:1}]};
-  await db.query(`INSERT INTO test_attempts(student_id,snapshot_id,component,scope,purpose,status,started_at,submitted_at,result)
+  const currentPlan = await plans.findWeek(user, goal.id, 2);
+  assert.ok(currentPlan?.decision);
+  const focusItem = first.plan.items.find((i) => i.reason === "FOCUS_PART")!;
+  const [spare] = await db.query(
+    `SELECT t.id FROM tests t WHERE t.component='READING' AND t.scope='PART' AND NOT EXISTS
+    (SELECT 1 FROM study_plan_items i WHERE i.plan_id=$1 AND i.test_id=t.id) LIMIT 1`,
+    [currentPlan.id],
+  );
+  assert.ok(spare);
+  const suggestion = {
+    activityType: "TEST" as const,
+    testId: spare.id,
+    component: "READING" as const,
+    partNumber: 4,
+    scheduledOn: focusItem.scheduledOn,
+    sortOrder: 0,
+    targetCount: 1,
+  };
+  await db.transaction((m) =>
+    applyCyclePaperChoices(
+      m,
+      currentPlan,
+      currentPlan.decision!,
+      [
+        {
+          ...suggestion,
+          scheduledOn: first.plan.items.find((i) => i.reason === "SKILL_TEST")!
+            .scheduledOn,
+        },
+        suggestion,
+      ],
+      first.today,
+    ),
+  );
+  const changed = await plans.findItems(user, currentPlan.id);
+  assert.equal(changed.find((i) => i.id === focusItem.id)?.test_id, spare.id);
+  assert.equal(
+    changed.find((i) => i.reason === "SKILL_TEST")?.test_id,
+    first.plan.items.find((i) => i.reason === "SKILL_TEST")!.testId,
+  );
+  console.log(
+    "PASS: AI can replace an unused paper inside the rule-selected Part; the fixed day is preserved.",
+  );
+  instant = new Date(now.getTime() + 3 * 86400000);
+  const fixed = first.plan.items.find((i) => i.reason === "SKILL_TEST")!;
+  const result = {
+    method: "OBJECTIVE",
+    items: [
+      {
+        key: "p4:q1",
+        partNumber: 4,
+        outcome: "CORRECT",
+        score: 1,
+        maxScore: 1,
+      },
+    ],
+    parts: [{ partNumber: 4, score: 1, maxScore: 1 }],
+  };
+  await db.query(
+    `INSERT INTO test_attempts(student_id,snapshot_id,component,scope,purpose,status,started_at,submitted_at,result)
     SELECT $1,published_snapshot_id,'READING','FULL_SKILL','PRACTICE','SUBMITTED',$3::timestamptz-interval '1 minute',$3,$4 FROM tests WHERE id=$2`,
-    [user,fixed.testId, instant, JSON.stringify(result)]);
-  const afterFull=await open();
-  assert.ok(!afterFull.plan.items.some(i=>i.reason==='CHECKPOINT' && i.component==='READING' && i.partNumber===4));
-  console.log('PASS: submitting the scheduled skill test removed the measured Part from day 7.');
+    [user, fixed.testId, instant, JSON.stringify(result)],
+  );
+  const afterFull = await open();
+  assert.ok(
+    !afterFull.plan.items.some(
+      (i) =>
+        i.reason === "CHECKPOINT" &&
+        i.component === "READING" &&
+        i.partNumber === 4,
+    ),
+  );
+  console.log(
+    "PASS: submitting the scheduled skill test removed the measured Part from day 7.",
+  );
   console.log(
     "PASS: rule decision persisted on next week, day 4 exclusive, day 7 checkpoint, idempotent second sync.",
   );
