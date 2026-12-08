@@ -8,7 +8,7 @@ import { AuthUser } from '../../auth/types/auth-user.type';
 import { readAbilityProfile } from '../../ai-shared/ability-profile.repository';
 import {
   missingPlacement,
-  PLACEMENT_REQUIRED,
+  requiredPlacement,
   placementTests,
   suggestedTarget,
 } from '../../ai-shared/placement';
@@ -31,7 +31,7 @@ export class AbilityProfileController {
     return {
       ...profile,
       placement: {
-        required: PLACEMENT_REQUIRED,
+        required: requiredPlacement(),
         missing,
         complete: missing.length === 0,
         tests: await placementTests(this.db.manager),

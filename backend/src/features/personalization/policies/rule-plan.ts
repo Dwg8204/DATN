@@ -60,6 +60,13 @@ export function buildRulePlan(
     (c): c is Extract<PlanCandidate, { activityType: "TEST" }> =>
       c.activityType === "TEST" && c.purpose === "PLACEMENT",
   );
+  const weekLength = dayNumber(endsOn) - dayNumber(startsOn) + 1;
+  const placementDays = placements.some(p => p.partNumber) ? placements.reduce<typeof placements[]>((days,p,i)=>{
+    const day = i % Math.min(3,weekLength);
+    if (days[day]?.length === 3) return days;
+    (days[day] ??= []).push(p);
+    return days;
+  },[]) : placements.map(p=>[p]);
   const mistakes = candidates.filter(
     (
       item,
@@ -83,7 +90,7 @@ export function buildRulePlan(
   const used = new Set<string>();
   const weekDays = dayNumber(endsOn) - dayNumber(startsOn) + 1;
   const weeklyBudget = Math.floor(requiredPace * weekDays);
-  const reserveFullTest = Boolean(full && placements.length < weekDays && Math.min(weeklyBudget, remainingTests) >= placements.length + 5);
+  const reserveFullTest = Boolean(full && placementDays.length < weekDays && Math.min(weeklyBudget, remainingTests) >= placements.length + 5);
   let skillCursor = 0,
     left = reserveFullTest ? Math.min(remainingTests, weeklyBudget) : remainingTests,
     reviewCursor = 0;
@@ -95,19 +102,20 @@ export function buildRulePlan(
       remainingTests === 0
         ? 1
         : Math.min(3, Math.max(0, Math.ceil(requiredPace)), left);
-    const placement = placements[day];
-    const fullDay = full && reserveFullTest && day === placements.length && left >= 5;
+    const dayPlacements = placementDays[day] ?? [];
+    const fullDay = full && reserveFullTest && day === placementDays.length && left >= 5;
     if (fullDay) {
       daily.push({activityType:"TEST",component:"FULL_TEST",testId:full.testId,targetCount:1,scheduledOn,sortOrder:0,reason:"FULL_TEST"});
       left-=5;
     }
-    if (placement) {
+    for (const placement of dayPlacements) {
       daily.push({
         activityType: "TEST",
         scheduledOn,
-        sortOrder: 0,
+        sortOrder: daily.length,
         targetCount: 1,
         component: placement.component,
+        ...(placement.partNumber && { partNumber: placement.partNumber }),
         testId: placement.testId,
         reason: "PLACEMENT",
       });

@@ -1,3 +1,4 @@
+import { dynamicEnabled } from '../../../config/personalization-dynamic';
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from '@nestjs/config';
 import { TOPIC_COVERAGE_SQL } from "../../topics/topics.service";
@@ -19,7 +20,7 @@ import { PlanCandidatesService } from "./plan-candidates.service";
 import { PersonalizationClock } from "./personalization-clock";
 import { MistakeSourceService } from "./mistake-source.service";
 import { ReportJobsService } from "./report-jobs.service";
-import { missingPlacement } from '../../ai-shared/placement';
+import { missingPlacement, PLACEMENT_REQUIRED } from '../../ai-shared/placement';
 import { AbilityProfile } from '../../ai-shared/ability-profile';
 import { readAbilityProfile } from '../../ai-shared/ability-profile.repository';
 
@@ -183,7 +184,8 @@ export class PlanService {
     )
       return false;
     const [placement] = await manager.query(
-      "SELECT 1 FROM study_plan_items WHERE plan_id=$1 AND reason='PLACEMENT' LIMIT 1",
+      `SELECT 1 FROM study_plan_items WHERE plan_id=$1 AND reason='PLACEMENT'
+       ${dynamicEnabled() ? "AND NOT EXISTS(SELECT 1 FROM study_plan_items productive WHERE productive.plan_id=$1 AND productive.reason='PLACEMENT' AND productive.component IN ('WRITING','SPEAKING'))" : ""} LIMIT 1`,
       [plan.id],
     );
     if (!placement) return false;
@@ -191,6 +193,7 @@ export class PlanService {
       missingPlacement(
         profile ??
           (await readAbilityProfile(manager, goal.user_id, this.clock.now())),
+        PLACEMENT_REQUIRED,
       ).length === 0
     );
   }

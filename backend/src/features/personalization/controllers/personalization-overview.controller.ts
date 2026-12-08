@@ -10,7 +10,7 @@ import { readAbilityProfile } from "../../ai-shared/ability-profile.repository";
 import {
   missingPlacement,
   placementTests,
-  PLACEMENT_REQUIRED,
+  requiredPlacement,
   suggestedTarget,
 } from "../../ai-shared/placement";
 import { GoalsService } from "../services/goals.service";
@@ -75,7 +75,7 @@ export class PersonalizationOverviewController {
       profile: {
         ...ability,
         placement: {
-          required: PLACEMENT_REQUIRED,
+          required: requiredPlacement(),
           missing,
           complete: missing.length === 0,
           tests,

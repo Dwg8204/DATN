@@ -4,7 +4,7 @@ import PageLoader from '../../../components/common/PageLoader.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { practiceAttemptsApi } from '../../test-attempts/services/practiceAttemptsApi';
+import { openPracticePart } from '../../test-attempts/services/practiceAttemptsApi';
 import styles from './Personalization.module.css';
 import ui from './LearningSurfaces.module.css';
 import PlacementReplanNotice from './PlacementReplanNotice';
@@ -62,14 +62,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
     setBusy(true);
     setError(false);
     try {
-      const attempt = await practiceAttemptsApi.start({
-        testId: item.testId,
-        attemptId: crypto.randomUUID(),
-        mode: item.partNumber ? `part${item.partNumber}` : 'full',
-      });
-      navigate(
-        `/${skill}/test/${attempt.scope === 'PART' ? `part${attempt.partNumber}` : 'part1'}?attemptId=${attempt.attemptId}&practice=true`,
-      );
+      await openPracticePart(navigate, skill, item.testId, item.partNumber);
     } catch {
       setError(true);
     } finally {

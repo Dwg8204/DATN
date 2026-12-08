@@ -9,7 +9,7 @@ import { SnapshotService } from "./snapshot.service";
 
 import {
   REGULAR_TEST_SQL,
-  PLACEMENT_REQUIRED,
+  requiredPlacement,
   placementTests,
 } from "../../ai-shared/placement";
 export { REGULAR_TEST_SQL } from "../../ai-shared/placement";
@@ -213,7 +213,7 @@ export class PlanCandidatesService {
         });
     if (weekIndex === 1) {
       const available = await placementTests(manager);
-      const missing = PLACEMENT_REQUIRED.filter(
+      const missing = requiredPlacement().filter(
         (skill) =>
           !snapshot.band.bySkill.some(
             (s) => s.skill === skill && (s.assessmentComplete ?? !!s.band),
@@ -229,6 +229,7 @@ export class PlanCandidatesService {
                   activityType: "TEST" as const,
                   testId: t.testId,
                   component: t.skill,
+                  ...(t.partNumber && { partNumber: t.partNumber }),
                   purpose: "PLACEMENT",
                   title: t.title,
                 },

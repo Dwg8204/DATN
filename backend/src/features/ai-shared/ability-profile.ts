@@ -1,3 +1,4 @@
+import { dynamicEnabled } from '../../config/personalization-dynamic';
 import { learningStats } from "./learning-statistics";
 import { LearningAttempt } from "./learning-statistics.types";
 import { readingCefrEstimate } from "../test-attempts/policies/reading-cefr.policy";
@@ -24,6 +25,7 @@ export interface AbilityAttempt extends LearningAttempt {
   component: SkillComponent;
   status: string;
   estimated_cefr?: string | null;
+  productive_placement?: boolean;
 }
 const average = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
@@ -62,7 +64,7 @@ export function buildAbilityProfile(
     return {
       skill,
       ...(scored && { scoreOutOf50: 50 * Number(scored.score) / Number(scored.max_score) }),
-      assessmentComplete: full.length > 0 || (skill === "GRAMMAR_VOCAB" && Boolean(scored)),
+      assessmentComplete: (dynamicEnabled() && real.some(r=>r.component===skill && r.productive_placement)) || full.length > 0 || (skill === "GRAMMAR_VOCAB" && Boolean(scored)),
       band: full.length
         ? CEFR_LABELS[
             Math.round(average(full.map((r) => CEFR_LEVELS[r.band!]))!)

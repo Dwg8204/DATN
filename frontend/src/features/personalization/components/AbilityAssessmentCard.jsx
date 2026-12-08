@@ -4,7 +4,7 @@ import SkillIcon from '../../../components/common/SkillIcon';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { practiceAttemptsApi } from '../../test-attempts/services/practiceAttemptsApi';
+import { openPracticePart } from '../../test-attempts/services/practiceAttemptsApi';
 import styles from './Personalization.module.css';
 import ui from './LearningSurfaces.module.css';
 const routes = {
@@ -34,18 +34,7 @@ export default function AbilityAssessmentCard({ profile, loadError = false }) {
     }
     setBusy(true);
     try {
-      const attempt = await practiceAttemptsApi.start({
-        testId: test.testId,
-        attemptId: crypto.randomUUID(),
-        mode: 'full',
-      });
-      navigate(
-        '/' +
-          route +
-          '/test/part1?attemptId=' +
-          attempt.attemptId +
-          '&practice=true',
-      );
+      await openPracticePart(navigate, route, test.testId, test.partNumber);
     } catch {
       setError(true);
     } finally {
