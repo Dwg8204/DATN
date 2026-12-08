@@ -22,7 +22,11 @@ export function cycleSkillPriority(
   const maintenanceSkills: CycleDecision["maintenanceSkills"] = [];
   for (const skill of measurement.skills) {
     const { component, score50 } = skill;
-    if (component === "GRAMMAR_VOCAB") continue;
+    // Aptis không báo CEFR cho Grammar & Vocab nên kỹ năng này luôn ở phần duy trì.
+    if (component === "GRAMMAR_VOCAB") {
+      maintenanceSkills.push(component);
+      continue;
+    }
     const maintained = previous?.maintenanceSkills.includes(component);
     const cut =
       APTIS_GENERAL_CUT_SCORES[component][APTIS_GENERAL_BANDS.indexOf(target)];

@@ -80,6 +80,7 @@ it("ưu tiên khoảng cách /50 trước, chỉ dùng task dưới 3 khi còn s
     cycleSkillPriority(highListening, "B2").focusSkills.map((s) => s.component),
   ).toEqual(["READING", "WRITING"]);
   expect(cycleSkillPriority(highListening, "B2").maintenanceSkills).toEqual([
+    "GRAMMAR_VOCAB",
     "LISTENING",
   ]);
 });
