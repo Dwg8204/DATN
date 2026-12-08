@@ -15,7 +15,7 @@ export default function GoalProgressCard({ data, error = false }) {
       <div className={ui.goalReadout}><strong>{progress.completed}<small> / {progress.targetTests}</small></strong><p>{t('personalization.goalSummary', data.goal)}</p></div>
       <progress className={controls.meter} aria-label={t('personalization.progressTitle')} value={Math.min(progress.completed, progress.targetTests)} max={progress.targetTests} />
       <p><strong>{t(`personalization.pace.${progress.status}`)}</strong> · {t('personalization.expected', { expected: progress.expected, pace: progress.requiredPace, days: progress.remainingDays })}</p>
-      {progress.targetReached && <p>{t(data.cycle ? 'personalization.cycle.REACHED' : 'personalization.reached')}</p>}
+      {progress.targetReached && <p>{t(data.cycle ? 'personalizationCycle.REACHED' : 'personalization.reached')}</p>}
       <p>CEFR · <strong>{data.snapshot.band?.overallEstimate ?? 'N/A'}</strong></p>
       <dl className={ui.goalSkills}>
         {['SPEAKING', 'LISTENING', 'GRAMMAR_VOCAB', 'READING', 'WRITING'].map(skill => (

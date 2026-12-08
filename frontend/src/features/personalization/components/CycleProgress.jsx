@@ -11,7 +11,7 @@ export default function CycleProgress({cycle,report=false}) {
   const [selected,setSelected]=useState('READING');
   const selectId=useId();
   if(!cycle) return null;
-  const label=key=>t('personalization.cycle.'+key);
+  const label=key=>t('personalizationCycle.'+key);
   const skill=component=>t('personalization.skills.'+component);
   const number=value=>value==null?label('unavailable'):value.toLocaleString(i18n.language,{maximumFractionDigits:2});
   const trend=value=>value ? label({'TĂNG':'up','GIẢM':'down','GIỮ':'hold'}[value]) : label('unavailable');
