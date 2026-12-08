@@ -5,6 +5,12 @@ import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { createDataSourceOptions } from '../../src/database/data-source-options';
 
+// Giá trị giả chỉ để khởi tạo AuthModule khi test dựng PersonalizationModule.
+process.env.JWT_ACCESS_SECRET ??= 'personalization-test-access-secret';
+process.env.JWT_REFRESH_SECRET ??= 'personalization-test-refresh-secret';
+process.env.JWT_ISSUER ??= 'aptimate-test';
+process.env.JWT_AUDIENCE ??= 'aptimate-test';
+
 export async function withPersonalizationDatabase(
   run: (db: DataSource, alice: string, bob: string) => Promise<void>,
 ) {

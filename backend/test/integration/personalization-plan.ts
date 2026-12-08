@@ -6,6 +6,10 @@ import * as assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { ExecutionContext, Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { RedisCacheModule } from '../../src/common/cache/redis-cache.module';
+import { FullTestEligibilityModule } from '../../src/features/full-tests/policies/full-test-eligibility.module';
+import { ConfigModule } from '@nestjs/config';
+import configuration from '../../src/config/configuration';
 import { DataSource } from 'typeorm';
 import * as request from 'supertest';
 import { withPersonalizationDatabase } from './personalization-fixture';
@@ -79,7 +83,7 @@ withPersonalizationDatabase(async (db, alice, bob) => {
   })
   class AttemptsFixture {}
   const module = await Test.createTestingModule({
-    imports: [DatabaseFixture, PersonalizationModule],
+    imports: [RedisCacheModule, FullTestEligibilityModule, ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [configuration] }), DatabaseFixture, PersonalizationModule],
   })
     .overrideModule(TestAttemptsModule)
     .useModule(AttemptsFixture)
