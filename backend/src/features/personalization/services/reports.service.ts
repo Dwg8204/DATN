@@ -1,3 +1,4 @@
+import { validateCycleProgress } from '../repositories/cycle-progress';
 import { dynamicEnabled } from '../../../config/personalization-dynamic';
 import { LearnerKnowledgeService } from '../../retrieval/learner-knowledge.service';
 import { Injectable, Optional } from '@nestjs/common';
@@ -32,6 +33,7 @@ export class ReportsService {
 
   private async present(row: LearningInsightRow) {
     const job = row.snapshot as unknown as ReportJob;
+    if(dynamicEnabled() && job.cycle) validateCycleProgress(job.cycle);
     return {
       id: row.id, goalId: row.goal_id, kind: row.kind, weekIndex: row.week_index,
       coversFrom: row.covers_from, coversTo: row.covers_to, status: row.status,

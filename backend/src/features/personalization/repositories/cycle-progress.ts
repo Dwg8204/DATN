@@ -1,3 +1,4 @@
+import * as Joi from 'joi';
 import { addDays, localDay, dayNumber } from '../policies/calendar';
 import { EntityManager } from 'typeorm';
 import { APTIS_GENERAL_BANDS, APTIS_GENERAL_CUT_SCORES } from '../../test-attempts/policies/aptis-general-cut-scores';
@@ -7,7 +8,7 @@ import { readCycleDecision } from '../policies/checkpoint-selection';
 import { readBaseline, readMeasurement } from '../policies/cycle-measurement';
 import { assessCycleGoal, compareFullTest, FullTestEvidence, usesCycleGoal } from '../policies/cycle-goal';
 
-export async function loadCycleProgress(manager:EntityManager,goal:LearningGoalRow,asOf:Date,week?:number) {
+export async function loadCycleProgress(manager:EntityManager,goal:LearningGoalRow,asOf:Date,week?:number):Promise<CycleProgress|null> {
   if(!usesCycleGoal(goal)) return null;
   const plans=await manager.query<Array<{week_index:number;measurement:unknown;decision:unknown;ends_on:string;checkpoint:string|null}>>(`SELECT week_index,measurement,decision,ends_on::text AS ends_on,
     (SELECT min(i.scheduled_on)::text FROM study_plan_items i WHERE i.plan_id=p.id AND i.reason='CHECKPOINT') AS checkpoint
@@ -42,7 +43,7 @@ export async function loadCycleProgress(manager:EntityManager,goal:LearningGoalR
   const status=assessCycleGoal(goal.target_cefr,measurement,eligible);
   const thresholds=Object.fromEntries(Object.entries(APTIS_GENERAL_CUT_SCORES).map(([key,cuts])=>
     [key,cuts[APTIS_GENERAL_BANDS.indexOf(goal.target_cefr)]]));
-  return {version:'cycle-progress-v1' as const,week:current?.week_index ?? null,checkpoint:current?.checkpoint ?? null,
+  const result={version:'cycle-progress-v1' as const,week:current?.week_index ?? null,checkpoint:current?.checkpoint ?? null,
     decision,
     target:goal.target_cefr,thresholds,history,measurement,baseline,status,
     reachedAt:status==='REACHED' ? eligible?.submittedAt ?? measurement?.measuredAt ?? null : null,
@@ -51,5 +52,39 @@ export async function loadCycleProgress(manager:EntityManager,goal:LearningGoalR
       const weekly=history.filter(m=>m.week<=examWeek).at(-1) ?? null;
       return {...compareFullTest(f,weekly,baseline),comparisonWeek:weekly?.week ?? null};
     })};
+  validateCycleProgress(result);
+  return result;
 }
-export type CycleProgress = NonNullable<Awaited<ReturnType<typeof loadCycleProgress>>>;
+export interface CycleProgress {
+  version:'cycle-progress-v1'; week:number|null; checkpoint:string|null;
+  target:LearningGoalRow['target_cefr']; thresholds:Record<string,number>;
+  decision:ReturnType<typeof readCycleDecision>|null; history:ReturnType<typeof readMeasurement>[];
+  measurement:ReturnType<typeof readMeasurement>|null; baseline:ReturnType<typeof readBaseline>|null;
+  status:ReturnType<typeof assessCycleGoal>; reachedAt:string|null;
+  fullTests:(ReturnType<typeof compareFullTest> & {comparisonWeek:number|null})[];
+}
+
+const compareSchema=Joi.object({delta:Joi.number().allow(null).required(),trend:Joi.string().valid('TĂNG','GIỮ','GIẢM',null).required()});
+const progressShape=Joi.object({
+  version:Joi.string().valid('cycle-progress-v1').required(),week:Joi.number().integer().positive().allow(null).required(),
+  checkpoint:Joi.string().isoDate().allow(null).required(), target:Joi.string().valid(...APTIS_GENERAL_BANDS).required(),
+  thresholds:Joi.object().pattern(Joi.string().valid(...Object.keys(APTIS_GENERAL_CUT_SCORES)),Joi.number().min(0).max(50)).required(),
+  history:Joi.array().required(),measurement:Joi.object().allow(null).required(),baseline:Joi.object().allow(null).required(),
+  decision:Joi.object().allow(null).required(),status:Joi.string().valid('REACHED','NOT_REACHED','INSUFFICIENT_DATA').required(),
+  reachedAt:Joi.string().isoDate().allow(null).required(),fullTests:Joi.array().items(Joi.object({
+    id:Joi.string().uuid().required(),submittedAt:Joi.string().isoDate().required(),status:Joi.string().valid('COMPLETE','ASSISTED','WAITING_AI','INSUFFICIENT').required(),
+    comparisonWeek:Joi.number().integer().allow(null).required(),components:Joi.array().items(Joi.object({
+      component:Joi.string().valid('GRAMMAR_VOCAB',...Object.keys(APTIS_GENERAL_CUT_SCORES)).required(),scaleScore:Joi.number().min(0).max(50).allow(null).required(),
+      cefr:Joi.string().valid(...APTIS_GENERAL_BANDS,null).required(),scoringVersion:Joi.string().allow(null).required(),
+      baseline:compareSchema.required(),measurement:compareSchema.required(),
+    })).required(),
+  })).required(),
+}).required();
+export function validateCycleProgress(value:unknown):asserts value is CycleProgress {
+  Joi.assert(value,progressShape,{convert:false});
+  const cycle=value as CycleProgress;
+  cycle.history.forEach(readMeasurement);
+  if(cycle.measurement) readMeasurement(cycle.measurement);
+  if(cycle.baseline) readBaseline(cycle.baseline);
+  if(cycle.decision) readCycleDecision(cycle.decision);
+}
