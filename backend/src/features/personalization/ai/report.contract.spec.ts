@@ -295,3 +295,16 @@ it('v9 chỉ cho AI viết "đã đạt mục tiêu" khi xét CEFR từng kỹ n
   const reached:ReportJob={...notReached,cycle:{...cycle,status:'REACHED'}};
   expect(validateWeeklyContent(claim(),'WEEKLY',reached)).toBeDefined();
 });
+
+it('v9 không chặn nhầm số thứ tự Part khi chặn AI tự ghi điểm',()=>{
+  const base=fixtureJob();
+  const job:ReportJob={...base,promptVersion:'personal-weekly-v9',cycle:{version:'cycle-progress-v1',target:'B2',status:'INSUFFICIENT_DATA',
+    decision:null,week:1,checkpoint:null,thresholds:{READING:38},baseline:null,history:[],measurement:null,reachedAt:null,fullTests:[]}};
+  const parts=good();
+  parts.report!.headline='Luyện tiếp Part 3,4 và Part 1 + Part 2.';
+  const issues=(value:WeeklyContent)=>{try{validateWeeklyContent(value,'WEEKLY',job);return ''}catch(e){return JSON.stringify(e)}};
+  expect(issues(parts)).not.toContain('CYCLE_NUMBERS_RENDERED_BY_SERVER');
+  const score=good();
+  score.report!.headline='Reading đạt 31,4 điểm.';
+  expect(issues(score)).toContain('CYCLE_NUMBERS_RENDERED_BY_SERVER');
+});

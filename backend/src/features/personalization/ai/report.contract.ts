@@ -317,7 +317,7 @@ export function validateWeeklyContent(
       fail("TEXT_LENGTH");
       return;
     }
-    if (job.cycle && /(?:[+−±]|\d+[.,]\d+|\d+\s*(?:%|\/\s*50|điểm))/u.test(value)) fail("CYCLE_NUMBERS_RENDERED_BY_SERVER");
+    if (job.cycle && /(?:[+−±]\s*\d|\d+(?:[.,]\d+)?\s*(?:%|\/\s*50|điểm))/u.test(value)) fail("CYCLE_NUMBERS_RENDERED_BY_SERVER");
     issues.push(
       ...groundedTextIssues(
         [value],
