@@ -473,6 +473,9 @@
     "aiReference": "Câu trả lời AI gợi ý · Chỉ để tham khảo"
   },
   "writingAi": {
+    "registerNotObserved": "Chưa ghi nhận",
+    "registerReviews": "Dấu hiệu văn phong trong hai email Writing Part 4",
+    "registerEmail": "Email {{number}} · Mở thư: {{opening}} · Kết thư: {{closing}} · Dạng rút gọn: {{contractions}} · Từ thân mật: {{informal}}",
     "scaleReviews": "Bài có chênh lệch CEFR cần rà soát (20 bài gần nhất)",
     "scaleReviewItem": "{{skill}} · {{id}} · Theo điểm: {{estimate}} · AI nhận định: {{opinion}}",
     "estimatedScore": "Điểm ước tính",

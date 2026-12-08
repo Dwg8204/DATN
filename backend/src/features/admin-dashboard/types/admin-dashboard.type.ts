@@ -53,6 +53,7 @@ export interface ScaleReviewRow {
 }
 export interface AdminDashboardResponse {
   fullTests:{started:number; completed:number; abandoned:number; waiting:number; published:number; distribution:Record<string,number>|null};
+  registerReviews: {id: string; emails: {questionKey: string; opening: string | null; closing: string | null; contractions: string[]; informalWords: string[]}[]}[];
   scaleReviews: ScaleReviewRow[];
   period: {
     key: DashboardPeriod;

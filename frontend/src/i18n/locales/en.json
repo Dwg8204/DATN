@@ -473,6 +473,9 @@
     "aiReference": "AI suggested answer · Reference only"
   },
   "writingAi": {
+    "registerNotObserved": "None observed",
+    "registerReviews": "Register observations for Writing Part 4 emails",
+    "registerEmail": "Email {{number}} · Opening: {{opening}} · Closing: {{closing}} · Contractions: {{contractions}} · Informal words: {{informal}}",
     "scaleReviews": "CEFR discrepancies for review (latest 20)",
     "scaleReviewItem": "{{skill}} · {{id}} · Score-based estimate: {{estimate}} · AI opinion: {{opinion}}",
     "estimatedScore": "Estimated score",

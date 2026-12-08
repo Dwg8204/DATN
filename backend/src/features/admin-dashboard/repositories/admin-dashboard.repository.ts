@@ -31,6 +31,15 @@ export class AdminDashboardRepository {
     return rows[0];
   }
 
+  registerReviews(range: DashboardRange) {
+    return this.dataSource.query<import('../types/admin-dashboard.type').AdminDashboardResponse['registerReviews']>(
+      `SELECT a.id, r->'registerObservations' AS emails FROM test_attempts a
+       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(a.result #> '{writing,taskRatings}')='array' THEN a.result #> '{writing,taskRatings}' ELSE '[]'::jsonb END) r
+       WHERE a.component='WRITING' AND a.completed_at >= $1 AND a.completed_at < $2
+         AND r->>'partNumber'='4' AND jsonb_typeof(r->'registerObservations')='array'
+       ORDER BY a.completed_at DESC, a.id LIMIT 20`, [range.start, range.end]);
+  }
+
   scaleReviews(range: DashboardRange): Promise<ScaleReviewRow[]> {
     return this.dataSource.query<ScaleReviewRow[]>(
       `SELECT id, component, estimated_cefr AS estimate,
