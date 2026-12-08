@@ -2730,6 +2730,16 @@
       "unavailable": "Chưa có",
       "notApplicable": "Không áp dụng",
       "pace": "Nhịp luyện",
+      "reasons": {
+        "BELOW_TARGET": "Còn thiếu {{gap}} điểm để đạt {{target}}.",
+        "PARTIAL_LOW_TASK": "Chưa đủ điểm toàn kỹ năng, đã có Part với điểm task dưới 3.",
+        "FIRST_FOCUS": "Part được ưu tiên lần đầu.",
+        "NO_NEW_DATA": "Tuần này chưa có dữ liệu mới cho Part này.",
+        "NO_PREVIOUS_PART": "Chưa có điểm Part tuần trước để so sánh.",
+        "PART_IMPROVED": "Điểm gộp của Part đã tăng.",
+        "PART_NOT_IMPROVED": "Điểm gộp của Part bằng hoặc thấp hơn tuần trước.",
+        "REVIEW_GOAL": "Điểm Part chưa tăng hai chu kỳ liên tiếp. Nếu nhịp luyện chưa đủ, bạn có thể xem lại thời hạn hoặc mức mục tiêu."
+      },
       "thisWeek": "Chu kỳ tuần này",
       "bySkill": "Tiến bộ kỹ năng",
       "progress": "Tiến bộ",

@@ -2730,6 +2730,16 @@
       "unavailable": "Unavailable",
       "notApplicable": "Not applicable",
       "pace": "Practice pace",
+      "reasons": {
+        "BELOW_TARGET": "{{gap}} points short of {{target}}.",
+        "PARTIAL_LOW_TASK": "No full skill score yet, and a Part has a task score below 3.",
+        "FIRST_FOCUS": "This Part is a priority for the first time.",
+        "NO_NEW_DATA": "No new data for this Part this week.",
+        "NO_PREVIOUS_PART": "No Part score from last week to compare with.",
+        "PART_IMPROVED": "The pooled Part score went up.",
+        "PART_NOT_IMPROVED": "The pooled Part score is the same as or lower than last week.",
+        "REVIEW_GOAL": "The Part score has not gone up for two cycles in a row. If your practice pace is not enough, you can review the deadline or the target level."
+      },
       "thisWeek": "This week’s cycle",
       "bySkill": "Skill progress",
       "progress": "Progress",

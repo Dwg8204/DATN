@@ -38,7 +38,7 @@ export function cycleSkillPriority(
         ranked.push({
           component,
           gap,
-          reason: `Còn thiếu ${gap.toLocaleString("vi-VN")} điểm để đạt ${target}.`,
+          reason: "BELOW_TARGET",
         });
       }
     } else if (maintained) {
@@ -60,13 +60,13 @@ export function cycleSkillPriority(
     ) {
       partial.push({
         component,
-        reason: "Chưa đủ điểm toàn kỹ năng, đã có Part với điểm task dưới 3.",
+        reason: "PARTIAL_LOW_TASK",
       });
     }
   }
   const scored = ranked
     .sort((a, b) => b.gap - a.gap)
-    .map(({ component, reason }) => ({ component, reason }));
+    .map(({ component, reason, gap }) => ({ component, reason, gap }));
   const focusSkills = [...scored, ...partial].slice(
     0,
     cyclePolicy.maxFocusSkills,

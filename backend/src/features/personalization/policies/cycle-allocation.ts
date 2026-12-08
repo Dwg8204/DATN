@@ -44,7 +44,7 @@ export function practiceMode(
     (p) => p.component === component && p.part === part,
   );
   if (!earlier)
-    return { mode: "STANDARD", reason: "Part được ưu tiên lần đầu." };
+    return { mode: "STANDARD", reason: "FIRST_FOCUS" };
   const latest = current.parts.find(
     (p) => p.component === component && p.part === part,
   );
@@ -52,7 +52,7 @@ export function practiceMode(
     return {
       mode: earlier.mode,
       unchangedCycles: earlier.unchangedCycles ?? 0,
-      reason: "Tuần này chưa có dữ liệu mới cho Part này.",
+      reason: "NO_NEW_DATA",
     };
   }
   const before = previous?.parts.find(
@@ -61,14 +61,14 @@ export function practiceMode(
   if (!before)
     return {
       mode: earlier.mode,
-      reason: "Chưa có điểm Part tuần trước để so sánh.",
+      reason: "NO_PREVIOUS_PART",
     };
   if (latest.ratio > before.ratio)
-    return { mode: "STANDARD", reason: "Điểm gộp của Part đã tăng." };
+    return { mode: "STANDARD", reason: "PART_IMPROVED" };
   const unchangedCycles = (earlier.unchangedCycles ?? 0) + 1;
   const reason =
     unchangedCycles >= cyclePolicy.unchangedCycles.suggestGoalReview
-      ? "Điểm Part chưa tăng hai chu kỳ liên tiếp. Nếu nhịp luyện chưa đủ, bạn có thể xem lại thời hạn hoặc mức mục tiêu."
-      : "Điểm gộp của Part bằng hoặc thấp hơn tuần trước.";
+      ? "REVIEW_GOAL"
+      : "PART_NOT_IMPROVED";
   return { mode: "SCAFFOLD", unchangedCycles, reason };
 }

@@ -19,13 +19,15 @@ export default function CycleProgress({cycle,report=false}) {
   const measured=cycle.measurement;
   const chart=cycle.history.map(m=>({week:m.week,score:m.skills.find(s=>s.component===selected)?.score50 ?? null}));
   const focus=cycle.decision?.focusParts ?? [];
+  // Bản ghi cũ lưu sẵn câu tiếng Việt, bản mới lưu mã lý do để dịch.
+  const reason=r=>i18n.exists('personalizationCycle.reasons.'+r.reason)?t('personalizationCycle.reasons.'+r.reason,{gap:number(r.gap),target:cycle.target}):r.reason;
   const status=s=>s.component==='GRAMMAR_VOCAB'?label('notApplicable'):s.status==='PARTIAL'?label('partial'):s.status==='STALE'?label('stale'):s.cefr ?? label('unavailable');
   return <>
     {!report && <section className={styles.card}>
       <h2>{label('thisWeek')}</h2>
       {cycle.decision ? <>
-        {cycle.decision.focusSkills.map(s=><p key={s.component}><strong>{skill(s.component)}</strong> · {s.reason}</p>)}
-        {focus.map(p=><p key={p.component+p.part}>{skill(p.component)} · Part {p.part} · {label(p.mode)}. {p.reason}</p>)}
+        {cycle.decision.focusSkills.map(s=><p key={s.component}><strong>{skill(s.component)}</strong> · {reason(s)}</p>)}
+        {focus.map(p=><p key={p.component+p.part}>{skill(p.component)} · Part {p.part} · {label(p.mode)}. {reason(p)}</p>)}
         {!focus.length && <p>{label('noFocus')}</p>}
         {cycle.checkpoint && <p>{label('checkpoint')} <time dateTime={cycle.checkpoint}>{new Date(cycle.checkpoint+'T00:00:00').toLocaleDateString(i18n.language)}</time></p>}
       </> : <p>{label('pending')}</p>}
@@ -59,7 +61,7 @@ export default function CycleProgress({cycle,report=false}) {
         <thead><tr>{['skill','part','ratio','margin','next'].map(k=><th key={k} scope="col">{label(k)}</th>)}</tr></thead>
         <tbody>{measured.parts.map(p=>{const next=focus.find(f=>f.component===p.component && f.part===p.part);return <tr key={p.component+p.part}>
           <th scope="row">{skill(p.component)}</th><td>{p.part}</td><td>{number(p.ratio*100)}%</td>
-          <td>{p.margin==null?label('notApplicable'):'± '+number(p.margin*100)+' '+label('pp')}</td><td>{next?label(next.mode)+'. '+next.reason:label('unavailable')}</td></tr>;})}</tbody>
+          <td>{p.margin==null?label('notApplicable'):'± '+number(p.margin*100)+' '+label('pp')}</td><td>{next?label(next.mode)+'. '+reason(next):label('unavailable')}</td></tr>;})}</tbody>
       </table></div></details>}
       {report && cycle.fullTests.map(exam=><section key={exam.id}>
         <h3><Link to={'/full-test/result/'+exam.id}>Full Test · {new Date(exam.submittedAt).toLocaleDateString(i18n.language)}</Link></h3>

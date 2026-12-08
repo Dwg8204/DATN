@@ -79,6 +79,9 @@ it("ưu tiên khoảng cách /50 trước, chỉ dùng task dưới 3 khi còn s
   expect(
     cycleSkillPriority(highListening, "B2").focusSkills.map((s) => s.component),
   ).toEqual(["READING", "WRITING"]);
+  expect(
+    cycleSkillPriority(highListening, "B2").focusSkills.map((s) => s.reason),
+  ).toEqual(["BELOW_TARGET", "PARTIAL_LOW_TASK"]);
   expect(cycleSkillPriority(highListening, "B2").maintenanceSkills).toEqual([
     "GRAMMAR_VOCAB",
     "LISTENING",

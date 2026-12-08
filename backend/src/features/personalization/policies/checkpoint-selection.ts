@@ -11,7 +11,8 @@ export interface CycleDecision {
   version: "cycle-rules-v1";
   decidedAt: string;
   basedOnWeek: number;
-  focusSkills: { component: SkillComponent; reason: string }[];
+  // reason là mã (BELOW_TARGET, PART_IMPROVED…) để giao diện dịch; bản ghi cũ có thể còn câu tiếng Việt.
+  focusSkills: { component: SkillComponent; reason: string; gap?: number }[];
   focusParts: (TargetPart & {
     mode: "STANDARD" | "SCAFFOLD";
     unchangedCycles?: number;
@@ -28,7 +29,7 @@ const schema = Joi.object({
   decidedAt: Joi.string().isoDate().required(),
   basedOnWeek: Joi.number().integer().min(0).required(),
   focusSkills: Joi.array()
-    .items(Joi.object({ component: skill, reason: text }))
+    .items(Joi.object({ component: skill, reason: text, gap: Joi.number() }))
     .unique("component")
     .required(),
   focusParts: Joi.array()
