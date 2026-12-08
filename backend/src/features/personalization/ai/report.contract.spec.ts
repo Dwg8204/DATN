@@ -265,3 +265,20 @@ it('reports FULL_TEST_PACE when five units exceed the remaining goal',()=>{
  try {validateWeeklyContent(content,'PLAN_START',job)}catch(error){expect(JSON.stringify(error)).toContain('FULL_TEST_PACE');return}
  throw new Error('Expected the Full Test pace limit');
 });
+
+it('v9 truyền nguyên điểm máy chủ, có Full Test và từ chối AI tự ghi số điểm',()=>{
+  const old=fixtureJob();
+  expect(reportPromptInput('WEEKLY',old)).not.toHaveProperty('cycle');
+  const job:ReportJob={...old,promptVersion:'personal-weekly-v9',cycle:{
+    version:'cycle-progress-v1',target:'B2',status:'INSUFFICIENT_DATA',decision:null,week:1,checkpoint:null,
+    thresholds:{READING:38},baseline:null,history:[],measurement:null,reachedAt:null,
+    fullTests:[{id:'private-attempt',submittedAt:'2026-12-07T00:00:00Z',status:'ASSISTED',components:[],comparisonWeek:1}]
+  }};
+  const prompt=reportPromptInput('WEEKLY',job);
+  expect(prompt.cycle?.fullTests[0]).toMatchObject({status:'ASSISTED'});
+  expect(JSON.stringify(prompt.cycle)).not.toContain('private-attempt');
+  expect(validateWeeklyContent(good(),'WEEKLY',job)).toBeDefined();
+  const invented=good();
+  invented.report!.headline='Bạn đã tăng 9 điểm.';
+  expect(()=>validateWeeklyContent(invented,'WEEKLY',job)).toThrow();
+});
