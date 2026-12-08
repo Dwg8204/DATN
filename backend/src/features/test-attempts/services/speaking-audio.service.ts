@@ -29,9 +29,12 @@ export class SpeakingAudioService {
     let parsed: URL;
     try { parsed = new URL(url); } catch { throw new Error('AUDIO_SOURCE_NOT_ALLOWED'); }
     const prefix = `/${this.config.cloud}/${image ? 'image' : 'video'}/upload/`;
-    if (parsed.protocol !== 'https:' || parsed.hostname !== 'res.cloudinary.com' || parsed.port || parsed.username || parsed.password ||
-      !parsed.pathname.startsWith(prefix) || !image && !parsed.pathname.includes(`/${this.config.folder}/candidate-recordings/`) ||
-      parsed.search || parsed.hash) throw new Error('AUDIO_SOURCE_NOT_ALLOWED');
+    const cloudinaryMedia = parsed.hostname === 'res.cloudinary.com' && parsed.pathname.startsWith(prefix) &&
+      (image || parsed.pathname.includes(`/${this.config.folder}/candidate-recordings/`));
+    const catalogImage = image && parsed.hostname === 'aptis4success.com' &&
+      /^\/assets\/[\w.-]+\.(?:webp|jpe?g|png)$/i.test(parsed.pathname);
+    if (parsed.protocol !== 'https:' || parsed.port || parsed.username || parsed.password ||
+      parsed.search || parsed.hash || !(cloudinaryMedia || catalogImage)) throw new Error('AUDIO_SOURCE_NOT_ALLOWED');
     const response = await fetch(parsed, { redirect: 'error', signal: AbortSignal.timeout(30_000) });
     if (!response.ok || !response.body) throw new Error('AUDIO_DOWNLOAD_FAILED');
     const chunks: Buffer[] = [];
