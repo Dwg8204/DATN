@@ -14,6 +14,7 @@ export interface CycleDecision {
   focusSkills: { component: SkillComponent; reason: string }[];
   focusParts: (TargetPart & {
     mode: "STANDARD" | "SCAFFOLD";
+    unchangedCycles?: number;
     reason: string;
   })[];
   maintenanceSkills: SkillComponent[];
@@ -36,6 +37,7 @@ const schema = Joi.object({
       Joi.object({
         component: skill,
         part: Joi.number().integer().min(1).max(4).required(),
+        unchangedCycles: Joi.number().integer().min(0),
         mode: Joi.string().valid("STANDARD", "SCAFFOLD").required(),
         reason: text,
       }),
