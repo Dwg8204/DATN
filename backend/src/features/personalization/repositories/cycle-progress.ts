@@ -10,10 +10,11 @@ import { assessCycleGoal, compareFullTest, FullTestEvidence, usesCycleGoal } fro
 
 export async function loadCycleProgress(manager:EntityManager,goal:LearningGoalRow,asOf:Date,week?:number):Promise<CycleProgress|null> {
   if(!usesCycleGoal(goal)) return null;
-  const plans=await manager.query<Array<{week_index:number;measurement:unknown;decision:unknown;ends_on:string;checkpoint:string|null}>>(`SELECT week_index,measurement,decision,ends_on::text AS ends_on,
+  const plans=await manager.query<Array<{week_index:number;measurement:unknown;decision:unknown;ends_on:string;week_end:Date;checkpoint:string|null}>>(`SELECT week_index,measurement,decision,ends_on::text AS ends_on,
+    ((ends_on+1)::timestamp AT TIME ZONE $4)-interval '1 millisecond' AS week_end,
     (SELECT min(i.scheduled_on)::text FROM study_plan_items i WHERE i.plan_id=p.id AND i.reason='CHECKPOINT') AS checkpoint
     FROM study_plans p WHERE user_id=$1 AND goal_id=$2 AND ($3::int IS NULL OR week_index<=$3+1)
-    ORDER BY week_index`,[goal.user_id,goal.id,week ?? null]);
+    ORDER BY week_index`,[goal.user_id,goal.id,week ?? null,goal.timezone]);
   const history=plans.filter(p=>p.measurement && (week===undefined || p.week_index<=week)).map(p=>readMeasurement(p.measurement))
     .filter(m=>new Date(m.measuredAt)<=asOf);
   const measurement=history.at(-1) ?? null;
@@ -40,16 +41,23 @@ export async function loadCycleProgress(manager:EntityManager,goal:LearningGoalR
   const fullTests:FullTestEvidence[]=exams.map((e:{id:string;submitted_at:Date;status:string;components:FullTestEvidence['components']|null})=>
     ({id:e.id,submittedAt:e.submitted_at.toISOString(),status:e.status,components:e.components ?? []}));
   const eligible=fullTests.find((f:FullTestEvidence)=>f.status==='COMPLETE') ?? null;
-  const status=assessCycleGoal(goal.target_cefr,measurement,eligible);
+  const examWeek=(f:FullTestEvidence)=>Math.floor((dayNumber(localDay(new Date(f.submittedAt),goal.timezone))-dayNumber(goal.start_date))/7)+1;
+  const fullWeek=eligible ? examWeek(eligible) : null;
+  const status=assessCycleGoal(goal.target_cefr,measurement,eligible,fullWeek);
+  const fullFirst=!!eligible && (!measurement || fullWeek! >= measurement.week);
+  // Ngày đạt là ngày cuối tuần đo, không phải lúc chốt bản đo sau hạn làm bù.
+  const weekEnd=plans.find(p=>p.week_index===measurement?.week)?.week_end;
+  const weeklyReachedAt=measurement ? (weekEnd
+    ? new Date(Math.min(new Date(measurement.measuredAt).getTime(),new Date(weekEnd).getTime())).toISOString()
+    : measurement.measuredAt) : null;
   const thresholds=Object.fromEntries(Object.entries(APTIS_GENERAL_CUT_SCORES).map(([key,cuts])=>
     [key,cuts[APTIS_GENERAL_BANDS.indexOf(goal.target_cefr)]]));
   const result={version:'cycle-progress-v1' as const,week:current?.week_index ?? null,checkpoint:current?.checkpoint ?? null,
     decision,
     target:goal.target_cefr,thresholds,history,measurement,baseline,status,
-    reachedAt:status==='REACHED' ? eligible?.submittedAt ?? measurement?.measuredAt ?? null : null,
+    reachedAt:status==='REACHED' ? (fullFirst ? eligible!.submittedAt : weeklyReachedAt ?? eligible?.submittedAt ?? null) : null,
     fullTests:fullTests.filter(f=>week===undefined || localDay(new Date(f.submittedAt),goal.timezone)>=addDays(goal.start_date,(week-1)*7)).map(f=>{
-      const examWeek=Math.floor((dayNumber(localDay(new Date(f.submittedAt),goal.timezone))-dayNumber(goal.start_date))/7)+1;
-      const weekly=history.filter(m=>m.week<=examWeek).at(-1) ?? null;
+      const weekly=history.filter(m=>m.week<=examWeek(f)).at(-1) ?? null;
       return {...compareFullTest(f,weekly,baseline),comparisonWeek:weekly?.week ?? null};
     })};
   validateCycleProgress(result);

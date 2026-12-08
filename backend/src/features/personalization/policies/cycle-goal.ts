@@ -14,17 +14,22 @@ export interface FullTestEvidence {
   status: string;
   components: {component: SkillComponent; scaleScore: number|null; cefr:string|null; scoringVersion:string|null}[];
 }
-export function assessCycleGoal(target:TargetCefr, measurement:Measurement|null, full:FullTestEvidence|null) {
+// Full Test chỉ được ưu tiên khi làm cùng tuần hoặc sau tuần đo gần nhất (fullWeek >= measurement.week).
+export function assessCycleGoal(target:TargetCefr, measurement:Measurement|null, full:FullTestEvidence|null, fullWeek:number|null=null) {
   const components=Object.keys(APTIS_GENERAL_CUT_SCORES) as (keyof typeof APTIS_GENERAL_CUT_SCORES)[];
-  const useFull=full?.status==='COMPLETE';
+  const complete=full?.status==='COMPLETE' ? full : null;
+  const fullFirst=!!complete && (!measurement || (fullWeek ?? Infinity) >= measurement.week);
   const levels=components.map(component=>{
     const measured=measurement?.skills.find(s=>s.component===component);
-    return useFull ? full.components.find(s=>s.component===component)?.cefr :
-      measured?.status==='FULL' ? measured.cefr : null;
+    const weekly=measured?.status==='FULL' ? measured.cefr : null;
+    const exam=complete?.components.find(s=>s.component===component)?.cefr ?? null;
+    return fullFirst ? exam ?? weekly : weekly ?? exam;
   });
-  if(levels.some(level=>!APTIS_GENERAL_BANDS.includes(level as TargetCefr))) return 'INSUFFICIENT_DATA' as const;
-  return levels.every(level=>APTIS_GENERAL_BANDS.indexOf(level as TargetCefr)>=APTIS_GENERAL_BANDS.indexOf(target))
-    ? 'REACHED' as const : 'NOT_REACHED' as const;
+  const rank=(level:string|null)=>APTIS_GENERAL_BANDS.indexOf(level as TargetCefr);
+  // Đã có kỹ năng đo được dưới mục tiêu thì kết luận chưa đạt, không chờ đủ dữ liệu.
+  if(levels.some(level=>rank(level)>=0 && rank(level)<rank(target))) return 'NOT_REACHED' as const;
+  if(levels.some(level=>rank(level)<0)) return 'INSUFFICIENT_DATA' as const;
+  return 'REACHED' as const;
 }
 export function compareFullTest(full:FullTestEvidence, measurement:Measurement|null, baseline:Measurement|null) {
   return {...full,components:full.components.map(row=>{

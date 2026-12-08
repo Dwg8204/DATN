@@ -139,8 +139,9 @@ export class ReportJobsService {
           const cycle=usesCycleGoal(goal) ? await loadCycleProgress(manager,goal,
             goal.status==='EXPIRED' ? this.clock.now() : boundary.cutoff) : null;
           if(cycle?.reachedAt && goal.status==='EXPIRED') {
-            goal.status='COMPLETED'; goal.target_reached_at=new Date(cycle.reachedAt);
-            await manager.query("UPDATE learning_goals SET status='COMPLETED',target_reached_at=$2 WHERE id=$1 AND status='EXPIRED'",[goal.id,goal.target_reached_at]);
+            // Không để ngày đạt rơi sau ngày kết thúc mục tiêu.
+            goal.status='COMPLETED'; goal.target_reached_at=new Date(Math.min(new Date(cycle.reachedAt).getTime(),boundary.cutoff.getTime()));
+            await manager.query("UPDATE learning_goals SET status='COMPLETED',target_reached_at=$2,updated_at=now() WHERE id=$1 AND status='EXPIRED'",[goal.id,goal.target_reached_at]);
             await recordGoalAchievement(manager,goal);
           }
           const learner = reportSnapshot(full, full.cumulative.completed);
