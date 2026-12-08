@@ -18,6 +18,7 @@ const routes = {
 };
 const ruleReasons = new Set([
   'PLACEMENT',
+  'CHECKPOINT',
   'DAILY_VOCAB',
   'GOAL_PACE',
   'BAND_PRACTICE',
@@ -62,7 +63,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
     setBusy(true);
     setError(false);
     try {
-      await openPracticePart(navigate, skill, item.testId, item.partNumber);
+      await openPracticePart(navigate, skill, item.testId, item.partNumber, item.reason === 'CHECKPOINT' ? item.id : undefined);
     } catch {
       setError(true);
     } finally {
@@ -71,7 +72,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
   };
   const canOpen = item => item.completedAt && ['TEST', 'TOPIC_REVIEW'].includes(item.activityType)
     ? Boolean(item.reviewAttempt)
-    : item.available;
+    : item.available && item.checkpointOpen !== false;
   const renderItem = (item) => (
     <li key={item.id} className={styles.task} data-complete={Boolean(item.completedAt)}>
       {item.completedAt ? <Check className={ui.taskMark} size={20} aria-hidden="true" /> : <Play className={ui.taskMark} size={20} aria-hidden="true" /> }
@@ -94,6 +95,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
           {t('personalization.retrieval.topic', { topics: item.retrieval.matchedTopics.join(', ') })}
         </span>
       )}
+      {item.reason === 'CHECKPOINT' && <span className={styles.muted}>{t('personalization.checkpoint')}</span>}
       {item.reason === 'PLACEMENT' && (
         <span className={styles.muted}>
           {t('personalization.placement.title')}
@@ -111,7 +113,7 @@ export default function StudyPlanCard({ data, loadError = false }) {
     </li>
   );
   const today =
-    data?.plan?.items.filter((item) => item.scheduledOn === data.today) ?? [];
+    data?.plan?.items.filter((item) => item.scheduledOn === data.today || (item.reason === 'CHECKPOINT' && item.scheduledOn < data.today && item.checkpointOpen && !item.completedAt)) ?? [];
   const completedToday = today.filter(item => item.completedAt).length;
   const days = [
     ...new Set(data?.plan?.items.map((item) => item.scheduledOn) ?? []),

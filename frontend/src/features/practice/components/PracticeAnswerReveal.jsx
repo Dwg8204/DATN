@@ -7,10 +7,10 @@ import { useTranslation } from 'react-i18next';
 
 export default function PracticeAnswerReveal({ questionKey, options = [], inline = false }) {
   const { t } = useTranslation();
-  const { isPractice, revealedAnswers, revealAnswer } = useTestAttempt();
+  const { isPractice, attempt, revealedAnswers, revealAnswer } = useTestAttempt();
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
-  if (!isPractice || !questionKey) return null;
+  if (!isPractice || attempt?.checkpoint || !questionKey) return null;
   const revealed = revealedAnswers?.[questionKey];
   const answerText = options.find(option => option.id === revealed?.correctAnswer)?.text ?? revealed?.correctAnswer;
 
