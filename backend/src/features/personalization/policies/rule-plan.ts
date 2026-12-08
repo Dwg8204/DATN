@@ -6,6 +6,9 @@ import {
 import { addDays, dayNumber } from "./calendar";
 
 export type PlanCandidate = {
+  scope?: 'PART' | 'FULL_SKILL';
+  lastSubmitted?: Date | null;
+  lessonChunkId?: string;
   tier?: number;
   matchCount?: number;
   retrieval?: PlanRetrieval;
@@ -43,6 +46,8 @@ export type PlanCandidate = {
       component: SkillComponent;
     }
 );
+
+export { cycleWeekPlan } from "./cycle-week-plan";
 
 export function buildRulePlan(
   candidates: PlanCandidate[],

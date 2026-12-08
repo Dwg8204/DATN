@@ -66,6 +66,8 @@ export interface LearningInsightRow {
 }
 
 export interface PlanRetrieval {
+  reuse?: {version: 'cycle-reuse-v1'; status: 'REUSED'};
+  lesson?: {version: 'cycle-lesson-v1'; chunkId: string; title: string};
   tier: 1 | 2 | 3 | 4;
   matchCount: number;
   score?: number;

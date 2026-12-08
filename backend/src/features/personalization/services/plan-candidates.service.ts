@@ -1,3 +1,4 @@
+import { PUBLIC_CHUNK_WHERE } from '../../retrieval/learner-knowledge.service';
 import { FullTestEligibilityPolicy,standaloneEligibilityPolicy } from '../../full-tests/policies/full-test-eligibility.policy';
 import { resolveSelection } from '../../full-tests/repositories/session-selection';
 import { Injectable, Optional } from "@nestjs/common";
@@ -26,6 +27,7 @@ export class PlanCandidatesService {
     userId: string,
     snapshot: Snapshot,
     weekIndex = 1,
+    forCycle = false,
   ): Promise<PlanCandidate[]> {
     const rag = this.retrieval?.enabled ?? false;
     const matches = rag
@@ -39,11 +41,14 @@ export class PlanCandidatesService {
         purpose: string;
         title: string;
         used: boolean;
+        scope: 'PART' | 'FULL_SKILL';
+        last_submitted: Date | null;
         random_seed: string;
       }>
     >(
       `WITH candidates AS (
-      SELECT t.id,t.component,t.part_number,t.purpose,t.title,
+      SELECT t.id,t.component,t.part_number,t.purpose,t.title,t.scope,
+        ${forCycle ? "(SELECT MAX(a.submitted_at) FROM test_attempts a JOIN test_snapshots pin ON pin.id=a.snapshot_id WHERE a.student_id=$1::uuid AND a.status='SUBMITTED' AND pin.test_id=t.id)" : "NULL::timestamptz"} AS last_submitted,
         COALESCE((SELECT m.tier FROM jsonb_to_recordset($4::jsonb) m(id uuid,tier integer) WHERE m.id=t.id),
           CASE WHEN EXISTS(SELECT 1 FROM jsonb_to_recordset($2::jsonb) w(skill text,part integer) WHERE w.skill=t.component::text AND w.part=t.part_number) THEN 3 ELSE 4 END) tier,
         COALESCE((SELECT m.count FROM jsonb_to_recordset($4::jsonb) m(id uuid,count integer) WHERE m.id=t.id),0) match_count,
@@ -55,7 +60,7 @@ export class PlanCandidatesService {
       WHERE t.status='PUBLISHED' AND t.archived_at IS NULL AND s.schema_version=1
         AND (t.purpose='PRACTICE' OR t.scope='FULL_SKILL') AND ${REGULAR_TEST_SQL}),
       ranked AS (SELECT *,row_number() OVER(PARTITION BY component ORDER BY tier,match_count DESC,match_score DESC,used,random_seed,id) rank FROM candidates)
-      SELECT * FROM ranked WHERE rank<=21 ORDER BY component,tier,match_count DESC,match_score DESC,used,random_seed,id`,
+      SELECT * FROM ranked WHERE ${forCycle ? "TRUE" : "rank<=21"} ORDER BY component,tier,match_count DESC,match_score DESC,used,random_seed,id`,
       [
         userId,
         JSON.stringify(
@@ -109,6 +114,7 @@ export class PlanCandidatesService {
       candidateId: "",
       activityType: "TEST",
       testId: test.id,
+      ...(forCycle && {scope: test.scope, lastSubmitted: test.last_submitted}),
       component: test.component,
       partNumber: test.part_number ?? undefined,
       purpose: test.purpose,
@@ -200,6 +206,18 @@ export class PlanCandidatesService {
             purpose: test.purpose,
           });
       }
+    }
+    if (forCycle) {
+      const lessons = await manager.query(`SELECT DISTINCT ON(d.component,d.part_number)
+        d.component,d.part_number,d.title,c.id AS chunk_id,topic.id AS topic_id,topic.name
+        FROM knowledge_documents d JOIN knowledge_chunks c ON c.document_id=d.id
+        JOIN learning_topics topic ON topic.code=ANY(d.topic_codes) AND topic.is_active
+        WHERE ${PUBLIC_CHUNK_WHERE} AND d.usage IN ('PART_STRATEGY','LESSON') AND d.part_number IS NOT NULL
+        ORDER BY d.component,d.part_number,(d.usage='PART_STRATEGY') DESC,d.document_key,c.chunk_index,topic.id`);
+      for (const row of lessons) candidates.push({
+        candidateId:'', activityType:'TOPIC_REVIEW',component:row.component,partNumber:row.part_number,
+        topicId:row.topic_id,topicName:row.name,testId:'',title:row.title,purpose:'PRACTICE',lessonChunkId:row.chunk_id,
+      });
     }
     let mistakeCount = 0;
     for (const [sourceAttemptId, group] of groups)

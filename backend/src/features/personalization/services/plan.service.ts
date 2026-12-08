@@ -1,4 +1,8 @@
-import { syncCheckpoints } from '../repositories/checkpoints';
+import { readCycleLesson } from '../policies/cycle-lesson';
+import { decideCycle } from '../policies/cycle-decision';
+import { readBaseline, readMeasurement } from '../policies/cycle-measurement';
+import { readCycleDecision } from '../policies/checkpoint-selection';
+import { recordPlanGap, syncCheckpoints } from '../repositories/checkpoints';
 import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from '@nestjs/config';
@@ -14,7 +18,7 @@ import {
   StudyPlanRow,
 } from "../types/personalization.type";
 import { addDays, dayNumber, localDay } from "../policies/calendar";
-import { buildRulePlan,availableOnUnfrozenDays } from "../policies/rule-plan";
+import { buildRulePlan,cycleWeekPlan,availableOnUnfrozenDays } from "../policies/rule-plan";
 import { GoalsService } from "./goals.service";
 import { SnapshotService } from "./snapshot.service";
 import { PlanCandidatesService } from "./plan-candidates.service";
@@ -373,8 +377,9 @@ export class PlanService {
     const week =
       Math.floor((dayNumber(today) - dayNumber(goal.start_date)) / 7) + 1;
     const plan = await this.plans.findWeek(actor.id, goal.id, week);
-    if(plan?.decision && dynamicEnabled()) await this.db.transaction(async m=>{
+    if(plan && dynamicEnabled()) await this.db.transaction(async m=>{
       await this.goals.lockUser(m,actor.id);
+      await this.applyCycle(m,actor,goal,plan,today);
       await syncCheckpoints(m,this.plans,plan,today,goal,this.clock.now());
     });
     return plan
@@ -495,9 +500,50 @@ export class PlanService {
       );
       await this.progress.syncPlan(manager, goal, plan, this.clock.now());
     }
-    await this.replanAfterPlacementLocked(manager, goal, plan);
+    await this.applyCycle(manager,actor,goal,plan,today);
+    if(!plan.decision || !dynamicEnabled()) await this.replanAfterPlacementLocked(manager, goal, plan);
     await syncCheckpoints(manager,this.plans,plan,today,goal,this.clock.now());
     return this.presentPlan(manager, actor, goal, plan, today);
+  }
+
+  private async applyCycle(manager: EntityManager, actor: AuthUser, goal: LearningGoalRow, plan: StudyPlanRow, today: string) {
+    if (!dynamicEnabled() || !this.reports) return;
+    const [locked] = await manager.query(
+      'SELECT p.decision,g.baseline_profile FROM study_plans p JOIN learning_goals g ON g.id=p.goal_id WHERE p.id=$1 FOR UPDATE OF p',
+      [plan.id]);
+    if (!locked?.baseline_profile?.estimate) return;
+    const baseline = readBaseline(locked.baseline_profile.estimate);
+    if (baseline.source !== 'PLACEMENT') return;
+    const history = await manager.query(
+      'SELECT week_index,measurement,decision FROM study_plans WHERE goal_id=$1 AND week_index<$2 AND measurement IS NOT NULL ORDER BY week_index DESC LIMIT 2',
+      [goal.id,plan.week_index]);
+    const measured = history[0] ? readMeasurement(history[0].measurement) : baseline;
+    if (locked.decision && readCycleDecision(locked.decision).basedOnWeek >= measured.week) {
+      plan.decision = readCycleDecision(locked.decision);
+      return;
+    }
+    const prior = history[1] ? readMeasurement(history[1].measurement) : baseline;
+    const now = this.clock.now();
+    const decision = decideCycle(measured,goal.target_cefr,now,prior,
+      history[0]?.decision ? readCycleDecision(history[0].decision) : undefined);
+    const snapshot = await this.snapshots.build(actor,goal,{kind:'GOAL'},now,manager);
+    const pool = await this.candidates.build(manager,actor.id,snapshot,plan.week_index,true);
+    const original = await this.plans.findItems(actor.id,plan.id,manager);
+    const frozenDays = new Set(original.filter(i=>i.scheduled_on<today || i.done_count || i.completed_at).map(i=>i.scheduled_on));
+    const proposed = cycleWeekPlan(pool,decision,measured,plan.week_index,plan.starts_on,today,
+      plan.ends_on,snapshot.goal?.requiredPace ?? 1,Math.max(0,goal.target_test_count-(snapshot.goal?.completed ?? 0)),original.filter(i=>frozenDays.has(i.scheduled_on)));
+    if (!await this.reports.replaceUntouched(manager,goal,plan,null,proposed,today)) return;
+    await manager.query('UPDATE study_plans SET decision=$2::jsonb WHERE id=$1',[plan.id,JSON.stringify(decision)]);
+    plan.decision = decision;
+    for (const p of decision.focusParts) {
+      if (!pool.some(c=>c.activityType==='TEST' && c.scope==='PART' && c.component===p.component && c.partNumber===p.part))
+        await recordPlanGap(manager,plan,p.component,p.part);
+    }
+    const reused = new Set(pool.flatMap(c => c.activityType==='TEST' && c.lastSubmitted ? [c.testId] : []));
+    for(const item of proposed.filter(i => i.activityType==='TEST' && i.testId && reused.has(i.testId))) {
+      if(item.activityType !== 'TEST') continue;
+      await recordPlanGap(manager,plan,item.component,item.partNumber ?? null);
+    }
   }
 
   private async presentPlan(
@@ -574,6 +620,8 @@ export class PlanService {
           const matches = reviews.filter(row => row.item_id === item.id);
           const review = matches.length === 1 ? matches[0] : null;
           const test = tests.find((test) => test.id === item.test_id);
+          const lesson = dynamicEnabled() && item.reason === 'SCAFFOLD_LESSON' && item.retrieval?.lesson?.version === 'cycle-lesson-v1'
+            ? readCycleLesson(item.retrieval.lesson) : null;
           return {
             id: item.id,
             scheduledOn: item.scheduled_on,
@@ -581,17 +629,19 @@ export class PlanService {
             component: item.component,
             partNumber: item.part_number,
             testId: item.test_id,
-            title: test?.title ?? null,
+            title: lesson?.title ?? test?.title ?? null,
+            ...(lesson && {lessonChunkId:lesson.chunkId}),
             durationMinutes: test?.durationMinutes ?? null,
             retrieval: item.retrieval
               ? {
+                  ...(item.retrieval.reuse?.version === 'cycle-reuse-v1' && item.retrieval.reuse.status === 'REUSED' && {reused:true}),
                   tier: item.retrieval.tier,
                   matchCount: item.retrieval.matchCount,
                   matchedTopics: item.retrieval.matchedTopics,
                 }
               : null,
             purpose: test?.purpose ?? null,
-            available:
+            available: !!lesson ||
               (!["TEST", "TOPIC_REVIEW"].includes(item.activity_type) ||
                 !!test?.available) &&
               (item.activity_type !== "TOPIC_REVIEW" ||
@@ -619,7 +669,7 @@ export class PlanService {
       await this.goals.lockUser(manager, actor.id);
       await this.goals.reconcile(manager, actor.id, this.clock.now());
       const item = await this.ownedItem(manager, actor.id, itemId);
-      if (item.activity_type !== "MISTAKE_REVIEW")
+      if (item.activity_type !== "MISTAKE_REVIEW" && !(dynamicEnabled() && item.reason === "SCAFFOLD_LESSON"))
         throw new ApplicationError(
           "PLAN_ITEM_AUTOMATIC",
           "This activity is completed automatically.",

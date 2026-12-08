@@ -48,7 +48,7 @@ export function allocatePlanProgress(
       let dates: Date[];
       if (
         item.activity_type === "TEST" ||
-        item.activity_type === "TOPIC_REVIEW"
+        (item.activity_type === "TOPIC_REVIEW" && item.reason !== "SCAFFOLD_LESSON")
       ) {
         const matches = orderedAttempts
           .filter(

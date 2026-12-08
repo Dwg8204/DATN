@@ -1,3 +1,5 @@
+import { readCycleLesson } from '../policies/cycle-lesson';
+import { PUBLIC_CHUNK_WHERE } from '../../retrieval/learner-knowledge.service';
 import { dynamicEnabled } from '../../../config/personalization-dynamic';
 import { syncBaseline } from './cycle-measurement.repository';
 import { Injectable } from '@nestjs/common';
@@ -97,6 +99,8 @@ export class StudyPlansRepository {
           400,
         );
       }
+      if (item.retrieval?.reuse && (item.retrieval.reuse.version !== 'cycle-reuse-v1' || item.retrieval.reuse.status !== 'REUSED'))
+        throw new Error('INVALID_CYCLE_REUSE');
       if (item.activityType === 'MISTAKE_REVIEW') {
         const owned = await manager.query<Array<{ id: string }>>(
           "SELECT id FROM test_attempts WHERE id=$1 AND student_id=$2 AND status='SUBMITTED'",
@@ -109,7 +113,14 @@ export class StudyPlansRepository {
             404,
           );
       }
-      if(item.activityType==='TOPIC_REVIEW') {
+      if (dynamicEnabled() && item.activityType==='TOPIC_REVIEW' && item.reason==='SCAFFOLD_LESSON') {
+        const lesson=readCycleLesson(item.retrieval?.lesson);
+        const [available] = await manager.query(`SELECT 1 FROM knowledge_chunks c JOIN knowledge_documents d ON d.id=c.document_id
+          JOIN learning_topics t ON t.code=ANY(d.topic_codes) WHERE ${PUBLIC_CHUNK_WHERE} AND c.id=$1 AND t.id=$2
+          AND t.is_active AND d.component=$3 AND d.part_number=$4 AND d.usage IN ('LESSON','PART_STRATEGY')`,
+          [lesson.chunkId,item.topicId,item.component,item.partNumber]);
+        if (!available) throw new ApplicationError('LESSON_UNAVAILABLE','Bài học chiến lược hiện chưa có sẵn.',409);
+      } else if(item.activityType==='TOPIC_REVIEW') {
         const [eligible]=await manager.query(`WITH coverage AS (${TOPIC_COVERAGE_SQL}) SELECT 1 FROM learning_topics p
           JOIN coverage c ON c.component=p.component AND c.total>0 AND c.approved::numeric/c.total>=0.8
           JOIN question_topics l ON l.topic_id=p.id AND l.status='APPROVED'

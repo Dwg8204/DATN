@@ -74,12 +74,7 @@ export async function syncCheckpoints(
     );
     const selected = selectCheckpointPaper(papers);
     if (!selected || selected.reused)
-      await manager.query(
-        `INSERT INTO retrieval_gaps(user_id,feature,component,part_number,tier)
-      SELECT $1,'PLAN',$2,$3,3 WHERE NOT EXISTS(SELECT 1 FROM retrieval_gaps WHERE user_id=$1 AND feature='PLAN'
-      AND component=$2 AND part_number=$3 AND created_at>=(SELECT created_at FROM study_plans WHERE id=$4))`,
-        [plan.user_id, target.component, target.part, plan.id],
-      );
+      await recordPlanGap(manager,plan,target.component,target.part);
     if (selected)
       await repo.insertItems(
         plan.user_id,
@@ -99,4 +94,11 @@ export async function syncCheckpoints(
         manager,
       );
   }
+}
+
+export async function recordPlanGap(manager: EntityManager, plan: StudyPlanRow, component: string, part: number | null) {
+  await manager.query(`INSERT INTO retrieval_gaps(user_id,feature,component,part_number,tier)
+    SELECT $1,'PLAN',$2,$3,3 WHERE NOT EXISTS(SELECT 1 FROM retrieval_gaps WHERE user_id=$1 AND feature='PLAN'
+    AND component=$2 AND part_number IS NOT DISTINCT FROM $3 AND created_at>=(SELECT created_at FROM study_plans WHERE id=$4))`,
+    [plan.user_id,component,part,plan.id]);
 }
