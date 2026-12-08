@@ -1,3 +1,4 @@
+import { APTIS_GENERAL_SEM as standardError } from '../../test-attempts/policies/aptis-general-sem';
 import {
   FULL_TEST_COMPONENT_COUNT,
   CORE_REFERENCE_MIN_SAMPLE,
@@ -6,7 +7,6 @@ import { SkillComponent } from '../../test-attempts/types/attempt.type';
 import { DEFAULT_ORDER } from './full-test-order.policy';
 import {
   APTIS_GENERAL_BANDS as bands,
-  APTIS_GENERAL_SEM as standardError,
   APTIS_GENERAL_CUT_SCORES as fullTestCutScores,
 } from '../../test-attempts/policies/aptis-general-cut-scores';
 export { fullTestCutScores };

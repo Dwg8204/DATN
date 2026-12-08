@@ -1,3 +1,4 @@
+import { APTIS_GENERAL_SEM as cycleSem } from '../../test-attempts/policies/aptis-general-sem';
 import { roundReadingPoints } from "../../test-attempts/policies/reading-points";
 import * as Joi from "joi";
 import {
@@ -11,7 +12,6 @@ import {
 } from "../../test-attempts/policies/aptis-productive-scale";
 import { readingCefrEstimate } from "../../test-attempts/policies/reading-cefr.policy";
 import {
-  APTIS_GENERAL_SEM as cycleSem,
   APTIS_GENERAL_BANDS,
   APTIS_GENERAL_CUT_SCORES,
 } from "../../test-attempts/policies/aptis-general-cut-scores";
