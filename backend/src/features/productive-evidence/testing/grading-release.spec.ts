@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { taskSpec } from "../aptis-task-specs-v1";
 import { GRADING_RELEASE, ISSUE_TAXONOMY_VERSION } from "../grading-release";
@@ -42,7 +42,7 @@ describe("frozen grading release", () => {
       lock.secondaryCasesSha256,
     );
   });
-  (existsSync(resource("bnc-local.json")) ? it : it.skip)(
+  it(
     "verifies the installed BNC snapshot before using it",
     () => {
       const data = JSON.parse(readFileSync(resource("bnc-local.json"), "utf8"));

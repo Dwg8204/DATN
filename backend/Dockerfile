@@ -30,6 +30,7 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json package-lock.json ./
 COPY --chown=node:node resources ./resources
+RUN node -e "const data=require('./resources/productive-evidence/bnc-local.json'); const lock=require('./resources/productive-evidence/grading-v2.lock.json').bnc; if(data.entries.length!==lock.entries || require('node:crypto').createHash('sha256').update(JSON.stringify(data)).digest('hex')!==lock.sha256) throw Error('BNC_GRADING_RELEASE_MISMATCH')"
 COPY --chown=node:node docker-entrypoint.sh ./docker-entrypoint.sh
 RUN mkdir -p uploads && chown node:node uploads
 USER node
