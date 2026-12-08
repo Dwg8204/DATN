@@ -1,0 +1,13 @@
+/* goddesign | dashboard card | existing learning surfaces | inherited accent */
+.card { min-width: 0; padding: 1.25rem; border: 1px solid var(--color-border, ButtonBorder); border-radius: 1rem; background: var(--color-surface, Canvas); color: var(--color-text, CanvasText); }
+.card h2 { margin: 0 0 1rem; font-size: 1.25rem; }
+.card h3, .card details { margin-top: 1.25rem; }
+.card label, .card summary, .card th { font-weight: 600; }
+.card select { font: inherit; color: inherit; background: inherit; max-width: 100%; }
+.card :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.chart { height: 14rem; margin-block: 1rem; }
+.scroll { overflow-x: auto; max-width: 100%; }
+.scroll table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.scroll th, .scroll td { text-align: start; padding: .5rem; border-bottom: 1px solid var(--color-border, ButtonBorder); }
+.card summary { cursor: pointer; }
+
