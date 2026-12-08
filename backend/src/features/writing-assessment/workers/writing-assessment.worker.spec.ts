@@ -14,6 +14,28 @@ import { evidenceFixture, sampleTaskRating } from '../testing/writing-evidence.f
 import { writingEvidenceCatalog } from '../services/writing-evidence-ids';
 
 describe('Writing worker validates before persistence', () => {
+  it.each(['writing-prompt-v6-evidence-gated', 'writing-prompt-v7-teacher-feedback'])(
+    'restarts pending %s parts with the current prompt and a distinct checkpoint hash', async version => {
+      const f = writingFixture(2);
+      const config = new WritingAiConfig(new ConfigService());
+      const current = config.snapshot('vi');
+      const previous = { ...current, promptVersion: version };
+      const inputHash = writingInputHash(f.input, previous);
+      const checkpoint = { version: 1, inputHash, parts: {} };
+      const job = { id: 'job', attempt_id: 'attempt', config_snapshot: previous,
+        input_hash: inputHash, stage_results: checkpoint, attempt_count: 1 };
+      const store = { claim: jest.fn().mockResolvedValue(job),
+        context: jest.fn().mockResolvedValue({snapshot:f.snapshot, answers:f.answers, scope:'PART',
+          result:{method:'PENDING_AI',parts:[],items:[]}}), fail: jest.fn().mockResolvedValue(undefined) };
+      const assessor = { assessByParts: jest.fn().mockRejectedValue(new Error('offline stop')) };
+      const worker = new WritingAssessmentWorker(config, store as unknown as WritingGradingJobsRepository,
+        new WritingInputBuilder(), assessor as unknown as WritingAssessmentService);
+      await worker.runOnce();
+      const expectedHash = writingInputHash(f.input, current);
+      expect(expectedHash).not.toBe(inputHash);
+      expect(assessor.assessByParts).toHaveBeenCalledWith(f.input, current, expectedHash, checkpoint,
+        expect.any(Function), expect.any(Function), undefined);
+    });
   it('allows invalid output through run seven, stops at eight, and only persists valid feedback', async () => {
     const fixture = writingFixture(2);
     const config = new WritingAiConfig(new ConfigService());

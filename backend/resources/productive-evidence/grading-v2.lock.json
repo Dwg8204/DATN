@@ -1,7 +1,7 @@
 {
-  "release": "productive-grading-v2.0.1",
-  "writing": "writing-prompt-v7-teacher-feedback",
-  "speaking": "speaking-rubric-v8-evidence-gated",
+  "release": "productive-grading-v2.1.0",
+  "writing": "writing-prompt-v8-grammar-evidence",
+  "speaking": "speaking-rubric-v9-grammar-evidence",
   "taxonomy": "issue-taxonomy-v1",
   "scale": "aptis-productive-scale-v1",
   "taskSpec": "aptis-task-specs-v1",
@@ -41,15 +41,15 @@
     "src/common/ai/providers/gemini.provider.ts": "ea8250fea1bdb0a7821087af726567f7a0804664d8428f287fa0c1ee2590d068",
     "src/features/productive-evidence/aptis-task-specs-v1.ts": "50d0a66fb7978b49e9c5324a54ce2c9c40b3391f18795792d826bab4cf116b69",
     "src/features/productive-evidence/audio-activity.ts": "eb03163d4486d85d0eb1d58ae5c83f2074a55e6a1c8b434de534e8cd462266b3",
-    "src/features/productive-evidence/grading-release.ts": "e9db3d5fde4113d17f86adbb87944e8ad0c4d6d2b850963417186229f02d5f63",
+    "src/features/productive-evidence/grading-release.ts": "b63acf64ccef42c1f18fb4337990fe1138eb326218f44ecd3abead97ddbc48ec",
     "src/features/productive-evidence/productive-evidence.ts": "15de2f400ef77611cd1ea8495b6cadb96ced2f3983aae3779e50bf9fc806a023",
     "src/features/productive-evidence/testing/evaluate-regression.ts": "3f151814733d5904f9b31df51f1e64a61160c987eb05e39e76de7845269d7294",
     "src/features/productive-evidence/testing/regression-cases.ts": "5d315ea444b039d3ff0981a61e0d28310010eb2440cc95fed3e19d67fc3dbd12",
-    "src/features/productive-evidence/testing/replay-regression.ts": "48fc35de69a854b05fdff2d6b8c834280dd09f91c8a127c1f7f1ca03048463ee",
+    "src/features/productive-evidence/testing/replay-regression.ts": "db3f6af75463d1a391b167b3aa861d8241cd805d8e7ffd6a2dc874b557d7f7e0",
     "src/features/test-attempts/assessments/adapters/speaking-paper.adapter.ts": "b37707da07abd348db19617d97e662bbd8d28bffea365cc5ed973b76986d723c",
     "src/features/test-attempts/assessments/aptis-speaking-scales-v1.ts": "662cefeb4c2b214bb17c4788f6dfe223bfb6f5722fd2668e9c61bf02280e0a17",
     "src/features/test-attempts/assessments/speaking-ai-policy.ts": "174be4db48171272e88c5650ff3dab50721767dcb6f7056fff722da7e2fb437d",
-    "src/features/test-attempts/assessments/speaking-gate.ts": "edc0f8f5a5db50786fcc3bbcbb2d3bd47d906500b83b940aa7b14e0a3e07111f",
+    "src/features/test-attempts/assessments/speaking-gate.ts": "644289c9ae24a38a752a3a525e570ec758be1d788124f419555d6240e0c7a30f",
     "src/features/test-attempts/policies/aptis-general-cut-scores.ts": "5107ce430d8e56d314a5e19ce00199df442d14e83ad0226a5298935e8445f28d",
     "src/features/test-attempts/policies/aptis-productive-scale.ts": "c21b7141dde73fcfc31ab175b908c25ffd237001198c81058395cc90c389acb5",
     "src/features/test-attempts/services/speaking-ai-config.service.ts": "a492df619788a7478ec30020c85f79c54d6bd6db2c625d09224777f50fe62016",
@@ -69,8 +69,11 @@
     "src/features/writing-assessment/services/writing-scale-result.ts": "a4636e48f91386d1863a65b828abba7562e37c2155eae147b828b56f962c13d0",
     "src/features/writing-assessment/services/writing-task-rating.ts": "41c3abe2e4138d28480f60978622b25e70798102fbef162a5cfe4884cbcb6eb9",
     "src/features/writing-assessment/writing-ai-config.service.ts": "99e40feaaa2b354fdc8f5135ca9a51b098571fdeeee7553fbb7a6f7d5a781d8a",
-    "src/features/writing-assessment/writing-prompt-version.ts": "24ebfb934080a38097872634b7a154e5d76f466b2534cfe8a3fdf23e8c3ed23d",
-    "src/features/productive-evidence/sentence-matches.ts": "40628eed85087ee67fc795e308b9d9fe77a6737d4e240f64709a39a61751ac01"
+    "src/features/writing-assessment/writing-prompt-version.ts": "ef17c100de4b896c92de569b2d3b9645b3f6361fcc1ce7695d2c1dafcfac8c10",
+    "src/features/productive-evidence/sentence-matches.ts": "40628eed85087ee67fc795e308b9d9fe77a6737d4e240f64709a39a61751ac01",
+    "src/features/productive-evidence/testing/observations.json": "319d3a877a535f6baf45027147fb91c70a92004815d799e458458b9937ef44d5",
+    "src/features/writing-assessment/workers/writing-assessment.worker.ts": "ed72ce73ba6d75fea1e7def7ca9cb1b579fb4827598ea0c191c978b9a214cfb1",
+    "src/features/test-attempts/repositories/speaking-grading.repository.ts": "7c683008f3021506286a77e2acf022cecc8ae01576cbf8e64cde2e373ca5ec5e"
   },
   "secondaryCasesSha256": "3f290cf7f9c18419ecff4266a79231359da0af1d365faa757cf0a1a73d2a475b"
 }

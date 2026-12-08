@@ -46,7 +46,7 @@ for (const name of ["corpus.json", "productive-strategies.json"]) {
       strategies.set(doc.part, doc);
 }
 
-export const SPEAKING_GATE_VERSION = "speaking-rubric-v8-evidence-gated";
+export const SPEAKING_GATE_VERSION = "speaking-rubric-v9-grammar-evidence";
 export type PartNumber = TaskRating["partNumber"];
 export type Question = { key: string; recordingKey: string; text: string };
 export function speechEvidence(
