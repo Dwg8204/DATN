@@ -1,3 +1,4 @@
+import type { CycleProgress } from '../repositories/cycle-progress';
 import {
   ReportCitation,
   CITATION_SCHEMA,
@@ -42,7 +43,9 @@ export interface WeeklyContent {
     progressSoFar?: string;
   };
 }
+export const CYCLE_REPORT_PROMPT_VERSION = "personal-weekly-v9";
 export interface ReportJob {
+  cycle?: CycleProgress;
   sources?: Array<{ chunkId: string; title: string; excerpt: string }>;
   outcome?: {
     lifecycle: string;
@@ -131,11 +134,20 @@ export function minimumTestItems(job: ReportJob) {
   );
 }
 
+export function cyclePromptEvidence(cycle: NonNullable<ReportJob['cycle']>) {
+  return {
+    version:cycle.version, target:cycle.target, status:cycle.status,
+    measurement:cycle.measurement, nextDecision:cycle.decision,
+    fullTests:cycle.fullTests.map(({submittedAt,status,components,comparisonWeek})=>({submittedAt,status,components,comparisonWeek})),
+  };
+}
+
 export function reportPromptInput(kind: ReportKind, job: ReportJob) {
   return {
     kind,
     groundingEnabled: groundedReport(job),
     sources: job.sources ?? [],
+    ...(job.cycle && {cycle: cyclePromptEvidence(job.cycle)}),
     isMidterm: kind === "MIDTERM",
     snapshot: job.learner,
     validationContext: claimContext(job.learner),
@@ -298,6 +310,7 @@ export function validateWeeklyContent(
       fail("TEXT_LENGTH");
       return;
     }
+    if (job.cycle && /(?:[+−±]|\d+[.,]\d+|\d+\s*(?:%|\/\s*50|điểm))/u.test(value)) fail("CYCLE_NUMBERS_RENDERED_BY_SERVER");
     issues.push(
       ...groundedTextIssues(
         [value],

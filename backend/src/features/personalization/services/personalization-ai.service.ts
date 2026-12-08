@@ -25,6 +25,7 @@ import {
   ReportJob,
   ReportKind,
   reportPromptInput,
+  cyclePromptEvidence,
   reportSchema,
   validateWeeklyContent,
 } from "../ai/report.contract";
@@ -91,8 +92,8 @@ export class PersonalizationAiService {
     const result = await this.generate(
       userId,
       kind === "PLAN_START" ? "PERSONAL_PLAN" : "PERSONAL_WEEKLY",
-      REPORT_PROMPT_VERSION,
-      REPORT_SYSTEM,
+      job.cycle ? job.promptVersion : REPORT_PROMPT_VERSION,
+      job.cycle ? REPORT_SYSTEM + '\nMáy chủ đã tính kết quả trong cycle. Chỉ viết nhận xét định tính. Các bảng điểm và kết quả Full Test do giao diện hiển thị trực tiếp. Không tính lại điểm, chênh lệch, xu hướng hoặc suy ra mức CEFR. GIỮ nghĩa là chưa đủ chắc chắn để kết luận.' : REPORT_SYSTEM,
       reportSchema(kind, groundedReport(job)),
       reportPromptInput(kind, job),
       issues,
@@ -115,6 +116,7 @@ export class PersonalizationAiService {
       finalSchema(groundedReport(job)),
       {
         snapshot: job.learner,
+        ...(job.cycle && {cycle:cyclePromptEvidence(job.cycle)}),
         groundingEnabled: groundedReport(job),
         sources: job.sources ?? [],
         candidates: [],

@@ -1,3 +1,7 @@
+import { loadCycleProgress } from '../repositories/cycle-progress';
+import { usesCycleGoal } from '../policies/cycle-goal';
+import { CYCLE_REPORT_PROMPT_VERSION } from '../ai/report.contract';
+import { recordGoalAchievement } from './goal-achievement';
 import { applyCyclePaperChoices } from '../repositories/cycle-paper-choice';
 import { readCycleDecision } from '../policies/checkpoint-selection';
 import { dynamicEnabled } from '../../../config/personalization-dynamic';
@@ -57,6 +61,9 @@ export class ReportJobsService {
        WHERE u.status='ACTIVE' AND u.deleted_at IS NULL AND r.code='STUDENT' AND g.status<>'CANCELLED'
        AND ((w.week=0 AND g.status='ACTIVE' AND ($1::timestamptz AT TIME ZONE g.timezone)::date<g.start_date+7)
          OR (w.week>0 AND ((g.start_date+w.week*7)::timestamp AT TIME ZONE g.timezone)<=LEAST($1::timestamptz,COALESCE(g.ended_at,$1::timestamptz))))
+       ${dynamicEnabled() ? `AND (w.week=0 OR NOT (coalesce(g.baseline_profile ? 'estimate',false)
+           AND coalesce(g.baseline_profile#>>'{estimate,source}','PLACEMENT')='PLACEMENT')
+           OR EXISTS(SELECT 1 FROM study_plans p WHERE p.goal_id=g.id AND p.week_index=w.week AND p.measurement IS NOT NULL))` : ''}
        AND NOT EXISTS(SELECT 1 FROM learning_insights i WHERE i.goal_id=g.id AND i.period_key=CASE WHEN w.week=0 THEN 'START' ELSE 'W'||w.week END)
        ORDER BY g.start_date,w.week,g.id LIMIT 50`, [now],
     );
@@ -124,17 +131,30 @@ export class ReportJobsService {
           const [boundary] = await manager.query<Array<{ cutoff: Date }>>(
             "SELECT LEAST(ended_at,((start_date+duration_days)::timestamp AT TIME ZONE timezone)-interval '1 millisecond') cutoff FROM learning_goals WHERE id=$1", [goal.id]);
           const full = await this.snapshots.build({ id: goal.user_id, role: 'STUDENT' } as AuthUser, goal, { kind: 'FINAL' }, boundary.cutoff, manager);
+          if (usesCycleGoal(goal) && goal.status==='EXPIRED') {
+            await this.progress.syncGoal(manager,goal,this.clock.now());
+            const [pending]=await manager.query('SELECT 1 FROM study_plans WHERE goal_id=$1 AND progress_finalized_at IS NULL LIMIT 1',[goal.id]);
+            if(pending) return;
+          }
+          const cycle=usesCycleGoal(goal) ? await loadCycleProgress(manager,goal,
+            goal.status==='EXPIRED' ? this.clock.now() : boundary.cutoff) : null;
+          if(cycle?.reachedAt && goal.status==='EXPIRED') {
+            goal.status='COMPLETED'; goal.target_reached_at=new Date(cycle.reachedAt);
+            await manager.query("UPDATE learning_goals SET status='COMPLETED',target_reached_at=$2 WHERE id=$1 AND status='EXPIRED'",[goal.id,goal.target_reached_at]);
+            await recordGoalAchievement(manager,goal);
+          }
           const learner = reportSnapshot(full, full.cumulative.completed);
+          if (cycle && learner.goal) learner.goal.targetReached=!!goal.target_reached_at;
           const estimate = learner.band.overallEstimate;
           const job: ReportJob = {
-            snapshotVersion: full.snapshotVersion, learner, candidates: [],
+            snapshotVersion: full.snapshotVersion, learner, candidates: [], ...(cycle && {cycle}),
             sources: full.errorPatterns?.map(p=>({chunkId:p.chunkId,title:p.lessonTitle,excerpt:p.excerpt.slice(0,400)})),
             plan: { weekIndex: 0, startsOn: goal.start_date, endsOn: localDay(boundary.cutoff, goal.timezone),
               days: 0, requiredPace: 0, remainingTests: 0 },
             promptVersion: FINAL_PROMPT_VERSION,
             outcome: { lifecycle: goal.status, testTargetReached: full.cumulative.completed >= goal.target_test_count,
               targetReachedOn: goal.target_reached_at ? localDay(goal.target_reached_at, goal.timezone) : null,
-              bandTargetStatus: !estimate ? 'INSUFFICIENT_DATA' : CEFR_LEVELS[estimate] >= CEFR_LEVELS[goal.target_cefr] ? 'REACHED' : 'NOT_REACHED',
+              bandTargetStatus: cycle ? cycle.status : !estimate ? 'INSUFFICIENT_DATA' : CEFR_LEVELS[estimate] >= CEFR_LEVELS[goal.target_cefr] ? 'REACHED' : 'NOT_REACHED',
               endedOn: localDay(boundary.cutoff, goal.timezone) },
           };
           const [user] = await manager.query<Array<{ timezone: string }>>('SELECT timezone FROM users WHERE id=$1', [goal.user_id]);
@@ -175,6 +195,8 @@ export class ReportJobsService {
     if (week && (boundary.end_at >= now || (goal.ended_at && boundary.end_at >= goal.ended_at))) return;
     const asOf = week ? boundary.end_at : now;
     // Historical reports use the lifecycle as it stood at that boundary.
+    const cycle=week && usesCycleGoal(goal) ? await loadCycleProgress(manager,goal,now,week) : null;
+    if (cycle && cycle.measurement?.week !== week) return;
     const historicalGoal = { ...goal, status: 'ACTIVE' as const, ended_at: null };
     const actor = { id: goal.user_id, role: 'STUDENT' } as AuthUser;
     const full = await this.snapshots.build(actor, historicalGoal, week ? { kind: kind as 'WEEKLY' | 'MIDTERM', from, to } : { kind: 'GOAL' }, asOf, manager);
@@ -193,7 +215,8 @@ export class ReportJobsService {
       learner: reportSnapshot(full, periodCount.count), candidates: full.errorPatterns ? candidates : candidates.map(c => 'title' in c ? {...c,title:''} : c),
       sources: full.errorPatterns?.map(p=>({chunkId:p.chunkId,title:p.lessonTitle,excerpt:p.excerpt.slice(0,400)})),
       plan: { ...plan, requiredPace: Math.ceil(remainingTests / Math.max(1, remainingDays)), remainingTests },
-      promptVersion: REPORT_PROMPT_VERSION,
+      ...(cycle && {cycle}),
+      promptVersion: cycle ? CYCLE_REPORT_PROMPT_VERSION : REPORT_PROMPT_VERSION,
     };
     const inputHash = snapshotHash(job);
     const row = await this.insights.createPending(goal.user_id, {
