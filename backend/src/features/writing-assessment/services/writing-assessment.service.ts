@@ -52,7 +52,7 @@ export class WritingAssessmentService {
     const systemInstruction = prompts[config.promptVersion];
     if (!systemInstruction) throw new Error('WRITING_PROMPT_VERSION_UNSUPPORTED');
     const useIds = ['writing-prompt-v4-evidence-ids', WRITING_SCALE_PROMPT_VERSION, PREVIOUS_WRITING_GATE_VERSION, WRITING_GATE_VERSION].includes(config.promptVersion);
-    const catalog = useIds ? writingEvidenceCatalog(input) : [];
+    const catalog = useIds ? writingEvidenceCatalog(input, gate?.measurements) : [];
     const schema = writingOutputSchema(input.scope, true);
     const outputSchema = input.scope === 'PART' ? withoutPartCefr(useIds ? evidenceIdSchema(schema) : schema) : (useIds ? evidenceIdSchema(schema) : schema);
     if (gate) {

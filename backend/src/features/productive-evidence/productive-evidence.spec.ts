@@ -1,5 +1,5 @@
 import { audioActivity } from "./audio-activity";
-import { grammarEvidenceLevel, measureResponse, vocabularyIndex } from "./productive-evidence";
+import { grammarEvidenceLevel, majorityCopied, measureResponse, vocabularyIndex } from "./productive-evidence";
 import { taskSpec, ProductiveTask } from "./aptis-task-specs-v1";
 
 const index = vocabularyIndex([
@@ -11,6 +11,12 @@ const measure = (text: string, prompt = "") =>
   measureResponse(prompt, text, index);
 
 describe("local evidence, never a grade", () => {
+  it("clips overlapping template and prompt spans to the selected quote, counting shared characters once", () => {
+    const overlap = [{start: 3, end: 8}, {start: 5, end: 8}];
+    expect(majorityCopied("abcde fghij", 3, overlap)).toBe(false);
+    expect(majorityCopied("abcde fghi", 3, overlap)).toBe(true);
+    expect(majorityCopied("original", 9, overlap)).toBe(false);
+  });
   it("uses the lowest inventory level at A2 and B1, and the B2 entry at B2", () => {
     expect(grammarEvidenceLevel("Present continuous", 1, true)).toBe(0);
     expect(grammarEvidenceLevel("Past simple", 2, true)).toBe(0);

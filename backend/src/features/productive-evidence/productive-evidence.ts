@@ -217,6 +217,25 @@ const patterns = templates.map((t) => ({
   ...t,
   keys: words(t.phrase).map((w) => w.key),
 }));
+type Span = { start: number; end: number };
+export function majorityCopied(quote: string, start: number, spans: Span[]) {
+  if (!spans.length) return false;
+  let total = 0, covered = 0;
+  for (const word of words(quote)) {
+    total += word.end - word.start;
+    for (let i = word.start; i < word.end; i++) {
+      if (spans.some(s => s.start <= start + i && start + i < s.end)) covered++;
+    }
+  }
+  return total === 0 || covered * 2 > total;
+}
+export function partTemplateSignals(rows: { tokenCount: number; avoidanceWords: number; excludedWords: number }[]) {
+  const count = rows.reduce((n, row) => n + row.tokenCount, 0);
+  return {
+    avoidanceOnly: count > 0 && rows.reduce((n,row) => n + row.avoidanceWords, 0) === count,
+    templateHeavy: rows.reduce((n,row) => n + row.excludedWords, 0) * 2 > count,
+  };
+}
 export function measureResponse(
   prompt: string,
   response: string,
@@ -224,6 +243,7 @@ export function measureResponse(
 ) {
   const tokens = words(response),
     promptWords = words(prompt);
+  const avoidance = new Set<number>();
   const excluded = new Set<number>(),
     copied = new Set<number>();
   const spans: { kind: string; start: number; end: number; quote: string }[] =
@@ -232,7 +252,10 @@ export function measureResponse(
     const start = tokens[i].start,
       end = tokens[i + n - 1].end;
     spans.push({ kind, start, end, quote: response.slice(start, end) });
-    for (let j = i; j < i + n; j++) excluded.add(j);
+    for (let j = i; j < i + n; j++) {
+      excluded.add(j);
+      if (kind === "avoidance") avoidance.add(j);
+    }
   };
   const grams = new Set<string>();
   for (let i = 0; i + 4 <= promptWords.length; i++)
@@ -298,6 +321,8 @@ export function measureResponse(
     spans,
     copiedWords: copied.size,
     excludedWords: excluded.size,
+    tokenCount: tokens.length,
+    avoidanceWords: avoidance.size,
     structures,
     pastHabitQuotes,
     contractions: tokens

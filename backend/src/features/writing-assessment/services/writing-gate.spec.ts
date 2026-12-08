@@ -12,8 +12,8 @@ function sample(number: number, response?: string) {
   if (response) {
     for (const q of part.questions) q.response = response;
   }
-  const catalog = writingEvidenceCatalog(input);
   const gate = writingGate(part);
+  const catalog = writingEvidenceCatalog(input, gate.measurements);
   const questions = part.questions.map((q) => ({
     questionKey: q.questionKey,
     status: "ADEQUATE",
@@ -45,11 +45,64 @@ function sample(number: number, response?: string) {
   };
   return {
     questions,
-    observations,
+    observations, catalog,
     rate: () => gate.rate({ gate: observations }, catalog),
   };
 }
 describe("Writing server rules", () => {
+  it.each([2,3,4])("scores W%i zero when every answer is off topic", n => {
+    const h = sample(n);
+    h.questions.forEach(q => { q.status = "INADEQUATE"; q.onTopic = "NO"; });
+    expect(h.rate().taskRating).toBe(0);
+  });
+  it("counts partially topical intelligible W1 answers only", () => {
+    const h = sample(1);
+    h.questions.forEach(q => {q.onTopic = "PARTIAL";});
+    expect(h.rate().taskRating).toBe(3);
+    h.questions[0].onTopic = "NO";
+    h.questions[1].status = "INADEQUATE";
+    expect(h.rate().taskRating).toBe(2);
+  });
+  it.each([1,2,3])("rejects C2 placement in W%i", n => {
+    const h = sample(n);
+    h.observations.levelPlacement = "C2";
+    expect(h.rate).toThrow();
+  });
+  it("accepts C2 placement in W4 subject to evidence checks", () => {
+    const h = sample(4);
+    h.observations.levelPlacement = "C2";
+    expect(h.rate).not.toThrow();
+  });
+  it("caps a W2 noun list without an AI issue", () => {
+    expect(sample(2, "Blue bags, red apples and tea.").rate()).toMatchObject({
+      taskRating: 2, flags: expect.arrayContaining(["W2_NOT_SENTENCES"])
+    });
+  });
+  it("scores a whole avoidance answer zero independently of the AI", () => {
+    const h = sample(2, "I am sorry but I don't know how to answer this question.");
+    expect(h.rate()).toMatchObject({taskRating:0,flags:expect.arrayContaining(["MEMORISED_OFF_TOPIC"])});
+  });
+  it("keeps original grammar alongside a formula and rejects the formula alone", () => {
+    const h = sample(4, "Dear Sir or Madam, the manager who runs the club has closed it.");
+    const d = h.observations.descriptorEvidence[0];
+    d.structure = "Relative clauses";
+    expect(h.rate()).toMatchObject({taskRating:4,reviewRequired:false});
+    d.evidenceId = h.catalog.find(p => p.text === "Dear Sir")!.id;
+    expect(h.rate().taskRating).toBe(2);
+  });
+  it("keeps valid grammar in a mostly templated response", () => {
+    const h = sample(4, "I hope this email finds you well. I have spoken to other club members and they have the same opinions. The manager who runs it agreed.");
+    const d = h.observations.descriptorEvidence[0];
+    d.structure = "Relative clauses";
+    d.evidenceId = h.catalog.find(p => p.text === "The manager who runs it agreed.")!.id;
+    expect(h.rate()).toMatchObject({taskRating:4,flags:expect.arrayContaining(["TEMPLATE_HEAVY"])});
+  });
+  it("records register observations without a register penalty", () => {
+    const h = sample(4, "Hi Sam,\nI can't attend, mate.\nCheers,\nAlex");
+    expect(h.rate()).toMatchObject({taskRating:4,registerObservations:expect.arrayContaining([
+      expect.objectContaining({ opening:"Hi Sam", closing:"Cheers", contractions:["can't"], informalWords:["mate","Cheers"] })
+    ])});
+  });
   it.each([
     [4, "I like dogs.", "Present simple", 2, false],
     [

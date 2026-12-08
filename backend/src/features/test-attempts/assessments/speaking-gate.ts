@@ -10,6 +10,8 @@ import {
 import {
   localVocabulary,
   grammarEvidenceLevel,
+  partTemplateSignals,
+  majorityCopied,
   measureResponse,
 } from "../../productive-evidence/productive-evidence";
 import {
@@ -65,6 +67,16 @@ export function speechEvidence(
     text: m[0].trim(),
     start: m.index! + m[0].length - m[0].trimStart().length,
   })).filter((p) => p.text);
+  for (const {quote} of data.structures) {
+    if (passages.some(p => p.text === quote)) continue;
+    // Locate the learner-authored occurrence even when the same text also occurs in a template.
+    for (let pos = transcript.indexOf(quote); pos >= 0; pos = transcript.indexOf(quote, pos + 1)) {
+      if (!majorityCopied(quote, pos, data.spans)) {
+        passages.push({id: key + ":g" + passages.length, text: quote, start: pos});
+        break;
+      }
+    }
+  }
   return {
     key,
     ...timing,
@@ -227,9 +239,7 @@ export function speakingGate(
         p = e.passages.find((p) => p.id === d.evidenceId)!;
       if (d.criterion === "GRAMMAR" && (grammarLevel(d) ?? target) < target)
         return false;
-      return !e.spans.some(
-        (s) => s.start < p.start + p.text.length && s.end > p.start,
-      );
+      return !majorityCopied(p.text, p.start, e.spans);
     });
     function grammarLevel(d: (typeof g.descriptorEvidence)[number]) {
       const e = source(d.questionKey)!,
@@ -340,6 +350,13 @@ export function speakingGate(
         q.status === "ADEQUATE" &&
         !issues(q.key).some((c) => insufficient.includes(c)),
     ).length;
+    const recorded = evidence.filter(e => assessedKeys.has(e.key));
+    const local = partTemplateSignals(recorded);
+    if (local.templateHeavy) flags.add("TEMPLATE_HEAVY");
+    if (local.avoidanceOnly && recorded.length === assessedKeys.size && recorded.every(e => e.tokenCount > 0)) {
+      flags.add("MEMORISED_OFF_TOPIC");
+      cap(0, "Toàn bộ phần trả lời dùng câu né đề.");
+    }
     if (!assessedKeys.size || !topical.length)
       cap(0, "Không có lời nói có nghĩa đúng chủ đề.");
     if (part !== 4)

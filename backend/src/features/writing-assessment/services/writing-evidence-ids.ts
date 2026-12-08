@@ -16,7 +16,7 @@ For a correction choose an originalId covering the exact passage to correct, and
 Do not choose passages from prompts, references, suggestedRevision, or another question. TASK findings without a source may use evidence: [].
 repairInstruction, if present, is server-generated feedback about an invalid previous output. Address that location while still following the full rubric and schema.`;
 
-export function writingEvidenceCatalog(input: WritingInput): EvidencePassage[] {
+export function writingEvidenceCatalog(input: WritingInput, measured: {questionKey: string; structures: {quote: string}[]}[] = []): EvidencePassage[] {
   return input.parts.flatMap(part => part.questions.flatMap(question => {
     const texts = new Set<string>();
     const add = (text: string) => { if (text.trim() && text.length <= 1500) texts.add(text); };
@@ -35,6 +35,7 @@ export function writingEvidenceCatalog(input: WritingInput): EvidencePassage[] {
         add(question.response.slice(words[i].index!, end.index! + end[0].length));
       }
     }
+    for (const item of measured.find(m => m.questionKey === question.questionKey)?.structures ?? []) add(item.quote);
     return [...texts].map((text, index) => ({ id: `${question.questionKey}:e${index}`, questionKey: question.questionKey, text }));
   }));
 }

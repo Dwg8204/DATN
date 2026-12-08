@@ -4,7 +4,7 @@ import {
   ProductiveTask,
 } from "../../productive-evidence/aptis-task-specs-v1";
 
-function sample(n: PartNumber, prompt = "Tell us what happened.") {
+function sample(n: PartNumber, prompt = "Tell us what happened.", transcript = "She had been waiting.") {
   const questions = [1, 2, 3].map((i) => ({
     key: "p" + n + ":q" + i,
     recordingKey: "p" + n + ":q" + (n === 4 ? 1 : i),
@@ -12,7 +12,7 @@ function sample(n: PartNumber, prompt = "Tell us what happened.") {
   }));
   const keys = new Set(questions.map((q) => q.recordingKey));
   const evidence = Array.from(keys, (key) =>
-    speechEvidence(key, prompt, "She had been waiting.", {
+    speechEvidence(key, prompt, transcript, {
       durationSeconds: 20,
       activeSeconds: 15,
     }),
@@ -64,6 +64,16 @@ function sample(n: PartNumber, prompt = "Tell us what happened.") {
   };
 }
 describe("Speaking evidence and server scoring", () => {
+  it("caps a wholly memorised avoidance transcript even when the AI reports no issue", () => {
+    const h = sample(4, "Describe a challenge.", "I am sorry but I don't know how to answer this question.");
+    expect(h.rate().rating.taskRating).toBe(0);
+    expect(h.rate().audit.flags).toContain("MEMORISED_OFF_TOPIC");
+  });
+  it("keeps original relative clauses after a copied opening", () => {
+    const h = sample(4, "Tell me what happened.", "Dear Sir or Madam, the manager who runs the club has closed it.");
+    h.descriptor.structure = "Relative clauses";
+    expect(h.rate().rating).toMatchObject({taskRating:4, reviewRequired:false});
+  });
   it.each([1, 2, 3, 4] as const)("accepts verified grammar for Part %i", (n) =>
     expect(sample(n).rate().rating).toMatchObject({
       taskRating: 4,
