@@ -1,7 +1,7 @@
 import { loadCycleProgress } from '../repositories/cycle-progress';
 import { dynamicEnabled } from '../../../config/personalization-dynamic';
 import { RedisCacheService } from "../../../common/cache/redis-cache.service";
-import { Controller, Get, Post, HttpCode, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get, Post, HttpCode, Logger, Query, UseGuards } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Roles } from "../../auth/decorators/roles.decorator";
@@ -67,7 +67,8 @@ export class PersonalizationOverviewController {
     const missing = missingPlacement(ability);
     const cycle = dynamicEnabled() && current.goal ? await this.db.manager.query(
       'SELECT *,start_date::text start_date FROM learning_goals WHERE id=$1 AND user_id=$2',[current.goal.id,actor.id])
-      .then(rows=>rows[0] ? loadCycleProgress(this.db.manager,rows[0],this.clock.now()) : null) : null;
+      .then(rows=>rows[0] ? loadCycleProgress(this.db.manager,rows[0],this.clock.now()) : null)
+      .catch(error=>{ new Logger('PersonalizationOverview').warn(`Bỏ qua thẻ chu kỳ: ${(error as Error).message}`); return null; }) : null;
     return {
       ...(cycle && {cycle}),
       goal: current.goal,

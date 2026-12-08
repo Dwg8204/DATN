@@ -30,7 +30,6 @@ const schema = Joi.object({
   focusSkills: Joi.array()
     .items(Joi.object({ component: skill, reason: text }))
     .unique("component")
-    .max(cyclePolicy.maxFocusSkills)
     .required(),
   focusParts: Joi.array()
     .items(
