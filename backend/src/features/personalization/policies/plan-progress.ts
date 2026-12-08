@@ -1,5 +1,6 @@
 import { StudyPlanItemRow } from "../types/personalization.type";
-import { localDay } from "./calendar";
+import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
+import { addDays, localDay } from "./calendar";
 
 export interface ProgressAttempt {
   id: string;
@@ -41,6 +42,9 @@ export function allocatePlanProgress(
         a.id.localeCompare(b.id),
     )
     .map((item) => {
+      const checkpoint = dynamicEnabled() && item.reason === 'CHECKPOINT';
+      const firstDay = checkpoint ? item.scheduled_on : startsOn;
+      const lastDay = checkpoint ? addDays(endsOn,cyclePolicy.checkpoint.makeupThroughNextWeekDay) : endsOn;
       let dates: Date[];
       if (
         item.activity_type === "TEST" ||
@@ -57,8 +61,8 @@ export function allocatePlanProgress(
                   attempt.part_number === item.part_number)) &&
               (item.activity_type !== "TOPIC_REVIEW" ||
                 !!attempt.topic_ids?.includes(item.topic_id!)) &&
-              localDay(attempt.submitted_at, timezone) >= startsOn &&
-              localDay(attempt.submitted_at, timezone) <= endsOn,
+              localDay(attempt.submitted_at, timezone) >= firstDay &&
+              localDay(attempt.submitted_at, timezone) <= lastDay,
           )
           .slice(0, item.target_count);
         matches.forEach((attempt) => used.add(attempt.id));

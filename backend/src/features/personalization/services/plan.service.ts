@@ -1,4 +1,5 @@
-import { dynamicEnabled } from '../../../config/personalization-dynamic';
+import { syncCheckpoints } from '../repositories/checkpoints';
+import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
 import { Injectable, Logger, Optional } from "@nestjs/common";
 import { ConfigService } from '@nestjs/config';
 import { TOPIC_COVERAGE_SQL } from "../../topics/topics.service";
@@ -365,13 +366,17 @@ export class PlanService {
       "SELECT *,start_date::text start_date FROM learning_goals WHERE user_id=$1 AND status='ACTIVE'",
       [actor.id],
     );
-    if (!goal) return { plan: null, today: null, needsPlacementReplan: false };
+    if (!goal) return this.pendingMakeup(actor);
     const today = localDay(this.clock.now(), goal.timezone);
     if (today >= addDays(goal.start_date, goal.duration_days))
-      return { plan: null, today, needsPlacementReplan: false };
+      return this.pendingMakeup(actor,today);
     const week =
       Math.floor((dayNumber(today) - dayNumber(goal.start_date)) / 7) + 1;
     const plan = await this.plans.findWeek(actor.id, goal.id, week);
+    if(plan?.decision && dynamicEnabled()) await this.db.transaction(async m=>{
+      await this.goals.lockUser(m,actor.id);
+      await syncCheckpoints(m,this.plans,plan,today,goal,this.clock.now());
+    });
     return plan
       ? {
           ...(await this.presentPlan(
@@ -389,6 +394,23 @@ export class PlanService {
           ),
         }
       : { plan: null, today, needsPlacementReplan: false };
+  }
+
+  private async pendingMakeup(actor: AuthUser,today:string|null=null) {
+    const empty={plan:null,today,needsPlacementReplan:false};
+    if(!dynamicEnabled())return empty;
+    const [last]=await this.db.query<Array<{id:string;goal_id:string;week_index:number}>>(`SELECT p.id,p.goal_id,p.week_index FROM study_plans p
+      JOIN learning_goals g ON g.id=p.goal_id WHERE p.user_id=$1 AND g.status IN ('ACTIVE','EXPIRED','COMPLETED')
+      AND p.progress_finalized_at IS NULL AND ($2::timestamptz AT TIME ZONE g.timezone)::date BETWEEN p.ends_on+1 AND p.ends_on+$3::int
+      AND EXISTS(SELECT 1 FROM study_plan_items i WHERE i.plan_id=p.id AND i.reason='CHECKPOINT' AND i.completed_at IS NULL)
+      ORDER BY p.ends_on DESC LIMIT 1`,[actor.id,this.clock.now(),cyclePolicy.checkpoint.makeupThroughNextWeekDay]);
+    if(!last)return empty;
+    const [goal]=await this.db.query<LearningGoalRow[]>('SELECT *,start_date::text start_date FROM learning_goals WHERE id=$1 AND user_id=$2',[last.goal_id,actor.id]);
+    const plan=await this.plans.findWeek(actor.id,last.goal_id,last.week_index);
+    if(!goal||!plan)return empty;
+    const result=await this.presentPlan(this.db.manager,actor,goal,plan,localDay(this.clock.now(),goal.timezone));
+    result.plan.items=result.plan.items.filter(i=>i.reason==='CHECKPOINT'&&!i.completedAt);
+    return {...result,needsPlacementReplan:false};
   }
 
   async sync(actor: AuthUser) {
@@ -474,6 +496,7 @@ export class PlanService {
       await this.progress.syncPlan(manager, goal, plan, this.clock.now());
     }
     await this.replanAfterPlacementLocked(manager, goal, plan);
+    await syncCheckpoints(manager,this.plans,plan,today,goal,this.clock.now());
     return this.presentPlan(manager, actor, goal, plan, today);
   }
 
@@ -486,6 +509,13 @@ export class PlanService {
   ) {
     const items = await this.plans.findItems(actor.id, plan.id, manager);
     // Progress records the submission time of the attempt that completed the item.
+    if(dynamicEnabled() && plan.week_index>1 && today>=plan.starts_on && today<=addDays(plan.starts_on,cyclePolicy.checkpoint.makeupThroughNextWeekDay-1)){
+      const makeup = await manager.query<StudyPlanItemRow[]>(`SELECT i.*,i.scheduled_on::text scheduled_on FROM study_plan_items i
+        JOIN study_plans previous ON previous.id=i.plan_id WHERE previous.goal_id=$1 AND previous.week_index=$2
+        AND i.reason='CHECKPOINT' AND i.completed_at IS NULL AND previous.measurement IS NULL
+        ORDER BY i.sort_order,i.id`,[goal.id,plan.week_index-1]);
+      items.push(...makeup);
+    }
     const reviews = items.some(i => i.completed_at && i.test_id)
       ? await manager.query<Array<{ item_id: string; attempt_id: string; purpose: string }>>(
           `SELECT i.id item_id, a.id attempt_id, a.purpose FROM study_plan_items i
@@ -575,7 +605,8 @@ export class PlanService {
             doneCount: item.done_count,
             completedAt: item.completed_at,
             reviewAttempt: review ? { id: review.attempt_id, purpose: review.purpose } : null,
-            reason: item.reason,
+            reason: item.reason==='CHECKPOINT' && !dynamicEnabled() ? null : item.reason,
+            ...(dynamicEnabled() && item.reason==='CHECKPOINT' && {checkpointOpen:today>=item.scheduled_on}),
             questionCount: item.question_keys?.length ?? null,
           };
         }),

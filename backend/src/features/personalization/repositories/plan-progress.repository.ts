@@ -70,7 +70,9 @@ export class PlanProgressRepository {
         } topic_ids
       FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE student_id=$1 AND a.status='SUBMITTED'
       AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4) AND submitted_at < (($3::date+1)::timestamp AT TIME ZONE $4) AND submitted_at <= $5 ORDER BY submitted_at,a.id`,
-      parameters,
+      dynamicEnabled() && items.some(i=>i.reason==='CHECKPOINT')
+        ? [goal.user_id,plan.starts_on,addDays(plan.ends_on,cyclePolicy.checkpoint.makeupThroughNextWeekDay),goal.timezone,asOf]
+        : parameters,
     );
     const reviews = await manager.query<Array<{ reviewed_at: Date }>>(
       `SELECT e.reviewed_at FROM vocabulary_review_events e JOIN user_notebook_items n ON n.id=e.notebook_item_id WHERE n.user_id=$1

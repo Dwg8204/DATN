@@ -75,6 +75,7 @@ export interface PlanRetrieval {
 }
 
 export interface StudyPlanRow {
+  decision?: import('../policies/checkpoint-selection').CycleDecision | null;
   measurement?: Measurement | null;
   replanned_after_placement_at?: Date | null;
   id: string;

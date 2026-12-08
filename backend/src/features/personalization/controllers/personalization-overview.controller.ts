@@ -1,3 +1,4 @@
+import { dynamicEnabled } from '../../../config/personalization-dynamic';
 import { RedisCacheService } from "../../../common/cache/redis-cache.service";
 import { Controller, Get, Post, HttpCode, Query, UseGuards } from "@nestjs/common";
 import { DataSource } from "typeorm";
@@ -48,7 +49,7 @@ export class PersonalizationOverviewController {
       tests,
       commentNeedsSync,
     ] = await Promise.all([
-      this.cache.getOrLoad("dashboard-plan-progress:v1", actor.id, 30, async () => {
+      this.cache.getOrLoad(dynamicEnabled() ? "dashboard-plan-progress:dynamic" : "dashboard-plan-progress:v1", actor.id, 30, async () => {
         const profile = await abilityRequest;
         const [current, schedule] = await Promise.all([
           this.snapshots.current(actor, profile),

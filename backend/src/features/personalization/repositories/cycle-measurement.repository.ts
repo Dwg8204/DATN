@@ -18,6 +18,7 @@ async function evidence(
   end: Date,
   placementOnly = false,
   weekId?: string,
+  skillTestPlanId?: string,
 ) {
   return manager.query<CycleAttempt[]>(
     `
@@ -33,9 +34,11 @@ async function evidence(
     FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id JOIN tests t ON t.id=s.test_id
     LEFT JOIN LATERAL (SELECT i.reason,p.id AS plan_id FROM study_plan_items i JOIN study_plans p ON p.id=i.plan_id
       WHERE p.goal_id=$2 AND i.test_id=t.id AND i.reason IN ('PLACEMENT','CHECKPOINT')
-      AND (a.submitted_at AT TIME ZONE $5)::date BETWEEN p.starts_on AND p.ends_on + CASE WHEN i.reason='CHECKPOINT' THEN $7::int ELSE 0 END
+      AND (a.submitted_at AT TIME ZONE $5)::date BETWEEN CASE WHEN i.reason='CHECKPOINT' THEN i.scheduled_on ELSE p.starts_on END AND p.ends_on + CASE WHEN i.reason='CHECKPOINT' THEN $7::int ELSE 0 END
       ORDER BY p.week_index,i.sort_order,i.id LIMIT 1) item ON true
     WHERE a.student_id=$1 AND a.status='SUBMITTED' AND a.component<>'FULL_TEST'
+      AND ($9::uuid IS NULL OR (a.scope='FULL_SKILL' AND EXISTS(SELECT 1 FROM study_plan_items skill_test
+        WHERE skill_test.plan_id=$9 AND skill_test.reason='SKILL_TEST' AND skill_test.test_id=s.test_id)))
       AND a.submitted_at >= $3 AND (a.submitted_at < $4 OR (item.reason='CHECKPOINT' AND item.plan_id=$8::uuid))
       AND ($8::uuid IS NULL OR item.reason IS DISTINCT FROM 'CHECKPOINT' OR item.plan_id=$8)
       AND a.submitted_at < $4::timestamptz + ($7::int+1)*interval '1 day') candidates WHERE NOT $6::boolean OR source='PLACEMENT' ORDER BY "submittedAt",id`,
@@ -48,6 +51,7 @@ async function evidence(
       placementOnly,
       cyclePolicy.checkpoint.makeupThroughNextWeekDay,
       weekId ?? null,
+      skillTestPlanId ?? null,
     ],
   );
 }
@@ -62,6 +66,14 @@ async function midnight(
   );
   return row.instant;
 }
+export async function measuredSkillTestParts(manager: EntityManager, goal: LearningGoalRow, plan: StudyPlanRow, asOf: Date) {
+  const start = await midnight(manager,plan.starts_on,goal.timezone);
+  const end = await midnight(manager,plan.ends_on,goal.timezone);
+  const rows=await evidence(manager,goal,start,end,false,undefined,plan.id);
+  const measurement=measureCycle(rows,{start,end,measuredAt:asOf,week:plan.week_index});
+  return new Set(measurement.parts.map(p=>p.component+':'+p.part));
+}
+
 export async function hasProductivePlacement(
   manager: EntityManager,
   goal: LearningGoalRow,
