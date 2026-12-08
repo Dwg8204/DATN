@@ -1,3 +1,4 @@
+import { sentenceMatches } from "../../productive-evidence/sentence-matches";
 import { JsonSchema } from '../../../common/ai/ai-provider.interface';
 import { WritingInput } from '../contracts/writing-assessment-input';
 import { WritingEvidenceError } from './writing-evidence.error';
@@ -20,12 +21,10 @@ export function writingEvidenceCatalog(input: WritingInput): EvidencePassage[] {
     const texts = new Set<string>();
     const add = (text: string) => { if (text.trim() && text.length <= 1500) texts.add(text); };
     // Cover the whole answer with exact, bounded passages; offsets never come from the model.
-    for (const paragraph of question.response.split(/\r?\n/u)) {
-      for (const match of paragraph.matchAll(/[^.!?;]+[.!?;]*/gu)) {
+    for (const match of sentenceMatches(question.response)) {
         const sentence = match[0].trim();
         if (sentence.length <= 1500) add(sentence);
         else for (let start = 0; start < sentence.length; start += 1000) add(sentence.slice(start, start + 1000));
-      }
     }
     const words = [...question.response.matchAll(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu)];
     // Extra word/phrase IDs help corrections without an unbounded quadratic catalog.

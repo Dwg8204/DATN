@@ -1,5 +1,5 @@
 import { audioActivity } from "./audio-activity";
-import { measureResponse, vocabularyIndex } from "./productive-evidence";
+import { grammarEvidenceLevel, measureResponse, vocabularyIndex } from "./productive-evidence";
 import { taskSpec, ProductiveTask } from "./aptis-task-specs-v1";
 
 const index = vocabularyIndex([
@@ -11,6 +11,12 @@ const measure = (text: string, prompt = "") =>
   measureResponse(prompt, text, index);
 
 describe("local evidence, never a grade", () => {
+  it("uses the lowest inventory level at A2 and B1, and the B2 entry at B2", () => {
+    expect(grammarEvidenceLevel("Present continuous", 1, true)).toBe(0);
+    expect(grammarEvidenceLevel("Past simple", 2, true)).toBe(0);
+    expect(grammarEvidenceLevel("Past perfect", 3, true)).toBe(3);
+    expect(grammarEvidenceLevel("Past perfect", 3, false)).toBeUndefined();
+  });
   it("measures each response independently, including blank answers", () => {
     expect(measure("").vocabulary.eligible).toBe(0);
     expect(measure("I have two apples.").wordCount).toBe(4);
@@ -74,7 +80,105 @@ describe("local evidence, never a grade", () => {
       measure("Never have we written so often.").structures.map((x) => x.level),
     ).toContain("C1");
   });
+  // Poster Language Work examples are supplemented by minimal pairs for syntax not exemplified there.
+  it.each([
+    [
+      "Relative clauses",
+      "The centre, which my friend recommended, is nearby.",
+      "Which centre did my friend recommend?",
+    ],
+    [
+      "Relative clauses",
+      "The centre which my friend recommended is nearby.",
+      "I went to that centre.",
+    ],
+    [
+      "Relative clauses",
+      "The manager whose team won is here.",
+      "Whose team won?",
+    ],
+    ["Passives", "The library has been closed.", "The library has been quiet."],
+    [
+      "Passives",
+      "The award will be announced tomorrow.",
+      "She will announce it tomorrow.",
+    ],
+    ["Passives", "A bridge is being built.", "They are building a bridge."],
+    [
+      "Past perfect",
+      "They had already paid by the time I asked for the bill.",
+      "They had enough money.",
+    ],
+    [
+      "Zero and 1st conditional",
+      "If I stay in the sun I get a headache.",
+      "I wonder if I get a headache.",
+    ],
+    [
+      "Zero and 1st conditional",
+      "If she studies, she will pass.",
+      "Will she study?",
+    ],
+    [
+      "Conditionals, 2nd and 3rd",
+      "If I won the lottery I’d buy a big house in the countryside.",
+      "I won the lottery.",
+    ],
+    [
+      "Conditionals, 2nd and 3rd",
+      "I would have told Jim, if I had seen him.",
+      "I would have told Jim.",
+    ],
+    [
+      "Mixed conditionals",
+      "If I had studied harder, I’d be at university now.",
+      "I studied harder at university.",
+    ],
+    ["Wish", "I wish today wasn’t Monday.", "I wish you luck."],
+    [
+      "Wish/if only regrets",
+      "I wish I’d studied a bit harder.",
+      "I wish I had a car.",
+    ],
+    [
+      "Modals of deduction and speculation",
+      "He might have been hurt.",
+      "He might have a ticket.",
+    ],
+    [
+      "Modals – can’t have, needn’t have",
+      "He can’t have lost them again.",
+      "He can’t have a ticket.",
+    ],
+    [
+      "Would expressing habits, in the past",
+      "My grandmother used to live by the seaside and we would go there every Easter.",
+      "I would like a house by the sea.",
+    ],
+    [
+      "Reported speech",
+      "He asked if she wanted to go home.",
+      "He asked for a ticket.",
+    ],
+    [
+      "Connecting words expressing cause and effect, contrast etc.",
+      "Although I was very young at the time, I remember what happened quite clearly.",
+      "I remember the time clearly.",
+    ],
+    [
+      "Inversion with negative adverbials",
+      "Rarely did we see him.",
+      "We rarely saw him.",
+    ],
+  ])("recognises %s in context: %s", (label, positive, negative) => {
+    expect(measure(positive).structures.map((s) => s.label)).toContain(label);
+    expect(measure(negative).structures.map((s) => s.label)).not.toContain(
+      label,
+    );
+  });
   it("does not treat copied grammar as learner evidence", () => {
+    expect(measure("We used to swim.").pastHabitQuotes).toEqual(["We used to swim."]);
+    expect(measure("We are used to swimming.").pastHabitQuotes).toEqual([]);
     expect(
       measure("She had been waiting.", "She had been waiting.").structures,
     ).toHaveLength(0);
