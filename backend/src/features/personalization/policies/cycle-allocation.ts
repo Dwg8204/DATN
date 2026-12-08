@@ -23,7 +23,7 @@ export function selectSkillTest(
       (part) =>
         decision.maintenanceSkills.includes(part.component) &&
         part.carriedFromWeek !== null &&
-        measurement.week - part.carriedFromWeek === cyclePolicy.maxCarryCycles,
+        measurement.week - part.carriedFromWeek >= cyclePolicy.maxCarryCycles,
     )
     .sort((a, b) => a.carriedFromWeek! - b.carriedFromWeek!)[0];
   if (oldest) return oldest.component;

@@ -68,7 +68,7 @@ async function midnight(
 }
 export async function measuredSkillTestParts(manager: EntityManager, goal: LearningGoalRow, plan: StudyPlanRow, asOf: Date) {
   const start = await midnight(manager,plan.starts_on,goal.timezone);
-  const end = await midnight(manager,plan.ends_on,goal.timezone);
+  const end = await midnight(manager,addDays(plan.ends_on,1),goal.timezone);
   const rows=await evidence(manager,goal,start,end,false,undefined,plan.id);
   const measurement=measureCycle(rows,{start,end,measuredAt:asOf,week:plan.week_index});
   return new Set(measurement.parts.map(p=>p.component+':'+p.part));
