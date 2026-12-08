@@ -2728,6 +2728,8 @@
   },
   "personalizationCycle": {
       "unavailable": "Unavailable",
+      "notApplicable": "Not applicable",
+      "pace": "Practice pace",
       "thisWeek": "This week’s cycle",
       "bySkill": "Skill progress",
       "progress": "Progress",
@@ -2756,7 +2758,7 @@
       "stale": "Stale estimate",
       "up": "Increase",
       "down": "Decrease",
-      "hold": "insufficient certainty to draw a conclusion",
+      "hold": "Insufficient certainty to draw a conclusion",
       "REACHED": "CEFR target reached in all four skills",
       "NOT_REACHED": "CEFR target not yet reached in all four skills",
       "INSUFFICIENT_DATA": "Insufficient evidence to evaluate the target",
