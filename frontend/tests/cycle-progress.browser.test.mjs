@@ -20,8 +20,8 @@ for(const width of [1280,390])test('dashboard và báo cáo tuần v9 ở '+widt
    {component:'WRITING',score50:null,cefr:null,status:'PARTIAL'}],
    parts:[{component:'READING',part:4,ratio:0.6,margin:0.12}]};
  const cycle={version:'cycle-progress-v1',week:3,checkpoint:'2026-12-13',decision:{
-   focusSkills:[{component:'WRITING',reason:'Cần thêm dữ liệu đầu vào.'}],
-   focusParts:[{component:'WRITING',part:3,mode:'STANDARD',reason:'Ưu tiên tuần này.'}]},
+   focusSkills:[{component:'READING',reason:'BELOW_TARGET',gap:3},{component:'WRITING',reason:'Cần thêm dữ liệu đầu vào.'}],
+   focusParts:[{component:'WRITING',part:3,mode:'STANDARD',reason:'FIRST_FOCUS'}]},
    target:'B2',status:'INSUFFICIENT_DATA',thresholds:{READING:38},history:[measurement],measurement,
    fullTests:[{id:'exam',status:'COMPLETE',submittedAt:'2026-12-05T08:00:00Z',
      components:[{component:'READING',scaleScore:42,cefr:'B2',measurement:{delta:4,trend:'GIỮ'},baseline:{delta:11,trend:'TĂNG'}}]}]};
@@ -39,6 +39,10 @@ for(const width of [1280,390])test('dashboard và báo cáo tuần v9 ở '+widt
  try {
    await page.goto(origin+'/profile/dashboard');
    await page.getByRole('heading',{name:'Chu kỳ tuần này'}).waitFor();
+   // Mã lý do được dịch; bản ghi cũ lưu câu sẵn thì hiện nguyên văn.
+   await page.getByText('Còn thiếu 3 điểm để đạt B2.',{exact:false}).waitFor();
+   await page.getByText('Part được ưu tiên lần đầu.',{exact:false}).waitFor();
+   await page.getByText('Cần thêm dữ liệu đầu vào.',{exact:false}).waitFor();
    await page.getByLabel('Kỹ năng',{exact:true}).selectOption('WRITING');
    await page.getByText('Chưa đủ dữ liệu cấp kỹ năng',{exact:true}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
