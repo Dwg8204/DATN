@@ -1102,6 +1102,21 @@
     "examExitMessage": "Your currently saved answers will be submitted before you leave.",
     "stillExit": "Do you still want to exit?"
   },
+  "onboard": {
+    "hero": "How would you like to practise Aptis today?",
+    "heroText": "Follow your study plan to work on specific skills, or take a full test to try all four.",
+    "plan": "My study plan", "test": "Take a full test",
+    "welcome": "Your personal study plan", "intro": "AptiMate plans each week around your goal and the skills you need to strengthen.",
+    "set": "Set my goal", "choose": "Choose an assessment", "placement": "Placement assessment",
+    "placementText": "Complete Listening, Reading, and Grammar & Vocabulary so AptiMate can find your starting point. Writing and Speaking are optional.",
+    "close": "Close", "later": "Maybe later", "never": "Don’t show again",
+    "steps": [
+      {"title":"Set your goal","text":"Choose your CEFR target, lesson count and study days."},
+      {"title":"Check your level","text":"Try Listening, Reading, and Grammar & Vocabulary. Writing and Speaking are optional."},
+      {"title":"Follow your weekly plan","text":"Focus each day on activities for the skills you need to strengthen."},
+      {"title":"See your progress","text":"Take a weekly test and get your report and next week’s plan."}
+    ]
+  },
   "home": {
     "heroTitle": "Learn Smarter, Score Higher",
     "heroDescription": "Practice Aptis Listening, Reading, Writing, Speaking, Grammar and Vocabulary with realistic activities, instant results and clear feedback.",

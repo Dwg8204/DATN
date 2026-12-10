@@ -14,7 +14,7 @@ const routes = {
   WRITING: 'writing',
   SPEAKING: 'speaking',
 };
-export default function AbilityAssessmentCard({ profile, loadError = false }) {
+export default function AbilityAssessmentCard({ profile, loadError = false, allowReassessment = false }) {
   const { t } = useTranslation(),
     navigate = useNavigate();
   const [error, setError] = useState(false),
@@ -73,7 +73,7 @@ export default function AbilityAssessmentCard({ profile, loadError = false }) {
           return <li key={s.skill} style={{'--skill-color': SKILLS[s.skill].color}}>
             <SkillIcon component={s.skill} /><strong>{name}</strong>
             <SkillScoreBar score={complete ? score : null} />
-            {complete && result ? <b>{result}</b> :
+            {complete && result && !allowReassessment ? <b>{result}</b> :
               <button disabled={busy || !test} onClick={() => open(test)}
                 title={!test ? t('personalization.placement.unavailable') : name}>
                 {t('dashboard.assess')}

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../features/auth/services/authApi';
 import { profileApi } from '../features/profile/services/profileApi';
+import { resetReminderDay } from '../features/personalization/services/onboardingReminder';
 
 const USER_STORAGE_KEY = 'aptimate.auth.user';
 
@@ -67,6 +68,7 @@ export function AuthProvider({ children }) {
       retryAuth: () => setAuthCheckRevision(revision => revision + 1),
       isAuthenticated: isAuthReady && Boolean(user),
       login: ({ profile }) => {
+        resetReminderDay(profile?.id);
         const revision = ++authMutation.current;
         setUser(normalizeProfile(profile));
         setAuthConnectionError(false);
