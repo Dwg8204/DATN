@@ -209,10 +209,6 @@
     padding-inline: clamp(12px, 1.6vw, 24px);
   }
 
-  .navLabel {
-    font-size: calc(clamp(12px, 1vw, 14px) + 2px);
-  }
-
   .signInBtn {
     padding-left: 30px;
     padding-right: 30px;
@@ -249,10 +245,6 @@
 
   .logo {
     width: clamp(92px, 11vw, 128px);
-  }
-
-  .navLabel {
-    font-size: calc(clamp(11px, 1.05vw, 12.5px) + 2px);
   }
 
   .navItem {
@@ -390,9 +382,12 @@ dialog.bottomSheet {margin:auto 0 0;width:100%;max-width:none;box-sizing:border-
   .nav {
     justify-content: center;
     container-type: inline-size;
-    flex-wrap: wrap;
     padding-inline: 8px;
-    gap: 4px clamp(4px, calc(7% - 52px), 28px);
+    gap: clamp(4px, calc(5% - 38px), 28px);
+  }
+
+  .navLabel {
+    font-size: clamp(12px, 1.8cqi, 18px);
   }
 
   .navItem {
@@ -408,6 +403,14 @@ dialog.bottomSheet {margin:auto 0 0;width:100%;max-width:none;box-sizing:border-
   @container (max-width: 790px) {
     .navItem > .navIcon {
       display: none;
+    }
+
+    .navLabel {
+      font-size: clamp(12px, 2cqi, 14.5px);
+    }
+
+    .navItemContainer + .navItemContainer {
+      margin-left: 1.4cqi;
     }
   }
 }
