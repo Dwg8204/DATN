@@ -1102,6 +1102,21 @@
     "examExitMessage": "Các câu trả lời đã lưu sẽ được nộp trước khi bạn thoát.",
     "stillExit": "Bạn vẫn muốn thoát chứ?"
   },
+  "onboard": {
+    "hero": "Hôm nay bạn muốn luyện Aptis thế nào?",
+    "heroText": "Theo lộ trình để ôn kỹ năng cần cải thiện, hoặc làm một đề tổng hợp để thử sức với cả bốn kỹ năng.",
+    "plan": "Lộ trình của tôi", "test": "Làm bài tổng hợp",
+    "welcome": "Lộ trình học dành riêng cho bạn", "intro": "AptiMate xếp lịch học từng tuần theo mục tiêu và điểm yếu của bạn.",
+    "set": "Đặt mục tiêu ngay", "choose": "Chọn bài đánh giá", "placement": "Đánh giá đầu vào",
+    "placementText": "Hãy hoàn thành bài Nghe, Đọc và Ngữ pháp & Từ vựng để AptiMate xác định điểm xuất phát của bạn. Bạn có thể làm thêm bài Viết và Nói.",
+    "close": "Đóng", "later": "Để sau", "never": "Không hiện lại",
+    "steps": [
+      {"title":"Đặt mục tiêu","text":"Chọn mức CEFR, số bài và số ngày bạn muốn học."},
+      {"title":"Đánh giá đầu vào","text":"Làm bài Nghe, Đọc, Ngữ pháp & Từ vựng. Viết và Nói là tùy chọn."},
+      {"title":"Học theo lịch tuần","text":"Mỗi ngày có sẵn bài cần làm, ưu tiên kỹ năng còn yếu."},
+      {"title":"Xem tiến bộ","text":"Làm bài kiểm tra tuần, nhận báo cáo và lịch cho tuần sau."}
+    ]
+  },
   "home": {
     "heroTitle": "Học hiệu quả, chinh phục điểm cao",
     "heroDescription": "Luyện thi Aptis với các bài Nghe, Đọc, Viết, Nói, Ngữ pháp và Từ vựng sát thực tế; nhận kết quả nhanh và xem lại lỗi sai rõ ràng.",

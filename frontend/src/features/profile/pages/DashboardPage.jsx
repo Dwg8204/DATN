@@ -5,7 +5,8 @@ import { personalizationApi } from '../../personalization/services/personalizati
 import AbilityAssessmentCard from '../../personalization/components/AbilityAssessmentCard';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import OnboardingDialog from '../../personalization/components/OnboardingDialog';
 import SkillIcon from '../../../components/common/SkillIcon';
 import { ArrowUpRight } from 'lucide-react';
 import { practiceAttemptsApi } from '../../test-attempts/services/practiceAttemptsApi';
@@ -38,6 +39,15 @@ export default function DashboardPage() {
   const overviewRequest = useRef(null);
   const [reloadOverview, setReloadOverview] = useState(0);
   const [overview, setOverview] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [onboardingStep,setOnboardingStep] = useState(null);
+  useEffect(()=>{
+    if(!location.state?.goalJustCreated || !overview?.profile?.placement)return;
+    if(!overview.profile.placement.complete)setOnboardingStep('placement');
+    const { goalJustCreated, ...rest } = location.state;
+    navigate(location.pathname+location.search,{replace:true,state:rest});
+  },[location, navigate, overview]);
   const [personalizationError, setPersonalizationError] = useState(false);
   useEffect(() => {
     let active = true,
@@ -119,6 +129,7 @@ export default function DashboardPage() {
 
   return (
     <div className={styles.page}>
+      {onboardingStep && <OnboardingDialog step={onboardingStep} setStep={setOnboardingStep} profile={overview?.profile} close={()=>setOnboardingStep(null)}/>}
       <div className={styles.container}>
 
         <div className={styles.content}>

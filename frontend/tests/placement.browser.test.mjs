@@ -42,6 +42,7 @@ test(
   { timeout: 120000 },
   async () => {
     let complete = false;
+    let savedGoal = null;
     const context = await browser.newContext({
       viewport: { width: 390, height: 900 },
     });
@@ -66,10 +67,11 @@ test(
           headers: {
             'access-control-allow-origin': origin,
             'access-control-allow-credentials': 'true',
-            'access-control-allow-methods':'GET,PUT,POST,OPTIONS',
+            'access-control-allow-methods':'GET,PUT,POST,DELETE,OPTIONS',
             'access-control-allow-headers':'content-type',
           },
         });
+      if (path === '/auth/login') return respond({profile:{id:'student',role:'STUDENT',firstName:'Test'}});
       if (path === '/auth/me' || path === '/profile/me')
         return respond({
           id: 'student',
@@ -114,7 +116,11 @@ test(
             ],
           },
         });
-      if (path === '/me/learning-goal') return respond({ goal: null });
+      if (path === '/me/learning-goal') {
+        if (route.request().method() === 'POST') savedGoal = {id:'goal-1',...route.request().postDataJSON()};
+        if (route.request().method() === 'DELETE') savedGoal=null;
+        return respond({ goal: savedGoal });
+      }
       if (path === '/me/learning-preferences')
         return respond({ reminderEnabled: false, reminderTime: '19:00' });
       if (path === '/me/study-plan/current')
@@ -145,6 +151,37 @@ test(
     page.setDefaultTimeout(30000);
     page.setDefaultNavigationTimeout(60000);
     try {
+      await page.clock.setFixedTime(new Date(2026,11,10,22));
+      await page.goto(origin, { waitUntil:'domcontentloaded' });
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button',{name:'Maybe later'}).click();
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForLoadState('networkidle');
+      assert.equal(await dialog.count(),0);
+      await page.clock.setFixedTime(new Date(2026,11,11,0,1));
+      await page.reload({waitUntil:'domcontentloaded'});
+      await dialog.getByRole('button',{name:'Set my goal'}).click();
+      await dialog.getByLabel('Target band').selectOption('B2');
+      await dialog.locator('button[type="submit"]').click();
+      await page.waitForURL('**/profile/dashboard');
+      await dialog.getByRole('button',{name:'Choose an assessment'}).click();
+      assert.equal(await dialog.getByRole('button',{name:'Assess',exact:true}).count(),5);
+      await dialog.getByRole('listitem').filter({hasText:'Reading'}).getByRole('button').click();
+      await page.waitForURL('**/reading/introduction?testId=reading-placement&mode=full');
+      assert.equal(savedGoal.targetCefr,'B2');
+      await page.goto(origin+'/login',{waitUntil:'domcontentloaded'});
+      await page.locator('input[type=email]').fill('test@example.invalid');
+      await page.locator('input[type=password]').fill('Offline-test1!');
+      await page.locator('button[type=submit]').click();
+      await dialog.getByRole('button',{name:'Choose an assessment'}).waitFor();
+      await dialog.getByRole('button',{name:'Maybe later'}).click();
+      await page.goto(origin+'/profile',{waitUntil:'domcontentloaded'});
+      await page.getByRole('button',{name:'Cancel goal',exact:true}).click();
+      await page.getByRole('button',{name:'Confirm',exact:true}).click();
+      await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Cancel goal'));
+      assert.equal(savedGoal,null);
+      await page.goto(origin,{waitUntil:'domcontentloaded'});
+      await dialog.getByRole('button',{name:'Set my goal'}).waitFor();
       await page.goto(origin + '/profile/dashboard', {
         waitUntil: 'domcontentloaded',
       });

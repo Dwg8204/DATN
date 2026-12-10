@@ -33,6 +33,7 @@
 }
 
 .heroBanner h1 {
+  max-width:690px;
   margin: 0;
   font-size: clamp(44px, 5vw, 65px);
   font-weight: 700;
@@ -40,10 +41,16 @@
 }
 
 .heroBanner p {
+  max-width:640px;
   margin: 22px 0 0;
   font-size: 23px;
   line-height: 1.35;
 }
+.actions{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.actions>*{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:24px;color:white;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
+.actions button{border:1px solid transparent;background:#b5122a}.actions a{border:1px solid white;background:#211d20c9}
+.actions>*:hover{filter:brightness(1.16)}.actions>*:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(max-width:768px){.actions{gap:8px;margin-top:12px}.actions>*{font-size:14px;padding:9px 14px}}
 
 @media (max-width: 768px) {
   .heroBanner {
