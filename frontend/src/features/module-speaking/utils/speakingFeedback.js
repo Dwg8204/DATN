@@ -43,7 +43,7 @@ function reportFindings(assessment) {
     }
     const selected = [...findings.values()].sort((a,b) => b.count-a.count || a.index-b.index).slice(0,2);
     selected.forEach(item => used.add(item.key));
-    return selected.length ? [{title, text:selected.map(item => item.text).join(' ')}] : [];
+    return selected.length ? [{title, items:selected.map(item => item.text)}] : [];
   });
 }
 

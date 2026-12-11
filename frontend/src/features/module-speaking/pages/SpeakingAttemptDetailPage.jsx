@@ -124,12 +124,10 @@ export default function SpeakingAttemptDetailPage() {
       <section className={feedbackStyles.panel}>
         <h2>{t('writingAi.partFeedback')} · Part {activePart}</h2>
         {partFeedback ? <>
-          <p>{partFeedback.overview}</p>
-          {partFeedback.scoreReason && <p><strong>{t('speakingDetailedFeedback.scoreReason')}</strong>{' · '}{partFeedback.scoreReason}</p>}
-          {partFeedback.nextLevelBarrier && <p><strong>{t('speakingDetailedFeedback.nextLevelBarrier')}</strong>{' · '}{partFeedback.nextLevelBarrier}</p>}
-          <FeedbackList label={ui('Strengths')} items={partFeedback.strengths} />
-          <FeedbackList label={ui('Areas to improve')} items={partFeedback.weaknesses} />
-          <FeedbackList label={ui('Suggestions')} items={partFeedback.suggestions} />
+          <strong className={styles.feedbackHeading}>{t('speakingDetailedFeedback.remarks')}</strong><p>{partFeedback.overview}</p>
+          <FeedbackList label={t('writingAi.strengths')} items={partFeedback.strengths} />
+          <FeedbackList label={t('writingAi.weaknesses')} items={partFeedback.weaknesses} />
+          <FeedbackList label={t('writingAi.suggestions')} items={partFeedback.suggestions} />
         </> : <p>{t('speakingDetailedFeedback.noPartFeedback')}</p>}
       </section>
       <small>{t('speakingDetailedFeedback.savedRecording')}</small>

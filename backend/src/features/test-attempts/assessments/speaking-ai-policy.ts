@@ -1,7 +1,8 @@
+import { APTIS_GENERAL_BANDS, APTIS_GENERAL_CUT_SCORES } from '../policies/aptis-general-cut-scores';
 import { GRADING_RELEASE } from '../../productive-evidence/grading-release';
 import { SPEAKING_GATE_VERSION } from './speaking-gate';
 import { SPEAKING_TASK_SCALES } from './aptis-speaking-scales-v1';
-import { fullProductiveEstimate, scaleQualityFlags, PRODUCTIVE_SCALE_VERSION, TaskRating, taskDescriptors, validateRating } from '../policies/aptis-productive-scale';
+import { evidencePoint, fullProductiveEstimate, scaleQualityFlags, PRODUCTIVE_SCALE_VERSION, TaskRating, taskDescriptors, validateRating } from '../policies/aptis-productive-scale';
 import { AssessmentPaper, AssessmentResult } from '../types/attempt.type';
 import { SPEAKING_PART_NOTICE } from './speaking-result-policy';
 
@@ -129,12 +130,43 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
     return spoken ? row : { ...row, taskRating: 0, hasLanguage: false, ratingDescriptorLevel: taskDescriptors('SPEAKING', row.partNumber)[0] };
   });
   const estimate = ratings && isFullSkill ? fullProductiveEstimate('SPEAKING', ratings) : undefined;
+  let evidenceLimitNotice: string | undefined;
+  if (estimate && ratings && assessed.version === SPEAKING_GATE_VERSION) {
+    const ranks = ratings.map(row => {
+      const band = assessed.audit?.[row.partNumber]?.supportedBand;
+      if (!row.hasLanguage || !band) return -1;
+      return APTIS_GENERAL_BANDS.findIndex(b => b === (band.startsWith('C') ? 'C' : band));
+    });
+    // A single prepared response cannot establish overall proficiency.
+    const cuts = APTIS_GENERAL_CUT_SCORES.SPEAKING;
+    const supported = ratings.map((row,i) => Math.min(ranks[i],
+      cuts.filter(cut => evidencePoint('SPEAKING', row) >= cut).length - 1));
+    const ceiling = [...supported].sort((a,b) => b-a)[1] ?? -1;
+    if (ceiling < 0) {
+      estimate.estimatedCefr = null;
+      evidenceLimitNotice = 'Chưa đủ dẫn chứng ở cả bốn tiêu chí trong ít nhất hai phần thi để ước lượng trình độ toàn bài.';
+    }
+    else {
+      estimate.estimatedCefr = APTIS_GENERAL_BANDS[ceiling];
+      evidenceLimitNotice = `Mức ${estimate.estimatedCefr} là mức cao nhất có đủ dẫn chứng ở cả bốn tiêu chí trong ít nhất hai phần thi.`;
+      const lower = APTIS_GENERAL_CUT_SCORES.SPEAKING[ceiling];
+      const next = cuts[ceiling + 1] ?? 51;
+      // Use the same within-band interpolation for every combination of four ratings.
+      const total = ratings.reduce((sum, row, i) => {
+        if (ranks[i] < ceiling) return sum;
+        const rubricFraction = (evidencePoint('SPEAKING', row) - lower) / (next - lower);
+        const evidenceFraction = ranks[i] === ceiling ? 0.75 : 1;
+        return sum + Math.max(0, Math.min(rubricFraction, evidenceFraction));
+      }, 0);
+      estimate.score = lower + Math.round((next - 1 - lower) * total / ratings.length);
+    }
+  }
   const part = !isFullSkill && ratings?.length === 1 ? ratings[0] : undefined;
-  return { ...previous, method: 'AI', score: estimate?.score ?? part?.taskRating ?? Math.round(averagePercentage * 50) / 100,
+  return { ...previous, method: 'AI', score: estimate && !estimate.estimatedCefr && hasEvidence ? null : estimate?.score ?? part?.taskRating ?? Math.round(averagePercentage * 50) / 100,
     maxScore: part ? taskDescriptors('SPEAKING', part.partNumber).length - 1 : 50,
     ...(ratings ? { scorePolicy: PRODUCTIVE_SCALE_VERSION } : {}),
-    gradingNotice: assessed.audit && Object.values(assessed.audit).some(a=>a.reviewRequired) ? 'Điểm tạm tính, cần rà soát dẫn chứng ngữ pháp.' : !isFullSkill ? SPEAKING_PART_NOTICE : hasEvidence ? (assessed.audit ? 'CEFR và điểm /50 được ước tính từ điểm từng Part để phục vụ luyện tập.' : 'CEFR do AI ước lượng, không phải kết quả chứng chỉ. Điểm /50 chỉ dùng luyện tập nội bộ.')
-      : 'Không đủ lời nói rõ ràng để ước lượng CEFR. Điểm /50 chỉ phản ánh bài luyện tập.',
+    gradingNotice: evidenceLimitNotice ?? (assessed.audit && Object.values(assessed.audit).some(a=>a.reviewRequired) ? 'Điểm tạm tính, cần rà soát dẫn chứng ngữ pháp.' : !isFullSkill ? SPEAKING_PART_NOTICE : hasEvidence ? (assessed.audit ? 'CEFR và điểm /50 được ước tính từ điểm từng Part để phục vụ luyện tập.' : 'CEFR do AI ước lượng, không phải kết quả chứng chỉ. Điểm /50 chỉ dùng luyện tập nội bộ.')
+      : 'Không đủ lời nói rõ ràng để ước lượng CEFR. Điểm /50 chỉ phản ánh bài luyện tập.'),
     parts: [...new Set(paper.items.map(item => item.partNumber))].map(partNumber => {
       const rating = ratings?.find(row => row.partNumber === partNumber);
       if (rating) return { partNumber, score: rating.taskRating, maxScore: taskDescriptors('SPEAKING', rating.partNumber).length - 1 };
@@ -151,7 +183,7 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
     }),
     speaking: { provider: 'LLM', ...(assessed.version === SPEAKING_GATE_VERSION ? { gradingRelease: GRADING_RELEASE } : {}), version: assessed.version ?? SPEAKING_PROMPT_VERSION, ...(assessed.audit?{audit:assessed.audit}:{}), assessedAt: new Date().toISOString(), model,
       criteria, averagePercentage, taskRatings: ratings, qualityFlags: assessed.audit ? [...new Set(Object.values(assessed.audit).flatMap(a=>a.flags))] : estimate ? scaleQualityFlags(estimate.estimatedCefr, assessed.estimatedCefr) : [], aiCefrOpinion: assessed.estimatedCefr, estimatedCefr: estimate ? estimate.estimatedCefr : isFullSkill && hasEvidence ? assessed.estimatedCefr : null,
-      cefrReason: isFullSkill ? (estimate ? 'Điểm ước tính được quy đổi từ điểm từng Part theo chính sách AptiMate.' : assessed.cefrReason) : SPEAKING_PART_NOTICE,
+      cefrReason: isFullSkill && assessed.version === SPEAKING_GATE_VERSION ? (estimate?.estimatedCefr ? 'Mức ước lượng dựa trên điểm nhiệm vụ và dẫn chứng ở cả bốn tiêu chí trong ít nhất hai phần thi.' : 'Chưa đủ dẫn chứng ở cả bốn tiêu chí trong hai phần thi để kết luận CEFR.') : isFullSkill ? (estimate ? 'Điểm ước tính được quy đổi từ điểm từng Part theo chính sách AptiMate.' : assessed.cefrReason) : SPEAKING_PART_NOTICE,
       partFeedback: [...new Set(paper.items.map(item => item.partNumber))].flatMap(partNumber => {
         const recorded = paper.items.some(item => item.partNumber === partNumber && byKey.has(item.key));
         if (!recorded) return [{ partNumber, overview: 'Bạn chưa gửi bản ghi âm cho Part này.',

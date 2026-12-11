@@ -9,10 +9,9 @@ import { AssessmentPaper } from "../types/attempt.type";
 import {
   finalizeSpeaking,
   CRITERIA_KEYS,
-  SPEAKING_PROMPT_VERSION,
 } from "../assessments/speaking-ai-policy";
 
-const cacheKey = `__assessment:${SPEAKING_PROMPT_VERSION}:gemini-3.1-flash-lite`;
+const cacheKey = "__assessment:s1-v1:gemini-3.1-flash-lite:p1";
 const paper: AssessmentPaper = {
   component: "SPEAKING",
   title: "Test",
@@ -95,7 +94,11 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
       questionAdequacy: [
         { key, status: "ADEQUATE", onTopic: "YES", evidenceIds: [key + ":e0"] },
       ],
-      descriptorEvidence: [],
+      ...(key.startsWith("p4:") ? { lexicalChecks: [] } : {}),
+      descriptorEvidence: ["TASK","VOCABULARY","GRAMMAR","FLUENCY","PRONUNCIATION"].map(criterion => ({
+        questionKey: key, criterion, structure: "", evidenceId: key, level: "A1", accurate: "NO",
+        transcriptReliable: "NO", observation: "Insufficient evidence.",
+      })),
       detectedIssues: [],
     };
   }
@@ -310,6 +313,13 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
       if (++generations === 4) release();
       await barrier;
       const observations = gate(recordedKeys[0]);
+      const reviews = payload.contents[0].parts.flatMap((part: {text?: string}) => {
+        if (!part.text?.startsWith('{"decisiveGrammarCandidates":')) return [];
+        return JSON.parse(part.text).decisiveGrammarCandidates.map((c: {candidate: string}) => ({
+          candidate: c.candidate, verdict: "INSUFFICIENT", level: "A1", observation: "Insufficient context.",
+        }));
+      });
+      if (reviews.length) Object.assign(observations, {grammarReviews: reviews});
       observations.questionAdequacy = questions.map(
         (q: { key: string; recordingKey: string }) => ({
           key: q.key,
@@ -366,12 +376,18 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
       },
     );
     expect(published.maxScore).toBe(50);
-    expect(published.score).toEqual(expect.any(Number));
+    expect(published.score).toBeNull();
     expect(published.speaking).toMatchObject({
-      version: "speaking-rubric-v10-qualitative-feedback",
+      version: "speaking-rubric-v20-four-criteria",
       audit: final.audit,
     });
     expect(global.fetch).toHaveBeenCalledTimes(9);
+    const p4Key = Object.keys(job.responses).find(k => k.startsWith("__assessment:") && k.endsWith(":p4"))!;
+    job.responses[p4Key + ":previous"] = job.responses[p4Key];
+    delete job.responses[p4Key];
+    await provider.assess(job, full, recordings);
+    expect(jobs.reserve).toHaveBeenCalledTimes(5);
+    expect(global.fetch).toHaveBeenCalledTimes(11);
   });
   it("does not generate when budget reservation fails", async () => {
     const { provider, jobs, job } = fixture();
@@ -389,7 +405,7 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
   });
   it("cached assessment makes retries idempotent without provider requests", async () => {
     const { provider, job, audio } = fixture();
-    job.responses[cacheKey] = JSON.stringify(result);
+    job.responses[cacheKey] = JSON.stringify({...result, audit: {1: {flags: [], reviewRequired: false}}});
     const request = jest.fn();
     global.fetch = request;
     await expect(
@@ -427,14 +443,14 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
   });
   it("reuses validated task ratings even when the optional CEFR opinion is missing", async () => {
     const { provider, job } = fixture();
-    const cached = { ...result, estimatedCefr: null };
+    const cached = { ...result, estimatedCefr: null, audit: {1: {flags: [], reviewRequired: false}} };
     job.responses[cacheKey] = JSON.stringify(cached);
     global.fetch = jest.fn();
     await expect(
       provider.assess(job, { ...paper, mode: "full" }, [
         { key: "p1:q1", mediaKey: "url" },
       ]),
-    ).resolves.toEqual(cached);
+    ).resolves.toMatchObject({estimatedCefr:null, responses:cached.responses, audit:cached.audit});
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });

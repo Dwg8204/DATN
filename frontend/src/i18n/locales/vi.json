@@ -496,6 +496,7 @@
     "paceTooHigh": "Mục tiêu không được vượt quá 3 bài mỗi ngày. Hãy giảm số bài hoặc tăng số ngày."
   },
   "speakingDetailedFeedback": {
+    "remarks": "Nhận xét",
     "report": {
       "answered": "Trong {{total}} câu hỏi được đánh giá, bạn trả lời đúng chủ đề ở {{count}} câu.",
       "balanced": "Xét toàn bài, bốn tiêu chí đều ở mức “{{level}}”.",

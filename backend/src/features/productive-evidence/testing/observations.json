@@ -169,13 +169,13 @@
     "descriptorEvidence": [
       {
         "criterion": "GRAMMAR",
-        "questionKey": "p2:q1",
-        "evidenceId": "p2:q1:e0",
-        "structure": "Conditional modal",
+        "questionKey": "p2:q3",
+        "evidenceId": "p2:q3:g1",
+        "structure": "Connecting words expressing cause and effect, contrast etc.",
         "accurate": "YES",
         "transcriptReliable": "YES",
         "level": "B1",
-        "observation": "Provisional transcript-only fixture."
+        "observation": "Gives a reason using because they can learn about different lifestyles."
       }
     ]
   },
@@ -259,13 +259,13 @@
     "descriptorEvidence": [
       {
         "criterion": "GRAMMAR",
-        "questionKey": "p3:q1",
-        "evidenceId": "p3:q1:e0",
-        "structure": "Conditional modal",
+        "questionKey": "p3:q2",
+        "evidenceId": "p3:q2:e1",
+        "structure": "Relative clauses",
         "accurate": "YES",
         "transcriptReliable": "YES",
         "level": "B1",
-        "observation": "Provisional transcript-only fixture."
+        "observation": "Describes places with where I can take my time and talk with friends."
       }
     ]
   },

@@ -59,7 +59,8 @@ for (const part of [1, 2, 3, 4] as const) {
     part,
     source: "aptimate-sample-tests-v1:SPEAKING:EXAM:full",
     group: "anchor",
-    min: 3,
+    // The frozen S4 observation contains only a grammar descriptor.
+    ...(part === 4 ? { min: 2, max: 2 } : { min: 3 }),
     context: part === 4 ? s[4]!.topic : "",
     images:
       part === 3
