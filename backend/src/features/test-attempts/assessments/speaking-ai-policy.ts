@@ -6,7 +6,7 @@ import { AssessmentPaper, AssessmentResult } from '../types/attempt.type';
 import { SPEAKING_PART_NOTICE } from './speaking-result-policy';
 
 export const SPEAKING_PROMPT_VERSION = 'speaking-rubric-v7-aptis-scales';
-export type SpeakingPartFeedback = { partNumber: number; overview: string; strengths: string[]; weaknesses: string[]; suggestions: string[] };
+export type SpeakingPartFeedback = { partNumber: number; overview: string; scoreReason?: string; nextLevelBarrier?: string | null; strengths: string[]; weaknesses: string[]; suggestions: string[] };
 export const CRITERIA_KEYS = ['grammarVocabulary', 'pronunciation', 'fluency', 'taskFulfillment'] as const;
 export type Criteria = Record<typeof CRITERIA_KEYS[number], number>;
 export type SpeakingFeedbackDetail = {
@@ -87,7 +87,10 @@ export function validateSpeakingAssessment(value: unknown, keys: string[], requi
       if (typeof number !== 'number' || !Number.isInteger(number) || number < 1 || number > 4 || partSeen.has(number) ||
           (expectedParts && !expectedParts.includes(number))) throw new Error('AI_INVALID_RESPONSE');
       partSeen.add(number);
-      return { partNumber: number, overview: nonempty(part.overview, 2000), strengths: list(part.strengths),
+      return { partNumber: number, overview: nonempty(part.overview, 2000),
+        ...(part.scoreReason !== undefined && { scoreReason: nonempty(part.scoreReason, 2400) }),
+        ...(part.nextLevelBarrier !== undefined && { nextLevelBarrier: part.nextLevelBarrier === null ? null : nonempty(part.nextLevelBarrier, 900) }),
+        strengths: list(part.strengths),
         weaknesses: list(part.weaknesses), suggestions: list(part.suggestions) };
     });
     if (expectedParts && expectedParts.some(part => !partSeen.has(part))) throw new Error('AI_INVALID_RESPONSE');
@@ -151,7 +154,8 @@ export function finalizeSpeaking(paper: AssessmentPaper, transcripts: Record<str
       cefrReason: isFullSkill ? (estimate ? 'Điểm ước tính được quy đổi từ điểm từng Part theo chính sách AptiMate.' : assessed.cefrReason) : SPEAKING_PART_NOTICE,
       partFeedback: [...new Set(paper.items.map(item => item.partNumber))].flatMap(partNumber => {
         const recorded = paper.items.some(item => item.partNumber === partNumber && byKey.has(item.key));
-        if (!recorded) return [{ partNumber, overview: 'Bạn chưa gửi bản ghi âm cho Part này.', strengths: [],
+        if (!recorded) return [{ partNumber, overview: 'Bạn chưa gửi bản ghi âm cho Part này.',
+          scoreReason: 'Phần bỏ trống được tính 0 điểm.', nextLevelBarrier: 'Cần có câu trả lời thu âm để xét mức điểm cao hơn.', strengths: [],
           weaknesses: ['Chưa có câu trả lời để đánh giá.'], suggestions: ['Hãy ghi âm câu trả lời cho các câu hỏi của Part này.'] }];
         const feedback = assessed.partFeedback?.find(part => part.partNumber === partNumber);
         return feedback ? [feedback] : [];
@@ -222,8 +226,8 @@ export const SPEAKING_RESPONSE_SCHEMA = {
   type: 'OBJECT', required: ['responses','estimatedCefr','cefrReason','partFeedback','taskRatings'], properties: {
     taskRatings: { type: 'ARRAY', items: { type: 'OBJECT', required: ['partNumber','taskRating','ratingDescriptorLevel','hasLanguage'],
       properties: { partNumber: { type: 'INTEGER' }, taskRating: { type: 'INTEGER' }, ratingDescriptorLevel: { type: 'STRING' }, hasLanguage: { type: 'BOOLEAN' } } } },
-    partFeedback: { type: 'ARRAY', items: { type: 'OBJECT', required: ['partNumber','overview','strengths','weaknesses','suggestions'], properties: {
-      partNumber: { type: 'INTEGER' }, overview: { type: 'STRING' }, strengths: stringList, weaknesses: stringList, suggestions: stringList,
+    partFeedback: { type: 'ARRAY', items: { type: 'OBJECT', required: ['partNumber','overview','scoreReason','nextLevelBarrier','strengths','weaknesses','suggestions'], properties: {
+      partNumber: { type: 'INTEGER' }, overview: { type: 'STRING' }, scoreReason: { type: 'STRING' }, nextLevelBarrier: { type: 'STRING', nullable: true }, strengths: stringList, weaknesses: stringList, suggestions: stringList,
     } } },
     estimatedCefr: { type: 'STRING', nullable: true, enum: ['A1','A2','B1','B2','C1','C2'] }, cefrReason: { type: 'STRING' },
     responses: { type: 'ARRAY', items: { type: 'OBJECT', required: ['key','status','criteria','feedback','qualityFlags','details'], properties: {

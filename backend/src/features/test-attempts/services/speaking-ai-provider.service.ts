@@ -141,16 +141,17 @@ export class SpeakingAiProvider {
         paper.items.some((i) => i.key === r.key && i.partNumber === n),
       ),
     }));
-    const checkpoint = (n: number) =>
+    const checkpoint = (n: number, version = SPEAKING_GATE_VERSION) =>
       "__assessment:" +
-      SPEAKING_GATE_VERSION +
+      version +
       ":" +
       this.config.model +
       ":p" +
       n;
-    const missing = groups.some(
-      (g) => g.recordings.length && !job.responses[checkpoint(g.number)],
-    );
+    // Reuse already paid, validated Parts when a pending job spans the feedback upgrade.
+    const savedPart = (n: number) => job.responses[checkpoint(n)] ??
+      job.responses[checkpoint(n, "speaking-rubric-v9-grammar-evidence")];
+    const missing = groups.some((g) => g.recordings.length && !savedPart(g.number));
     // Check inference access before downloading media or using Groq quota.
     if (missing && Date.now() >= this.modelVerifiedUntil) {
       await this.gemini("countTokens", {
@@ -180,7 +181,7 @@ export class SpeakingAiProvider {
             estimatedCefr: null,
             cefrReason: "",
           } as AiAssessment;
-        const cache = job.responses[checkpoint(g.number)];
+        const cache = savedPart(g.number);
         if (cache) {
           const stored = JSON.parse(cache);
           const validated = validateSpeakingAssessment(
@@ -471,9 +472,17 @@ export class SpeakingAiProvider {
           .map((r) => r.key),
       ),
     );
+    const feedback = result.partFeedback![0];
+    if (!feedback.scoreReason || feedback.nextLevelBarrier === undefined)
+      throw new Error("AI_INVALID_RESPONSE");
     result.taskRatings = [rating];
-    result.partFeedback![0].overview =
-      overview + " " + result.partFeedback![0].overview.slice(0, 1600);
+    feedback.scoreReason = overview + " " + feedback.scoreReason.slice(0, 900);
+    if (rating.taskRating === taskDescriptors("SPEAKING", number).length - 1)
+      feedback.nextLevelBarrier = null;
+    else if (audit.reasons.length)
+      feedback.nextLevelBarrier = audit.reasons.join(" ");
+    else if (!feedback.nextLevelBarrier && rating.hasLanguage)
+      throw new Error("AI_INVALID_RESPONSE");
     if (audit.strategy)
       result.partFeedback![0].suggestions = [
         ...result.partFeedback![0].suggestions.slice(0, 2),

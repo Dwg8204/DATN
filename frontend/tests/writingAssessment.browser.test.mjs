@@ -48,7 +48,11 @@ if (window.speakingOptions) {
   Object.assign(window.speakingSummary, {scope: window.speakingOptions.scope, gradingStatus:'COMPLETED', score:37.5, maxScore:50, estimatedCefr:'B2'});
   window.speakingSummary.result = {method:'AI', gradingNotice:'Legacy B2 notice', parts:[{partNumber:1}], items:[],
     speaking:{provider:'LLM',estimatedCefr:'B2',cefrReason:'Legacy B2 rationale',
+      partFeedback:[{partNumber:1,overview:'Your main point was clear.',scoreReason:'You answered the question directly.',
+        nextLevelBarrier:'Your example needed more detail.',strengths:['Relevant example'],weaknesses:['Limited detail'],suggestions:['Expand the example.']}],
       criteria:{grammarVocabulary:75,pronunciation:75,fluency:75,taskFulfillment:75}}};
+  Object.assign(window.speakingDetail.items[0], {selectedAnswer:{kind:'AUDIO',mediaKey:'/recording.mp3'},
+    assessment:{feedback:'Feedback',transcript:'I enjoy reading.',criteria:{grammarVocabulary:90,pronunciation:75,fluency:60,taskFulfillment:45}}});
 }
 window.referenceWriting={...window.writingSummary.result.writing,details:{parts:[{...part,overview:'Nhận xét Groq cho Part 2.',questions:[{...question,comment:'GROQ: Hãy sửa thì động từ.'}]}]}};
 window.referenceSpeaking={summary:'GROQ: Nhận xét từ transcript.',inputs:[{key:'p1:q1',partNumber:1,recorded:true,transcript:'I enjoy reading.'}],responses:[{
@@ -142,7 +146,7 @@ test('Gemini and Groq share result layouts with independent progress on desktop 
       await page.waitForFunction(()=>document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==='100');
       assert.equal(await layout.getAttribute('class'),classBefore);
       assert.equal(await layout.evaluate(element=>element.getBoundingClientRect().width),widthBefore);
-      if(skill==='speaking') assert.equal(await page.locator('svg[viewBox="0 0 100 100"]').count(),4);
+      if(skill==='speaking') assert.equal(await page.locator('svg[viewBox="0 0 100 100"]').count(),0);
       await page.getByRole('button',{name:skill==='writing'?'Xem kết quả chi tiết':'Xem kết quả chi tiết',exact:true}).click();
       await page.getByRole('button',{name:'Groq · Tham khảo',exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:'Groq · Tham khảo',exact:true}).getAttribute('aria-pressed'),'true');
@@ -384,7 +388,23 @@ test('Speaking Part hides legacy CEFR while full skill retains its band in both 
             }
             if (route === '/speaking/result') {
               assert.match(await page.locator('body').innerText(), /37[.,]50/);
-              assert.equal(await page.locator('svg circle').count(), 8);
+              assert.equal(await page.locator('svg circle').count(), 0);
+              await page.getByText(language === 'vi' ? /Xét toàn bài/ : /Across the attempt/).waitFor();
+              assert.equal(await page.getByText('Your example needed more detail.', {exact:false}).count(), 1);
+              const scoreBox = await page.locator('section').filter({has:page.locator('h1')}).last().boundingBox();
+              const reportBox = await page.getByRole('heading', {name:language === 'vi' ? 'Báo cáo' : 'Report',exact:true}).locator('..').boundingBox();
+              const lowerBox = await page.getByText('Your example needed more detail.', {exact:false}).locator('../../..').boundingBox();
+              if (width > 900) {
+                assert.equal(scoreBox.y, reportBox.y);
+                assert.equal(scoreBox.height, reportBox.height);
+              }
+              assert.ok(lowerBox.y >= reportBox.y + reportBox.height);
+            } else {
+              await page.getByText(language === 'vi' ? 'Phản hồi của AI' : 'AI feedback', {exact:true}).click();
+              const criteria = page.locator('details[open] details > summary');
+              assert.equal(await criteria.count(), 4);
+              assert.doesNotMatch((await criteria.allTextContents()).join(' '), /%/);
+              await criteria.filter({hasText:language === 'vi' ? 'Xuất sắc' : 'Excellent'}).waitFor();
             }
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false,
               [route, scope, language, width].join(' '));

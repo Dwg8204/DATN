@@ -496,6 +496,31 @@
     "paceTooHigh": "A goal cannot exceed 3 tests per day. Reduce the test count or increase the duration."
   },
   "speakingDetailedFeedback": {
+    "report": {
+      "answered": "You stayed on topic in {{count}} of the {{total}} questions assessed.",
+      "balanced": "Across the attempt, all four criteria were rated “{{level}}”.",
+      "profile": "Your strongest criterion was {{best}} ({{bestLevel}}). The area needing most attention was {{focus}} ({{focusLevel}}).",
+      "partial": "Some responses contained too little assessable speech. The overall score therefore reflects only part of your speaking ability.",
+      "noSpeech": "There was too little clear speech to assess your performance.",
+      "recording": "Check your microphone, record each answer and play it back to make sure your voice is clear.",
+      "grammarLimit": "The score was limited by insufficient evidence of grammar at the target level.",
+      "evidenceLimit": "The available speech did not show enough evidence to support a higher rating.",
+      "practice": {
+        "grammarVocabulary": "Expand one answer with a reason or example, then say it again using a different sentence structure.",
+        "pronunciation": "Record a short sentence, listen for word stress and final sounds, then try it again.",
+        "fluency": "Plan three key words, then give your answer in one take and link your ideas with transitions.",
+        "taskFulfillment": "Answer the question directly, then develop your point with a reason and a concrete example.",
+        "balanced": "Try a new topic, record your answer and listen for how consistently you perform when speaking spontaneously.",
+        "foundation": "Choose a familiar topic. Give a complete one-sentence answer, add a sentence explaining why, then record it again."
+      }
+    },
+    "coverage": "There was enough speech to assess {{assessed}} of {{total}} parts.",
+    "excellent": "Excellent",
+    "overview": "Performance overview",
+    "scoreReason": "What earned this score",
+    "nextLevelBarrier": "What limited a higher rating",
+    "part": "Part {{number}}",
+    "noReport": "No overall report was saved for this attempt. You can review the available feedback on the detail page.",
     "partAssessment": "Speaking Part assessment",
     "partCefrNotice": "A single Part cannot establish an overall Speaking CEFR level.",
     "cefr": "Estimated Speaking CEFR",

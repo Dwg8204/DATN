@@ -74,6 +74,8 @@ const result = {
     {
       partNumber: 1,
       overview: "Bạn trả lời rõ ý.",
+      scoreReason: "Bạn nêu rõ sở thích trong câu trả lời.",
+      nextLevelBarrier: "Câu trả lời còn thiếu phần giải thích.",
       strengths: [],
       weaknesses: [],
       suggestions: [],
@@ -177,6 +179,9 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
       taskRating: 1,
       hasLanguage: true,
     });
+    const savedFeedback = JSON.parse(job.responses[checkpoint]).partFeedback[0];
+    expect(savedFeedback.scoreReason).toContain(result.partFeedback[0].scoreReason);
+    expect(savedFeedback.nextLevelBarrier).toBeTruthy();
     const payload = JSON.parse(
       (fetchMock.mock.calls.at(-1) as unknown as [string, RequestInit])[1]
         .body as string,
@@ -363,7 +368,7 @@ describe("Speaking provider integration contract (mock HTTP only)", () => {
     expect(published.maxScore).toBe(50);
     expect(published.score).toEqual(expect.any(Number));
     expect(published.speaking).toMatchObject({
-      version: "speaking-rubric-v9-grammar-evidence",
+      version: "speaking-rubric-v10-qualitative-feedback",
       audit: final.audit,
     });
     expect(global.fetch).toHaveBeenCalledTimes(9);

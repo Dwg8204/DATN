@@ -10,18 +10,7 @@ import SpeakingAiConsentGate from '../components/SpeakingAiConsentGate.jsx';
 import styles from './SpeakingResultPage.module.css';
 import extra from './SpeakingAttemptResultPage.module.css';
 
-const CRITERIA = [
-  { key: 'grammarVocabulary', label: 'Grammar & Vocabulary' },
-  { key: 'pronunciation', label: 'Pronunciation' },
-  { key: 'fluency', label: 'Fluency' },
-  { key: 'taskFulfillment', label: 'Task Fulfillment' },
-];
-
-function getStatColor(value) {
-  if (value >= 75) return '#43B75D';
-  if (value >= 40) return '#F5A623';
-  return '#DA1E21';
-}
+import { speakingOverallReport } from '../utils/speakingFeedback.js';
 
 export default function SpeakingAttemptResultPage() {
   const ui = useUiTranslation();
@@ -37,6 +26,17 @@ export default function SpeakingAttemptResultPage() {
 
   const assessment = data.result.speaking;
   const isFullSkill = data.scope === 'FULL_SKILL';
+  const report = speakingOverallReport(assessment, t);
+  const findings = report?.findings || [];
+  const overview = findings.filter(row => ['writingAi.strengths', 'writingAi.weaknesses'].includes(row.title));
+  const followUp = findings.filter(row => !overview.includes(row));
+  const scoreReason = followUp.find(row => row.title === 'speakingDetailedFeedback.scoreReason');
+  if (report?.reason) {
+    if (scoreReason) {
+      followUp[followUp.indexOf(scoreReason)] = { ...scoreReason, text: [report.reason, scoreReason.text].join(' ') };
+    } else followUp.unshift({title: 'speakingDetailedFeedback.scoreReason', text: report.reason});
+  }
+  if (report?.practice) followUp.push({title: 'writingAi.priorities', text: report.practice});
   const rating = !isFullSkill && assessment?.taskRatings?.[0];
   const scoreLabel = assessment?.taskRatings
     ? t('writingAi.estimatedScoreValue', { score: data.score, max: data.maxScore ?? data.result.maxScore })
@@ -54,25 +54,20 @@ export default function SpeakingAttemptResultPage() {
         <h2 className={styles.reportTitle}>{ui("Report")}</h2>
         {(!isFullSkill || data.result.method !== 'PENDING_AI') && <p className={styles.reportSub}>{!isFullSkill ? t('speakingDetailedFeedback.partCefrNotice') : assessment?.provider === 'RANDOM' ? ui("Legacy simulated result; the audio has not been analyzed by AI.") : data.result.gradingNotice}</p>}
         {!isFullSkill && assessment?.provider === 'RANDOM' && <p className={styles.reportSub}>{ui("Legacy simulated result; the audio has not been analyzed by AI.")}</p>}
-        {isFullSkill && assessment?.cefrReason && <p className={styles.reportSub}>{assessment.cefrReason}</p>}
+        {isFullSkill && !assessment?.taskRatings?.length && !assessment?.transcriptOnly && assessment?.cefrReason &&
+          <p className={styles.reportSub}>{assessment.cefrReason}</p>}
         {data.result.method === 'PENDING_AI' && <SpeakingAiConsentGate requireWhenDisabled><AssessmentProgress attemptId={attemptId} data={data} error={error} paused={paused} refresh={refresh} /></SpeakingAiConsentGate>}
-        <div className={styles.divider} />
-        {assessment ? <div className={styles.criteriaGrid}>{CRITERIA.map(({ key, label }) => {
-          const value = assessment.criteria[key];
-          return <div key={key} className={styles.criteriaItem}>
-            <div className={styles.criteriaCircleWrap} role="img" aria-label={value==null?`${ui(label)}: —`:ui("{{value0}}: {{value1}}%", {value0:(label),value1:(value)})}>
-              <svg viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">
-                <circle cx="50" cy="50" r="46" fill="white" stroke="#E0E0E0" strokeWidth="8" />
-                <circle cx="50" cy="50" r="46" fill="transparent" stroke={getStatColor(value)} strokeWidth="8"
-                  strokeDasharray={`${(value ?? 0) * 2.89} 289`} transform="rotate(-90 50 50)" />
-              </svg>
-              <span className={styles.criteriaPctText}>{value==null?ui("Not assessed"):`${value}%`}</span>
-            </div>
-            <span className={styles.criteriaName}>{ui(label)}</span>
-          </div>;
-        })}</div> : <p className={extra.pending}>{ui("No criterion scores are available for this attempt.")}</p>}
+        {report ? <div className={extra.overallReport}>
+          <p>{report.summary}</p>
+          {overview.map(({title, text}) => <section key={title}><h3>{t(title)}</h3><p>{text}</p></section>)}
+        </div> : assessment?.provider === 'LLM' && !assessment.cefrReason && <p className={extra.pending}>{t('speakingDetailedFeedback.noReport')}</p>}
       </section>
     </div>
+    {followUp.length > 0 && <div className={styles.reportBox}>
+      <div className={extra.followUp}>
+        {followUp.map(({title, text}) => <section key={title}><h2 className={styles.reportTitle}>{t(title)}</h2><p>{text}</p></section>)}
+      </div>
+    </div>}
     <div className={styles.actionRow}>
       <ResultBackButton preferTarget={Boolean(data.fullTest)} to={sessionBackPath(data.fullTest) ?? (isPractice ? '/speaking/practice' : '/speaking/tests')} />
       <button className={styles.tryAgainBtn} onClick={() => navigate(`/speaking/detail-result?attemptId=${attemptId}${isPractice ? '&practice=true' : ''}${params.get('model')==='groq'?'&model=groq':''}`)}>{ui("View detail result")}</button>
