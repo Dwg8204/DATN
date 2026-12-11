@@ -496,6 +496,31 @@
     "paceTooHigh": "Mục tiêu không được vượt quá 3 bài mỗi ngày. Hãy giảm số bài hoặc tăng số ngày."
   },
   "speakingDetailedFeedback": {
+    "report": {
+      "answered": "Trong {{total}} câu hỏi được đánh giá, bạn trả lời đúng chủ đề ở {{count}} câu.",
+      "balanced": "Xét toàn bài, bốn tiêu chí đều ở mức “{{level}}”.",
+      "profile": "Trong bài nói này, tiêu chí nổi bật nhất là {{best}} ({{bestLevel}}). Tiêu chí cần chú ý hơn là {{focus}} ({{focusLevel}}).",
+      "partial": "Một số câu trả lời chưa có đủ lời nói để đánh giá. Điểm toàn bài vì vậy mới phản ánh một phần năng lực nói của bạn.",
+      "noSpeech": "Bài làm chưa có đủ lời nói rõ ràng để nhận xét về năng lực của bạn.",
+      "recording": "Hãy kiểm tra micro, thu đủ câu trả lời rồi nghe lại để chắc chắn giọng nói rõ ràng.",
+      "grammarLimit": "Điểm bị giới hạn vì bài nói chưa thể hiện đủ cấu trúc ngữ pháp ở mức yêu cầu.",
+      "evidenceLimit": "Bài nói chưa thể hiện đủ các đặc điểm cần thiết để đạt mức cao hơn.",
+      "practice": {
+        "grammarVocabulary": "Chọn một câu trả lời, bổ sung lý do hoặc ví dụ rồi nói lại bằng một cấu trúc câu khác.",
+        "pronunciation": "Thu âm một câu ngắn, nghe lại trọng âm và âm cuối của các từ quan trọng rồi thử nói lần nữa.",
+        "fluency": "Lập dàn ý bằng ba từ khóa rồi nói lại trong một lượt, nối các ý bằng những cụm từ chuyển ý.",
+        "taskFulfillment": "Trả lời trực tiếp câu hỏi trước, sau đó phát triển ý bằng một lý do và một ví dụ cụ thể.",
+        "balanced": "Thử một chủ đề mới, ghi âm câu trả lời và nghe lại xem bạn có duy trì được chất lượng khi nói tự nhiên hay không.",
+        "foundation": "Chọn một chủ đề quen thuộc. Tập trả lời bằng một câu trọn ý, sau đó thêm một câu giải thích và ghi âm lại."
+      }
+    },
+    "coverage": "Có lời nói đủ để đánh giá ở {{assessed}} trong {{total}} phần của bài thi.",
+    "excellent": "Xuất sắc",
+    "overview": "Tổng quan bài nói",
+    "scoreReason": "Căn cứ chấm điểm",
+    "nextLevelBarrier": "Vì sao chưa đạt mức cao hơn",
+    "part": "Phần {{number}}",
+    "noReport": "Bài này chưa lưu báo cáo tổng quát. Bạn có thể xem lại phản hồi hiện có ở trang chi tiết.",
     "partAssessment": "Đánh giá Speaking theo Part",
     "partCefrNotice": "Bài luyện một Part không đủ để ước lượng CEFR toàn kỹ năng Speaking.",
     "cefr": "CEFR Speaking ước lượng",

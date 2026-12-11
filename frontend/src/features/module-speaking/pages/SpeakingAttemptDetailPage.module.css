@@ -49,7 +49,7 @@
 @media (max-width: 900px) { .detailLayout { grid-template-columns: 1fr; } }
 .aiFeedback h3 { font-size: 20px; }
 .criterionFeedback > summary { color: #28435f; font-size: 18px; }
-.score { color: #b10f2e; font-weight: 700; white-space: nowrap; }
+.score { color: #b10f2e; font-weight: 700; }
 .cards[aria-busy="true"] { min-height: 280px; }
 .partTabs button:focus-visible, .viewTabs button:focus-visible { outline: 3px solid #5275a5; outline-offset: 4px; }
 :global([data-theme="dark"]) .criterionFeedback > summary { color: #c7d9ef; }

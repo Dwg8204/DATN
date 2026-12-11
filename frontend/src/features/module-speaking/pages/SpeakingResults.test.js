@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { transformSync } from 'esbuild';
 import { queryParam } from '../../../hooks/useUrlQueryState.js';
+import { sessionBackPath } from '../../full-test/attempt/sessionBackPath.js';
 import { speakingResultParts } from '../utils/speakingResultParts.js';
+
+import { speakingCriterionLabel, speakingOverallReport } from '../utils/speakingFeedback.js';
 
 const criteria = { grammarVocabulary: 70, pronunciation: 60, fluency: 65, taskFulfillment: 80 };
 function render(page, { provider = 'LLM', scope = 'FULL_SKILL', view = 'student', part = 1, recorded = true, sample = 'Teacher reference', suggestion = 'AI suggestion', partLoading = false, partFeedback } = {}) {
@@ -32,6 +35,8 @@ function render(page, { provider = 'LLM', scope = 'FULL_SKILL', view = 'student'
     if (name.includes('useUiTranslation')) return { useUiTranslation: () => text => text };
     if (name.includes('useUrlQueryState')) return { __esModule: true, default: () => [{ part, view }, patch => patches.push(patch)], queryParam };
     if (name.includes('useAttemptResult')) return { useAttemptResult: () => summary, useAttemptPartResult: () => { partCalls++; return partLoading ? { loading: true, data: null } : detail; } };
+    if (name.includes('sessionBackPath')) return { sessionBackPath };
+    if (name.includes('speakingFeedback')) return { speakingCriterionLabel, speakingOverallReport };
     if (name.includes('speakingResultParts')) return { speakingResultParts };
     if (name.endsWith('.css')) return { __esModule: true, default: new Proxy({}, { get: (_target, key) => key }) };
     return { __esModule: true, default: noop };
@@ -40,10 +45,10 @@ function render(page, { provider = 'LLM', scope = 'FULL_SKILL', view = 'student'
   return { nodes: walk(module.exports.default()), patches, get partCalls() { return partCalls; } };
 }
 
-test('summary retains four score rings without audio, part feedback or part API requests', () => {
+test('summary uses saved feedback without score rings, audio or part API requests', () => {
   const result = render('./SpeakingAttemptResultPage.jsx');
   assert.equal(result.partCalls, 0);
-  assert.equal(result.nodes.filter(node => node.type === 'svg').length, 4);
+  assert.equal(result.nodes.filter(node => node.type === 'svg').length, 0);
   assert.equal(result.nodes.some(node => node.type === 'audio'), false);
   assert.equal(result.nodes.some(node => node.props?.className === 'tabsRow'), false);
 });
@@ -125,7 +130,7 @@ for (const part of [1, 2, 3, 4]) {
       assert.match(text, /speakingDetailedFeedback.partAssessment/);
       assert.match(text, /speakingDetailedFeedback.partCefrNotice/);
       if (page.includes('AttemptResultPage')) {
-        assert.equal(nodes.filter(node => node.type === 'svg').length, 4);
+        assert.equal(nodes.filter(node => node.type === 'svg').length, 0);
         assert.match(text, /Practice score/);
       } else {
         assert.equal(nodes.filter(node => node.type === 'audio').length, 1);
@@ -142,4 +147,37 @@ test('legacy simulated Part results retain their disclosure while hiding the old
     assert.ok(nodes.some(node => node.props?.children === 'speakingDetailedFeedback.partCefrNotice'));
     assert.equal(nodes.some(node => node.props?.children === 'B1'), false);
   }
+});
+
+test('summary synthesizes the whole attempt without rendering individual Part comments or scores', () => {
+  const partFeedback = [1,2,3,4].map(partNumber => ({partNumber, overview: 'Individual overview',
+    scoreReason:'Individual reason', weaknesses:['Individual weakness'], suggestions:['Individual exercise']}));
+  const {nodes} = render('./SpeakingAttemptResultPage.jsx', {partFeedback});
+  const text = nodes.flatMap(node => [node.props?.children].flat(Infinity)).filter(value => typeof value === 'string').join(' ');
+  assert.match(text, /speakingDetailedFeedback.report.profile/);
+  assert.match(text, /Individual exercise/);
+  assert.equal(text.split('Individual weakness').length, 2);
+  assert.doesNotMatch(text, /Individual overview|speakingDetailedFeedback.part /);
+});
+
+test('criterion labels distinguish unavailable audio from low marks and cover boundaries', () => {
+  for (const [value, expected] of [[null,'NOT_ASSESSABLE'],[0,'NEEDS_IMPROVEMENT'],[49,'NEEDS_IMPROVEMENT'],
+    [50,'ADEQUATE'],[74,'ADEQUATE'],[75,'STRONG'],[89,'STRONG'],[90,'excellent'],[100,'excellent']]) {
+    assert.equal(speakingCriterionLabel({ criteria: { fluency: value } }, 'fluency').split('.').pop(), expected);
+  }
+  assert.equal(speakingCriterionLabel({criteria:{fluency:0},qualityFlags:['NO_SPEECH']},'fluency'), 'writingAi.NOT_ASSESSABLE');
+  const {nodes} = render('./SpeakingAttemptDetailPage.jsx');
+  assert.deepEqual(nodes.filter(node => node.props?.className === 'score').map(node=>node.props.children),
+    ['writingAi.ADEQUATE','writingAi.ADEQUATE','writingAi.ADEQUATE','writingAi.STRONG']);
+});
+
+test('report respects equal ratings, missing speech, and the scope of a transcript-only summary', () => {
+  const t = key => key;
+  const assessment = {provider:'LLM', criteria:Object.fromEntries(Object.keys(criteria).map(key=>[key,75]))};
+  assert.match(speakingOverallReport(assessment,t).summary, /balanced$/);
+  assert.match(speakingOverallReport({...assessment,taskRatings:[{hasLanguage:false}]},t).summary, /noSpeech$/);
+  assert.match(speakingOverallReport({...assessment,taskRatings:[{hasLanguage:true},{hasLanguage:false}]},t).summary, /partial$/);
+  assert.deepEqual(speakingOverallReport({...assessment,transcriptOnly:true,overallSummary:'Transcript summary'},t),
+    {summary:'Transcript summary'});
+  assert.equal(speakingOverallReport({...assessment,provider:'RANDOM'},t), null);
 });
