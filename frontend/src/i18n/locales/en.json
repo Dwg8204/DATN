@@ -496,6 +496,7 @@
     "paceTooHigh": "A goal cannot exceed 3 tests per day. Reduce the test count or increase the duration."
   },
   "speakingDetailedFeedback": {
+    "remarks": "Comments",
     "report": {
       "answered": "You stayed on topic in {{count}} of the {{total}} questions assessed.",
       "balanced": "Across the attempt, all four criteria were rated “{{level}}”.",

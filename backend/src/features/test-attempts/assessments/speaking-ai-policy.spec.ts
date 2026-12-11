@@ -1,3 +1,4 @@
+import { SPEAKING_GATE_VERSION } from './speaking-gate';
 import { assessSpeaking } from './speaking-assessment';
 import { CRITERIA_KEYS, finalizeSpeaking, validateSpeakingAssessment } from './speaking-ai-policy';
 import { AssessmentPaper } from '../types/attempt.type';
@@ -103,5 +104,52 @@ describe('Speaking Part CEFR policy', () => {
     expect(result.gradingNotice).toBe(result.speaking?.cefrReason);
     expect(result.speaking?.criteria).toEqual(input.responses[0].criteria);
     expect(checked.estimatedCefr).toBe('B2');
+  });
+});
+
+describe('whole-test Speaking evidence ceiling', () => {
+  const bands = ['A2', 'A2', 'B1', 'B2'];
+  const rating = [1,2,3,4].map((partNumber,i) => ({
+    partNumber, taskRating:4, ratingDescriptorLevel:['A2.2','B1.2','B1.2','B2.2'][i], hasLanguage:true,
+  }));
+  it('does not increase the total when only the fourth Part drops from B2.2 to B1.2', () => {
+    const score = (taskRating: number, band: string) => {
+      const audit = Object.fromEntries(['A2','A2','B1',band].map((supportedBand,i)=>[i+1,{supportedBand,flags:[]}]));
+      const taskRatings = rating.map(r => r.partNumber === 2 ? {...r, taskRating:2, ratingDescriptorLevel:'A2.2'} :
+        r.partNumber === 4 ? {...r, taskRating, ratingDescriptorLevel: band + '.2'} : r);
+      const assessed = {version:SPEAKING_GATE_VERSION, estimatedCefr:null, cefrReason:'', taskRatings,audit,
+        responses:paper.items.map(item=>({...raw().responses[0],key:item.key}))};
+      return finalizeSpeaking(paper,{},assessed as unknown as Parameters<typeof finalizeSpeaking>[2],
+        'test',assessSpeaking(paper.items,{})).score;
+    };
+    expect(score(4,'B2')).toBe(32);
+    expect(score(2,'B1')).toBe(31);
+  });
+  it('distinguishes A2.1 from A2.2 with identical supporting evidence', () => {
+    const audit = Object.fromEntries([null,'A2','B1',null].map((supportedBand,i) => [i+1,{supportedBand,flags:[]}]));
+    const score = (taskRating: number) => {
+      const taskRatings = rating.map(row => [2,3].includes(row.partNumber)
+        ? {...row,taskRating,ratingDescriptorLevel: 'A2.' + taskRating} : row);
+      const assessed = {version:SPEAKING_GATE_VERSION, estimatedCefr:null, cefrReason:'', taskRatings, audit,
+        responses:paper.items.map(item=>({...raw().responses[0],key:item.key}))};
+      return finalizeSpeaking(paper, {}, assessed as unknown as Parameters<typeof finalizeSpeaking>[2],
+        'test', assessSpeaking(paper.items, {})).score;
+    };
+    expect(score(1)).toBe(17);
+    expect(score(2)).toBe(19);
+  });
+  it.each([
+    [['A2','A2','A2','B2'], 'A2', 23],
+    [bands, 'B1', 32],
+    [[null, 'A2', 'B1', null], 'A2', 20],
+    [['A2','A2',null,null], 'A2', 19],
+    [[null,null,null,'B2'], null, null],
+  ] as const)('requires independent supporting Parts for %j', (supported, band, max) => {
+    const assessed = {version:SPEAKING_GATE_VERSION, estimatedCefr:null, cefrReason:'', taskRatings:rating,
+      responses:paper.items.map(item=>({...raw().responses[0],key:item.key})),
+      audit:Object.fromEntries(supported.map((supportedBand,i)=>[i+1,{supportedBand,flags:[]}]))};
+    const result = finalizeSpeaking(paper, {}, assessed as unknown as Parameters<typeof finalizeSpeaking>[2], 'test', assessSpeaking(paper.items, {}));
+    expect(result.speaking?.estimatedCefr).toBe(band);
+    expect(result.score).toBe(max);
   });
 });

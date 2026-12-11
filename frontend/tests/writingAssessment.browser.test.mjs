@@ -392,8 +392,8 @@ test('Speaking Part hides legacy CEFR while full skill retains its band in both 
               await page.getByText(language === 'vi' ? /Xét toàn bài/ : /Across the attempt/).waitFor();
               assert.equal(await page.getByText('Your example needed more detail.', {exact:false}).count(), 1);
               const scoreBox = await page.locator('section').filter({has:page.locator('h1')}).last().boundingBox();
-              const reportBox = await page.getByRole('heading', {name:language === 'vi' ? 'Báo cáo' : 'Report',exact:true}).locator('..').boundingBox();
-              const lowerBox = await page.getByText('Your example needed more detail.', {exact:false}).locator('../../..').boundingBox();
+              const reportBox = await page.getByRole('heading', {name:language === 'vi' ? 'Nhận xét' : 'Comments',exact:true}).locator('..').boundingBox();
+              const lowerBox = await page.getByRole('heading',{name:language === 'vi' ? 'Đánh giá chung của AI' : 'AI overall assessment',exact:true}).locator('../../..').boundingBox();
               if (width > 900) {
                 assert.equal(scoreBox.y, reportBox.y);
                 assert.equal(scoreBox.height, reportBox.height);

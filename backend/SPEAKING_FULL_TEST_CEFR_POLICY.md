@@ -2,7 +2,9 @@
 
 ## Lượt chấm mới theo GĐ3
 
-Rubric `speaking-rubric-v10-qualitative-feedback` chấm riêng S1–S4. Mỗi Part dùng audio, ảnh của Part, transcript và đặc tả tương ứng. Máy chủ kiểm tra dẫn chứng, số câu đạt yêu cầu, mức ngữ pháp và điều kiện riêng của Part trước khi quy đổi bằng `aptis-productive-scale-v1`. Pronunciation và fluency dựa trên audio. Mức CEFR của full test được tính từ điểm /50, còn bài luyện một Part hiển thị điểm task.
+Rubric `speaking-rubric-v20-four-criteria` chấm riêng S1–S4. Mỗi Part dùng audio, ảnh của Part, transcript và đặc tả tương ứng. Máy chủ kiểm tra dẫn chứng, số câu đạt yêu cầu, mức ngữ pháp và điều kiện riêng của Part trước khi quy đổi bằng `aptis-productive-scale-v1`. Pronunciation và fluency dựa trên audio. Mức CEFR của full test được tính từ điểm /50, còn bài luyện một Part hiển thị điểm task.
+
+Part 4 chỉ được xếp B2 trở lên khi tất cả tiêu chí có dẫn chứng độc lập đạt ít nhất B2. Để từ vựng đạt B2, cần ít nhất hai cụm khác nhau trong hai đoạn độc lập đã xác minh. AI phải giải thích nghĩa và cách kết hợp từ trong ngữ cảnh; đoạn có nhận xét dùng sai, thiếu tự nhiên hoặc cần sửa không được dùng làm một trong hai dẫn chứng. Mỗi Part có phiên bản riêng cho prompt, quy tắc và checkpoint; thay đổi quy tắc dùng chung cần tăng phiên bản của mọi Part liên quan. Khi chỉ đổi công thức toàn bài, giữ nguyên các phiên bản Part. Với mỗi Part, lấy bậc thấp hơn giữa điểm rubric và dẫn chứng đã xác minh. Bậc cao thứ hai xác định CEFR toàn bài. Điểm trong bậc được nội suy từ bốn Part có trọng số bằng nhau. Mỗi Part đóng góp theo vị trí điểm rubric trong bậc (.1 ở 25%, .2 ở 75%). Part thiếu dẫn chứng hoặc có mức dẫn chứng dưới trần đóng góp 0%; dẫn chứng đúng bậc đóng góp tối đa 75%, trên bậc tối đa 100%. Điểm cuối bằng ngưỡng đầu cộng trung bình đóng góp nhân khoảng cách tới điểm nguyên cuối bậc, làm tròn tới điểm nguyên gần nhất.
 
 Khi một dẫn chứng ngữ pháp có thật nhưng chưa xác minh được và có thể quyết định việc vượt 2 điểm, kết quả ghi điểm tạm tính. Máy chủ lưu lý do, cờ rà soát và các dẫn chứng theo Part. Nếu một Part lỗi, các checkpoint của Part đã hoàn tất được dùng lại.
 
