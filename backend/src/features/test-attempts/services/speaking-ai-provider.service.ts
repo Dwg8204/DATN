@@ -402,9 +402,9 @@ export class SpeakingAiProvider {
       this.config.cap,
     );
     const budget = await this.jobs.budget();
-    if (budget.used + budget.reserved >= 0.5)
+    if (budget.used + budget.reserved >= this.config.cap * 0.5)
       this.logger.warn(
-        `Speaking AI budget: ${budget.used + budget.reserved >= 0.8 ? "80%" : "50%"} threshold reached. See admin speaking-grading/budget.`,
+        `Speaking AI budget: ${budget.used + budget.reserved >= this.config.cap * 0.8 ? "80%" : "50%"} threshold reached. See admin speaking-grading/budget.`,
       );
     // Ambiguous failures retain the entire reservation; never release spend that might have been billed.
     const response = await this.gemini<GeminiResult>(

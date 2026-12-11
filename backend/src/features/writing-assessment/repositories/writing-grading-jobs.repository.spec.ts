@@ -34,7 +34,7 @@ describe('Writing checkpoint lease ownership', () => {
     const currentJob = { ...job, attempt_count: count, config_snapshot: { ...job.config_snapshot, maxAttempts: 3 } };
     await h.repository.fail(currentJob, 'AI_WRITING_EVIDENCE_INVALID', true, 30000);
     expect(h.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE writing_grading_jobs SET status='),
-      [job.id, status, 'AI_WRITING_EVIDENCE_INVALID', 30000, null]);
+      [job.id, status, 'AI_WRITING_EVIDENCE_INVALID', 30000, null, false]);
   });
   it.each([true, false])('inherits only compatible checkpoints on manual retry: %s', async compatible => {
     const { input, result } = writingFixture(2);

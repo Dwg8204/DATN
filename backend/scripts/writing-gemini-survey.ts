@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import 'dotenv/config';
 import { ConfigService } from '@nestjs/config';
 import db from '../src/database/data-source';
+import { WritingGeminiBudget } from '../src/common/ai/writing-gemini-budget';
 import { GeminiProvider } from '../src/common/ai/providers/gemini.provider';
 import { AiError } from '../src/common/ai/ai-error';
 import { WritingAiConfig } from '../src/features/writing-assessment/writing-ai-config.service';
@@ -63,7 +64,7 @@ async function main() {
         if (!await reserve()) return;
         const sample = samples[n % samples.length], callStarted = Date.now();
         let http = 'NOT_RECEIVED';
-        const actual = new GeminiProvider(configService);
+        const actual = new GeminiProvider(configService, new WritingGeminiBudget(db, configService));
         const provider = { generateStructured: async (request: Parameters<GeminiProvider['generateStructured']>[0]) => {
           const raw = await actual.generateStructured(request); http = '200'; return raw;
         } };

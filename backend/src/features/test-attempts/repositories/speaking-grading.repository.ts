@@ -10,7 +10,7 @@ export type SpeakingJob = { attempt_id: string; lease_token: string; failures: n
 
 @Injectable()
 export class SpeakingGradingRepository {
-  constructor(private readonly db: DataSource) {}
+  constructor(private readonly db: DataSource) { }
 
   async consent(attemptId: string, userId: string, policy: string, save: boolean) {
     return this.db.transaction(async manager => {
@@ -65,9 +65,9 @@ export class SpeakingGradingRepository {
         AND NOT (a.result ? 'manualRetryUsed') AND j.attempt_id=a.id AND j.status='FAILED'
         RETURNING j.attempt_id)
         , attempt AS (UPDATE test_attempts SET grading_status='QUEUED',assessment_revision=assessment_revision+1,
-          result=result || '{"manualRetryUsed":true}'::jsonb FROM retried WHERE id=retried.attempt_id RETURNING id) SELECT id FROM attempt`,[attemptId,userId,policy]);
-      if (!rows.length) throw new ApplicationError('RETRY_UNAVAILABLE','Retry unavailable.',409);
-      return { status:'QUEUED' };
+          result=result || '{"manualRetryUsed":true}'::jsonb FROM retried WHERE id=retried.attempt_id RETURNING id) SELECT id FROM attempt`, [attemptId, userId, policy]);
+      if (!rows.length) throw new ApplicationError('RETRY_UNAVAILABLE', 'Retry unavailable.', 409);
+      return { status: 'QUEUED' };
     });
   }
 
@@ -93,8 +93,9 @@ export class SpeakingGradingRepository {
 
   async budget() {
     const rows = await this.db.query(`SELECT
-      COALESCE(sum(charged_usd) FILTER (WHERE state='CHARGED' AND created_at>=date_trunc('month',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'),0)::float8 AS used,
-      COALESCE(sum(reserved_usd) FILTER (WHERE state='RESERVED'),0)::float8 AS reserved FROM speaking_ai_costs`);
+      COALESCE(sum(charged_usd) FILTER (WHERE state='CHARGED'),0)::float8 AS used,
+      COALESCE(sum(reserved_usd) FILTER (WHERE state='RESERVED'),0)::float8 AS reserved FROM speaking_ai_costs
+      WHERE created_at>=date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh'`);
     return rows[0] as { used: number; reserved: number };
   }
 
@@ -105,8 +106,8 @@ export class SpeakingGradingRepository {
         AND status='PROCESSING' AND lease_until>now() FOR UPDATE`, [job.attempt_id, job.lease_token]);
       if (!valid.length) throw new Error('JOB_LEASE_LOST');
       const rows = await manager.query(`SELECT COALESCE(sum(CASE WHEN state='RESERVED' THEN reserved_usd ELSE charged_usd END),0)::float8 AS total
-        FROM speaking_ai_costs WHERE state='RESERVED' OR created_at>=date_trunc('month',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`);
-      if (rows[0].total + amount > cap) throw new ApplicationError('SPEAKING_BUDGET_EXCEEDED', 'Ngân sách chấm AI tháng này đã hết.', 503);
+        FROM speaking_ai_costs WHERE created_at>=date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AT TIME ZONE 'Asia/Ho_Chi_Minh'`);
+      if (rows[0].total + amount > cap) throw new ApplicationError('SPEAKING_BUDGET_EXCEEDED', 'Ngân sách Speaking còn lại hôm nay không đủ cho lượt chấm này.', 503);
       await manager.query(`UPDATE speaking_grading_jobs SET config_snapshot=jsonb_build_object('parts',
         (CASE WHEN config_snapshot ? 'parts' THEN config_snapshot->'parts'
               WHEN config_snapshot->>'partNumber' IN ('1','2','3','4') THEN jsonb_build_object(config_snapshot->>'partNumber',config_snapshot)
@@ -138,17 +139,17 @@ export class SpeakingGradingRepository {
     await this.db.transaction(async manager => {
       const blocked = code === 'SPEAKING_BUDGET_EXCEEDED';
       const rows = await manager.query(`UPDATE speaking_grading_jobs SET status=$3,
-        next_run_at=CASE WHEN $4 THEN (date_trunc('month',now() AT TIME ZONE 'UTC')+interval '1 month') AT TIME ZONE 'UTC'
+        next_run_at=CASE WHEN $4 THEN (date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh')+interval '1 day') AT TIME ZONE 'Asia/Ho_Chi_Minh'
           ELSE now()+($6::double precision * interval '1 millisecond') END,lease_until=NULL,error_code=$5,updated_at=now(),
         failures=CASE WHEN $4 THEN greatest(0,failures-1) ELSE failures END
         WHERE attempt_id=$1 AND lease_token=$2 AND status='PROCESSING' RETURNING attempt_id`,
         [job.attempt_id, job.lease_token, blocked ? 'BLOCKED' : retry && job.failures < 3 ? 'QUEUED' : 'FAILED', blocked, code,
-          speakingRetryDelay(job.failures, retryAfterMs)]);
+        speakingRetryDelay(job.failures, retryAfterMs)]);
       if (!Array.isArray(rows) || !rows.length || Array.isArray(rows[0]) && !rows[0].length) return;
       await manager.query(`UPDATE test_attempts SET grading_status=$2::grading_status,
         result=jsonb_set(result,'{gradingNotice}',to_jsonb($3::text)),assessment_revision=assessment_revision+1
         WHERE id=$1 AND result->>'method'='PENDING_AI'`,
-        [job.attempt_id, !blocked && retry && job.failures < 3 ? 'QUEUED' : 'FAILED', notice]);
+        [job.attempt_id, (blocked || retry && job.failures < 3) ? 'QUEUED' : 'FAILED', notice]);
     });
   }
 }

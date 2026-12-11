@@ -47,12 +47,12 @@ export default function SpeakingAttemptResultPage() {
     <div className={styles.topSection}>
       <section className={styles.cefrBox}>
         <h1 className={styles.cefrLabel}>{!isFullSkill ? t('speakingDetailedFeedback.partAssessment') : assessment?.provider === 'RANDOM' ? ui("CEFR · Simulated") : ui("CEFR · AI estimate")}</h1>
-        {isFullSkill && <strong className={styles.cefrValue}>{data.estimatedCefr || ui("Not assessed")}</strong>}
-        <span className={extra.totalScore}>{assessment && data.score != null ? scoreLabel : ui("Not assessed")}{rating?.hasLanguage && ` (${rating.ratingDescriptorLevel})`}</span>
+        {isFullSkill && <strong className={data.estimatedCefr ? styles.cefrValue : extra.pendingScore}>{data.estimatedCefr || ui("Not assessed")}</strong>}
+        {(!isFullSkill || assessment && data.score != null) && <span className={extra.totalScore}>{assessment && data.score != null ? scoreLabel : ui("Not assessed")}{rating?.hasLanguage && ` (${rating.ratingDescriptorLevel})`}</span>}
       </section>
       <section className={styles.reportBox}>
         <h2 className={styles.reportTitle}>{ui("Report")}</h2>
-        <p className={styles.reportSub}>{!isFullSkill ? t('speakingDetailedFeedback.partCefrNotice') : assessment?.provider === 'RANDOM' ? ui("Legacy simulated result; the audio has not been analyzed by AI.") : data.result.gradingNotice || ui("Your test is awaiting AI assessment. If the wait is long, refresh the page or contact an administrator.")}</p>
+        {(!isFullSkill || data.result.method !== 'PENDING_AI') && <p className={styles.reportSub}>{!isFullSkill ? t('speakingDetailedFeedback.partCefrNotice') : assessment?.provider === 'RANDOM' ? ui("Legacy simulated result; the audio has not been analyzed by AI.") : data.result.gradingNotice}</p>}
         {!isFullSkill && assessment?.provider === 'RANDOM' && <p className={styles.reportSub}>{ui("Legacy simulated result; the audio has not been analyzed by AI.")}</p>}
         {isFullSkill && assessment?.cefrReason && <p className={styles.reportSub}>{assessment.cefrReason}</p>}
         {data.result.method === 'PENDING_AI' && <SpeakingAiConsentGate requireWhenDisabled><AssessmentProgress attemptId={attemptId} data={data} error={error} paused={paused} refresh={refresh} /></SpeakingAiConsentGate>}

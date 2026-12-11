@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import 'dotenv/config';
 import { ConfigService } from '@nestjs/config';
+import { WritingGeminiBudget } from '../src/common/ai/writing-gemini-budget';
+import type { DataSource } from 'typeorm';
 import { GeminiProvider } from '../src/common/ai/providers/gemini.provider';
 import { WritingAiConfig } from '../src/features/writing-assessment/writing-ai-config.service';
 import { WritingInputBuilder } from '../src/features/writing-assessment/services/writing-input-builder.service';
@@ -10,10 +12,15 @@ import { writingFixture } from '../src/features/writing-assessment/testing/writi
 import { Answers } from '../src/features/test-attempts/types/attempt.type';
 import { AiError } from '../src/common/ai/ai-error';
 
+let budgetDb: DataSource | undefined;
 async function main() {
   const configService = new ConfigService(process.env);
   const config = new WritingAiConfig(configService);
   config.assertReady();
+  if (configService.get('GEMINI_PAID_GRADING_API_KEY')) {
+    budgetDb = await (await import('../src/database/data-source')).default.initialize();
+  }
+  const provider = new GeminiProvider(configService, budgetDb && new WritingGeminiBudget(budgetDb, configService));
   const full = process.argv.includes('--full');
   const { snapshot } = writingFixture(full ? undefined : 2);
   const answers: Answers = {
@@ -49,7 +56,7 @@ async function main() {
   };
   const input = new WritingInputBuilder().build(snapshot, answers, full ? 'FULL_SKILL' : 'PART', 'vi');
   const assessor = new WritingAssessmentService(
-    new GeminiProvider(configService),
+    provider,
     new WritingAssessmentValidator(),
   );
   const start = Date.now();
@@ -72,4 +79,4 @@ main().catch((error) => {
       : 'WRITING_DEMO_FAILED',
   );
   process.exitCode = 1;
-});
+}).finally(() => budgetDb?.destroy());

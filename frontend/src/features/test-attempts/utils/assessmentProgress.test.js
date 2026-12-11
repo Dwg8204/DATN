@@ -26,6 +26,10 @@ test('only persisted usable results finish progress; errors and partial failures
   assert.equal(progressStage({ error: 'offline', data: { gradingStatus: 'PROCESSING' } }), 'CONNECTION_ERROR');
   assert.equal(progressStage({ paused: true, data: { gradingStatus: 'PROCESSING' } }), 'LONG_WAIT');
   assert.equal(progressStage({ data: { gradingStatus: 'QUEUED', assessment: { enabled: false } } }), 'PAUSED');
+  for (const errorCode of ['WRITING_BUDGET_EXCEEDED', 'SPEAKING_BUDGET_EXCEEDED']) {
+    assert.equal(progressStage({ data: { gradingStatus: 'QUEUED', assessment: { errorCode } } }), 'BUDGET_WAIT');
+    assert.equal(progressStage({ data: { gradingStatus: 'PROCESSING', assessment: { errorCode } } }), 'PROCESSING');
+  }
 });
 
 test('provider and user progress survive remounts independently without trusting cached completion', () => {

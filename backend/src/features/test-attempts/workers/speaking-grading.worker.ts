@@ -19,7 +19,7 @@ export class SpeakingGradingWorker implements OnModuleInit, OnModuleDestroy {
   private running?: Promise<void>;
   constructor(private readonly config: SpeakingAiConfig, private readonly jobs: SpeakingGradingRepository,
     private readonly attempts: TestAttemptsRepository, private readonly papers: AssessmentPaperFactory,
-    private readonly provider: SpeakingAiProvider, @Optional() private readonly personalization?: PersonalizationProgressService) {}
+    private readonly provider: SpeakingAiProvider, @Optional() private readonly personalization?: PersonalizationProgressService) { }
   onModuleInit(): void {
     if (!this.config.enabled) return;
     this.timer = setInterval(() => {
@@ -45,7 +45,8 @@ export class SpeakingGradingWorker implements OnModuleInit, OnModuleDestroy {
       const assessed = recordings.length ? await this.provider.assess(job, paper, recordings)
         : { version:SPEAKING_GATE_VERSION, taskRatings: [...new Set(paper.items.map(item => item.partNumber as TaskRating['partNumber']))].map(partNumber => ({
             partNumber, taskRating: 0, ratingDescriptorLevel: taskDescriptors('SPEAKING', partNumber)[0], hasLanguage: false,
-          })), responses: [], estimatedCefr: null, cefrReason: 'Không có bản ghi âm; không đủ dữ liệu để ước lượng CEFR.' };
+          })), responses: [], estimatedCefr: null, cefrReason: 'Không có bản ghi âm; không đủ dữ liệu để ước lượng CEFR.'
+        };
       const result = finalizeSpeaking(paper, job.responses, assessed, this.config.model, attempt.result as AssessmentResult);
       await this.jobs.finish(job, result, result.speaking?.estimatedCefr ?? null);
       await this.personalization?.afterLearning(attempt.student_id);
@@ -54,10 +55,10 @@ export class SpeakingGradingWorker implements OnModuleInit, OnModuleDestroy {
       const code = /^[A-Z][A-Z0-9_]{1,99}$/.test(message) ? message : 'SPEAKING_AI_UNAVAILABLE';
       this.logger.warn(`Speaking grading failed: attempt=${job?.attempt_id ?? 'unclaimed'} run=${job?.failures ?? 0} code=${code}.`); // No audio, text or secrets.
       if (job) {
-        const retry = /HTTP_(429|5\d\d)$/.test(code) || ['SPEAKING_AI_UNAVAILABLE','AUDIO_DOWNLOAD_FAILED','SPEAKING_CEFR_INCONSISTENT','AI_INVALID_RESPONSE','SPEAKING_GATE_INVALID','AI_RESPONSE_INCOMPLETE'].includes(code);
+        const retry = /HTTP_(429|5\d\d)$/.test(code) || ['SPEAKING_AI_UNAVAILABLE', 'AUDIO_DOWNLOAD_FAILED', 'SPEAKING_CEFR_INCONSISTENT', 'AI_INVALID_RESPONSE', 'SPEAKING_GATE_INVALID', 'AI_RESPONSE_INCOMPLETE', 'AI_TIMEOUT'].includes(code);
         await this.jobs.fail(job, code, retry, code === 'SPEAKING_BUDGET_EXCEEDED'
-          ? 'Đã hết ngân sách chấm AI tháng này. Bản ghi âm vẫn được lưu; bài sẽ được thử lại vào tháng sau.'
-          : `Chưa chấm được bài (${code}). ${retry && job.failures < 3 ? 'Hệ thống sẽ thử lại sau.' : 'Vui lòng liên hệ quản trị viên.'}`,
+          ? 'Đã hết ngân sách chấm AI hôm nay. Bản ghi âm vẫn được lưu; bài sẽ được thử lại vào ngày mai.'
+          : retry && job.failures < 3 ? 'Bản ghi âm đã được lưu. Hệ thống sẽ tự động thử lại.' : 'Bản ghi âm đã được lưu. Vui lòng liên hệ quản trị viên để được hỗ trợ.',
           error instanceof AiError ? error.retryAfterMs : undefined)
           .catch(() => this.logger.warn('Could not persist Speaking grading failure.'));
       }

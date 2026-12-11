@@ -32,6 +32,7 @@ async function main() {
     await runner.query(`SET LOCAL search_path TO "${schema}", public`);
     // Minimal isolated tables exercise the migration and real repository SQL.
     await runner.query(`CREATE TABLE test_snapshots(id uuid PRIMARY KEY, test_id uuid, version int, snapshot jsonb);
+      CREATE TABLE attempt_progress(attempt_id uuid PRIMARY KEY, progress jsonb);
       CREATE TABLE test_attempts(id uuid PRIMARY KEY,full_test_attempt_id uuid, student_id uuid, snapshot_id uuid, component text,
         purpose text, scope text, part_number int, status text DEFAULT 'SUBMITTED', grading_status text DEFAULT 'COMPLETED',
         score numeric DEFAULT 37.5, max_score numeric DEFAULT 50, estimated_cefr text, result jsonb,

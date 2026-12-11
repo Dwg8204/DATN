@@ -1,5 +1,21 @@
 # Chạy và kiểm tra Writing AI
 
+## Gemini 3.5 Flash-Lite trả phí
+
+Writing và Speaking dùng khóa `GEMINI_PAID_GRADING_API_KEY` và hai sổ chi phí riêng. Đặt các biến sau trong `backend/.env` ở local hoặc `/etc/aptimate/integrations.env` trên máy chủ dùng Compose production.
+
+```dotenv
+WRITING_AI_MODEL=gemini-3.5-flash-lite
+WRITING_AI_MAX_ATTEMPTS=3
+WRITING_AI_DAILY_BUDGET_USD=1
+SPEAKING_AI_DAILY_BUDGET_USD=1
+```
+
+Chạy migration `AddWritingAiCosts1760000028300` trước khi chạy backend mới, rồi triển khai frontend cùng phiên bản. Với Compose, tạo lại container backend để nạp các biến mới. Mỗi kỹ năng có trần riêng 1 USD/ngày. Ứng dụng tính ngày từ 00:00 giờ Việt Nam (Asia/Ho_Chi_Minh), giữ trước chi phí cho từng lượt chấm hoặc thử lại, và giữ nguyên khoản dự trù nếu thiếu dữ liệu sử dụng. Khi ngân sách còn lại không đủ cho một lượt, bài chờ đến đầu ngày hôm sau và trang kết quả hiển thị thông báo.
+
+Để ngăn tự nạp thẻ, kiểm tra gói **Prepay** và tắt **Auto-reload** tại **Billing → Available credits**. Có thể đặt thêm giới hạn cho toàn project ở **Spend → Monthly spend cap**. Google có thể ghi nhận lượng dùng có độ trễ. [Google AI Studio Billing](https://aistudio.google.com/billing) · [Google AI Studio Spend](https://aistudio.google.com/spend)
+
+
 ## Bản sửa sau review (11/10/2026)
 
 Đã sửa R1–R6 trong `AI_WRITING_REVIEW_FIX_PLAN.md`. Sau cập nhật chỉ cần khởi động lại backend/frontend, không có migration mới cho bản sửa. `wordLimits` nằm trong JSONB đề/snapshot hiện có; lần lưu đề mới có hướng dẫn mặc định theo Part, có thể gửi giới hạn riêng qua API bằng mảng `{minimum, maximum, policy}` cho từng câu (policy: guidance/required). Phần tử null nghĩa là không khai báo giới hạn. Không sửa hồi tố snapshot cũ: instruction `Write N–M words` rõ ràng được đọc, thông tin mơ hồ giữ null. Mỗi email có giới hạn riêng.
@@ -8,7 +24,7 @@ Job mới dùng input/prompt/rubric v2; job cũ thiếu inputVersion vẫn đư�
 
 Kiểm thử bổ sung: backend `npm run test:writing`, `npm run test:writing:localdb`; frontend `npm run test:writing:unit`, `npm run test:writing:ui`. Test PostgreSQL dùng database test và mock provider; không tiêu thụ quota AI. Xem mục 6 của kế hoạch sửa để biết phạm vi và kết quả kiểm thử.
 
-Triển khai theo `AI_WRITING_IMPLEMENTATION_PLAN.md`. Model mặc định `gemini-3.1-flash-lite`, cùng API/key hiện có của Speaking. Writing có cấu hình, rubric, worker và bảng job riêng.
+Triển khai theo `AI_WRITING_IMPLEMENTATION_PLAN.md`. Model mặc định hiện tại là `gemini-3.5-flash-lite`. Writing có cấu hình, rubric, worker và bảng job riêng.
 
 ## Cấu hình
 
@@ -16,10 +32,10 @@ Trong `backend/.env`, giữ key và các cấu hình Speaking hiện có. Writin
 
 ```dotenv
 WRITING_AI_ENABLED=true
-WRITING_AI_MODEL=gemini-3.1-flash-lite
+WRITING_AI_MODEL=gemini-3.5-flash-lite
 ```
 
-Các giá trị mặc định và cấu hình nâng cao có trong `.env.example`. Chỉ bật trên project Gemini FREE đã được xác nhận bằng các cờ tier hiện có; backend từ chối Writing trên PAID vì MVP chưa có ngân sách riêng. Không đổi cờ chung nếu project thực tế không phải Free Tier.
+Các giá trị mặc định và cấu hình nâng cao có trong `.env.example`. Chọn khóa chấm trả phí như hướng dẫn trên, hoặc khóa thuộc project Free đã được xác nhận. Không đổi cờ chung nếu project thực tế không phải Free Tier.
 
 ## Khởi động
 

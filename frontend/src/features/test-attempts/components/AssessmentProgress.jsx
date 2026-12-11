@@ -41,23 +41,25 @@ function ProgressSession(props) {
     :stage === 'COMPLETED' ? 100 : Math.min(95, Math.round(progress));
   const partNumber=/^part_([1-4])$/.exec(assessment?.stage ?? '')?.[1];
   const stageLabel=partNumber?t('assessmentFlow.part',{number:partNumber}):assessment?.stage==='synthesis'?t('assessmentFlow.synthesis'):'';
-  const message=isGroq && stage==='FAILED'?t(props.data?.component==='WRITING'?'assessmentFlow.failedWriting':'assessmentFlow.failed',{reason:t(`assessmentFlow.reasons.${groqFailureReason(assessment?.errorCode)}`)})
+  const message=stage==='BUDGET_WAIT'?t('assessmentFlow.budgetWait',{skill:props.data?.component==='WRITING'?'Writing':'Speaking'})
+    :!isGroq && stage==='CONNECTION_ERROR'?t('assessmentFlow.reconnecting')
+    :isGroq && stage==='FAILED'?t(props.data?.component==='WRITING'?'assessmentFlow.failedWriting':'assessmentFlow.failed',{reason:t(`assessmentFlow.reasons.${groqFailureReason(assessment?.errorCode)}`)})
     :isGroq && ['QUEUED','PROCESSING','RATE_WAIT','RETRY_WAIT','LONG_WAIT'].includes(stage)?t(props.data?.component==='WRITING'?'assessmentFlow.gradingWriting':'assessmentFlow.grading')
     :stage==='RATE_WAIT'?t(assessment?.errorCode==='GROQ_DAILY_WAIT'?'assessmentFlow.quotaWait':'assessmentFlow.queueWait')
     :source==='Groq' && stage==='RETRY_WAIT' && ['AI_WRITING_EVIDENCE_INVALID','AI_INVALID_RESPONSE','GROQ_COMPACT_WRITING_INVALID','GROQ_JSON_GENERATION_FAILED','GROQ_RESPONSE_INCOMPLETE','GROQ_INVALID_JSON'].includes(assessment?.errorCode)?t('assessmentFlow.retryOutput')
     :stage==='PROCESSING' && stageLabel?t('assessmentFlow.processing',{stage:stageLabel}):ui(messages[stage]);
+  const showProgress = isGroq || !['FAILED','BUDGET_WAIT','PAUSED'].includes(stage);
   return <section className={styles.panel} aria-label={`${source} · ${ui("Assessment progress")}`}>
-    <div className={styles.heading}><strong aria-live="polite">{source} · {message}</strong><span aria-hidden="true">{value}%</span></div>
-    <div className={styles.track} role="progressbar" aria-label={message} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+    <div className={styles.heading}><strong aria-live="polite">{source} · {message}</strong>{showProgress && <span aria-hidden="true">{value}%</span>}</div>
+    {showProgress && <div className={styles.track} role="progressbar" aria-label={message} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
       <div className={styles.fill} style={{ width: `${value}%` }} />
-    </div>
-    {!isGroq && <small>{ui("Estimated progress")}{stage !== 'SUBMITTING' && stage !== 'LOADING_RESULT' ? ui("· Your responses have been saved.") : ''}</small>}
-    {props.error && <p role="alert">{ui.error(props.error)}</p>}
+    </div>}
+    {!isGroq && showProgress && <small>{ui("Estimated progress")}{stage !== 'SUBMITTING' && stage !== 'LOADING_RESULT' ? ui("· Your responses have been saved.") : ''}</small>}
+    {isGroq && props.error && <p role="alert">{ui.error(props.error)}</p>}
     {!isGroq && assessment?.completedParts?.length > 0 && <p>{t('assessmentFlow.saved',{parts:assessment.completedParts.join(', ')})}</p>}
     {!isGroq && stageLabel && ['RATE_WAIT','RETRY_WAIT','FAILED'].includes(stage) && <p>{t('assessmentFlow.pending',{stage:stageLabel})}</p>}
-    {!isGroq && assessment?.errorCode && stage!=='COMPLETED' && <p role="status">{assessment.errorCode}</p>}
     {!isGroq && ['RETRY_WAIT','RATE_WAIT'].includes(stage) && assessment?.nextRetryAt && <p role="status">{t(stage==='RETRY_WAIT'?'assessmentFlow.retryWait':'assessmentFlow.wait',{seconds:Math.max(0,Math.ceil((Date.parse(assessment.nextRetryAt)-now)/1000))})}</p>}
-    {props.refresh && stage !== 'COMPLETED' && (!isGroq || ['FAILED','CONNECTION_ERROR','LONG_WAIT','PAUSED'].includes(stage)) && <button type="button" onClick={props.refresh}>{ui("Check again")}</button>}
+    {isGroq && props.refresh && ['FAILED','CONNECTION_ERROR','LONG_WAIT','PAUSED'].includes(stage) && <button type="button" onClick={props.refresh}>{ui("Check again")}</button>}
   </section>;
 }
 

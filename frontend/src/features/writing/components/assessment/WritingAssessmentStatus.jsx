@@ -8,7 +8,7 @@ export default function WritingAssessmentStatus({ data, refresh, retry, retrying
   return (
     <section className={styles.panel}>
       <AssessmentProgress data={data} paused={paused} error={error} refresh={refresh} runKey={runKey} attemptId={attemptId} />
-      {data.gradingStatus === 'FAILED' && <p>{t('writingAi.failedHelp')}</p>}
+      {data.gradingStatus === 'FAILED' && data.assessment?.retryable && <p>{t('writingAi.failedHelp')}</p>}
       <div className={styles.actions}>
         {data.assessment?.retryable && (
           <button disabled={retrying} onClick={retry}>

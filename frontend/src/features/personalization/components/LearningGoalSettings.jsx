@@ -7,9 +7,12 @@ import { LEGACY_GOAL_KEY, readLegacyGoal } from '../services/legacyGoal';
 import styles from './Personalization.module.css';
 import ui from './LearningSurfaces.module.css';
 import { useToast } from '../../../context/ToastContext';
+import { useAuth } from '../../../context/AuthContext';
+import { resetReminderDay } from '../services/onboardingReminder';
 
-export default function LearningGoalSettings() {
+export default function LearningGoalSettings({ onCreated } = {}) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const { showSuccess, showError } = useToast();
   const [searchParams] = useSearchParams();
   const disableEmailRequested = searchParams.get('disableReminderEmail') === '1';
@@ -45,6 +48,7 @@ export default function LearningGoalSettings() {
       await action();
       setConfirmation(null);
       showSuccess(t('personalization.saved'));
+      if (onCreated && action !== load) return;
       try { await load(); }
       catch { setError(t('personalization.refreshAfterSaveFailed')); }
     }
@@ -61,12 +65,13 @@ export default function LearningGoalSettings() {
     event.preventDefault();
     if(form.targetTests > 3 * form.durationDays){setError(t('personalization.paceTooHigh'));return;}
     if (goal) setConfirmation({ kind: 'replace', action: () => api.replace({ ...form, goalId: goal.id }) });
-    else void run(() => api.create(form));
+    else void run(async () => { await api.create(form); onCreated?.(); });
   };
   const importGoal = () => setConfirmation({ kind: 'import', action: async () => {
     await api.create(legacy);
     window.localStorage.removeItem(LEGACY_GOAL_KEY);
     setLegacy(null);
+    onCreated?.();
   } });
 
   return <section className={`${styles.card} ${ui.settings}`} aria-busy={busy}>
@@ -84,11 +89,14 @@ export default function LearningGoalSettings() {
         </div>
         <div className={styles.actions}>
           <button disabled={busy} type="submit">{t(goal ? 'personalization.replace' : 'goal.save')}</button>
-          {goal && <button type="button" disabled={busy} onClick={() => setConfirmation({ kind: 'cancel', action: () => api.cancel(goal.id) })}>{t('personalization.cancel')}</button>}
+          {goal && <button type="button" disabled={busy} onClick={() => setConfirmation({ kind: 'cancel', action: async () => {
+            await api.cancel(goal.id);
+            resetReminderDay(user?.id);
+          } })}>{t('personalization.cancel')}</button>}
           {goal?.canFinish && <button type="button" disabled={busy} onClick={() => setConfirmation({ kind: 'finish', action: () => api.finish(goal.id) })}>{t('personalization.finish')}</button>}
         </div>
       </form>
-      {preferences && <form id="learning-preferences" onSubmit={e => { e.preventDefault(); void run(() => api.savePreferences(preferences)); }}>
+      {!onCreated && preferences && <form id="learning-preferences" onSubmit={e => { e.preventDefault(); void run(() => api.savePreferences(preferences)); }}>
         <h3>{t('personalization.preferences')}</h3>
         <p className={styles.muted}>{t('personalization.reminderHelp')}</p>
         {disableEmailRequested && (preferences.emailReminderEnabled
@@ -102,10 +110,11 @@ export default function LearningGoalSettings() {
         <div className={styles.actions}><button disabled={busy}>{t('personalization.savePreferences')}</button></div>
       </form>}
       </div>
-      <h3>{t('personalization.history')}</h3>
+      {!onCreated && <><h3>{t('personalization.history')}</h3>
       {!history.items.length && <p>{t('personalization.noHistory')}</p>}
       <ul className={styles.history}>{history.items.map(item => <li key={item.id}>{t('personalization.goalSummary', item)} · {t(`personalization.lifecycle.${item.status}`)}</li>)}</ul>
       {history.hasMore && <button disabled={busy} onClick={async () => { setBusy(true); try { const next = await api.history(history.page + 1); setHistory({ ...next, items: [...history.items, ...next.items] }); } catch { setError(t('personalization.loadFailed')); } finally { setBusy(false); } }}>{t('personalization.more')}</button>}
+      </>}
     </>}
     {confirmation && <ConfirmModal title={t(`personalization.${confirmation.kind}`)} message={t(`personalization.confirm.${confirmation.kind}`)} busy={busy} confirmText={t('personalization.confirmAction')} cancelText={t('personalization.back')} onConfirm={() => run(confirmation.action)} onCancel={() => setConfirmation(null)} />}
   </section>;

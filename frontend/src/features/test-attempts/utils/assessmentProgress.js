@@ -1,4 +1,6 @@
 export function progressStage({ loading, error, data, submissionState, paused }) {
+  if (['QUEUED', 'FAILED'].includes(data?.gradingStatus) &&
+      ['WRITING_BUDGET_EXCEEDED', 'SPEAKING_BUDGET_EXCEEDED'].includes(data.assessment?.errorCode)) return 'BUDGET_WAIT';
   if (error) return 'CONNECTION_ERROR';
   if (submissionState === 'submitting' || submissionState === 'verifying') return 'SUBMITTING';
   if (loading || !data) return 'LOADING_RESULT';
@@ -31,7 +33,7 @@ export function groqFailureReason(code = '') {
 
 export function estimatedProgress(stage, seconds, previous = 0) {
   if (stage === 'COMPLETED') return 100;
-  if (['FAILED', 'PAUSED', 'CONNECTION_ERROR', 'LONG_WAIT', 'RETRY_WAIT', 'RATE_WAIT'].includes(stage)) return Math.min(previous, 95);
+  if (['BUDGET_WAIT', 'FAILED', 'PAUSED', 'CONNECTION_ERROR', 'LONG_WAIT', 'RETRY_WAIT', 'RATE_WAIT'].includes(stage)) return Math.min(previous, 95);
   const [start, ceiling, rate] = stage === 'SUBMITTING' ? [2, 10, 0.5]
     : stage === 'LOADING_RESULT' ? [10, 15, 0.5]
       : stage === 'PROCESSING' ? [25, 90, 0.35] : [15, 25, 0.1];

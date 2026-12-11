@@ -11,9 +11,9 @@ import { ApplicationError } from '../../../common/errors/application.error';
 
 @Controller('speaking-grading')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('STUDENT','ADMIN')
+@Roles('STUDENT', 'ADMIN')
 export class SpeakingGradingController {
-  constructor(private readonly jobs: SpeakingGradingRepository, private readonly config: SpeakingAiConfig) {}
+  constructor(private readonly jobs: SpeakingGradingRepository, private readonly config: SpeakingAiConfig) { }
   @Get('consent-policy')
   policy() {
     return { enabled: this.config.enabled, policyVersion: this.config.policyVersion };
@@ -22,14 +22,16 @@ export class SpeakingGradingController {
   @Roles('ADMIN')
   async budget() {
     const budget = await this.jobs.budget();
-    return { ...budget, limit: this.config.cap, currency: 'USD', monthTimezone: 'UTC',
-      warning: budget.used + budget.reserved >= .8 ? '80%' : budget.used + budget.reserved >= .5 ? '50%' : null,
-      enabled: this.config.enabled, billingTier: this.config.tier };
+    return {
+      ...budget, limit: this.config.cap, currency: 'USD', period: 'day', timezone: 'Asia/Ho_Chi_Minh',
+      warning: budget.used + budget.reserved >= this.config.cap * .8 ? '80%' : budget.used + budget.reserved >= this.config.cap * .5 ? '50%' : null,
+      enabled: this.config.enabled, billingTier: this.config.tier
+    };
   }
   @Post(':attemptId/full-test-retry')
   retry(@Param('attemptId', ParseUUIDPipe) attemptId: string, @CurrentUser() actor: AuthUser) {
-    if (!this.config.enabled) throw new ApplicationError('SPEAKING_AI_DISABLED','Speaking assessment disabled.',409);
-    return this.jobs.retryFullTest(attemptId,actor.id,this.config.policyVersion);
+    if (!this.config.enabled) throw new ApplicationError('SPEAKING_AI_DISABLED', 'Speaking assessment disabled.', 409);
+    return this.jobs.retryFullTest(attemptId, actor.id, this.config.policyVersion);
   }
   @Get(':attemptId/consent')
   async get(@Param('attemptId', ParseUUIDPipe) attemptId: string, @CurrentUser() actor: AuthUser) {

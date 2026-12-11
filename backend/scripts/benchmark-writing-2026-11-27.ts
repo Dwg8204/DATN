@@ -4,6 +4,7 @@ import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { ConfigService } from '@nestjs/config';
 import configuration from '../src/config/configuration';
 import db from '../src/database/data-source';
+import { WritingGeminiBudget } from '../src/common/ai/writing-gemini-budget';
 import { GeminiProvider } from '../src/common/ai/providers/gemini.provider';
 import { WritingAiConfig } from '../src/features/writing-assessment/writing-ai-config.service';
 import { WritingInputBuilder } from '../src/features/writing-assessment/services/writing-input-builder.service';
@@ -54,7 +55,7 @@ async function main(){
  current={model,skill:sample.component,attemptId:sample.id,stage:'prepare',status:'RUNNING'};report.cases.push(current);save();const start=Date.now();
  try{
  const isGroq=model.startsWith('openai/')||model.startsWith('qwen/');
- const actual:any=isGroq?groq:new GeminiProvider(cs);
+ const actual:any=isGroq?groq:new GeminiProvider(cs, new WritingGeminiBudget(db, cs));
  const originalGenerate=actual.generateStructured.bind(actual);
  actual.generateStructured=async(req:any)=>{
    if(model==='gemini-4-hydrogen'&&report.calls.filter((c:any)=>c.model===model).length>=20)throw Error('BENCHMARK_DAILY_CAP');

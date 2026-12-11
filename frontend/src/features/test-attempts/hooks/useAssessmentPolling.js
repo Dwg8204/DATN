@@ -8,6 +8,7 @@ export function useAssessmentPolling(attemptId, api, component, practice = false
   const refresh = useCallback(() => setRefreshKey(value => value + 1), []);
   useEffect(() => {
     if (!attemptId) return undefined;
+    const autoUpdate = ['WRITING', 'SPEAKING'].includes(component) && api.assessmentProvider !== 'groq';
     const controller = new AbortController();
     let timer, pending = false, stopped = false, count = 0;
     let started = Date.now(), deadline = started + 300000;
@@ -22,16 +23,20 @@ export function useAssessmentPolling(attemptId, api, component, practice = false
         setState({ key, data, error: '', paused: false });
         const retryAt = Date.parse(data.assessment?.nextRetryAt ?? '');
         if (Number.isFinite(retryAt)) deadline = Math.max(deadline, Math.min(started + 1800000, retryAt + 300000));
-        again = poll && ['QUEUED', 'PROCESSING'].includes(data.gradingStatus) && data.assessment?.enabled !== false;
+        again = poll && (['QUEUED', 'PROCESSING'].includes(data.gradingStatus) || data.assessment?.errorCode === 'SPEAKING_BUDGET_EXCEEDED') && data.assessment?.enabled !== false;
       } catch (error) {
         if (controller.signal.aborted) return;
         setState(previous => ({ key, data: previous.key === key ? previous.data : null,
           error: normalizeApiError(error, 'Không thể kiểm tra kết quả. Hãy kiểm tra kết nối và thử lại.').message, paused: false }));
-        again = poll;
+        const status = error.response?.status;
+        again = poll && (!status || status === 408 || status === 429 || status >= 500);
       } finally {
         pending = false;
         if (controller.signal.aborted) return;
-        if (again && Date.now() < deadline) timer = window.setTimeout(read, Math.min(10000, 3000 + count++ * 1000));
+        if (again && (autoUpdate || Date.now() < deadline)) {
+          const delay = Date.now() >= deadline ? 60000 : Math.min(10000, 3000 + count++ * 1000);
+          timer = window.setTimeout(read, delay);
+        }
         else {
           stopped = true;
           if (again) setState(previous => ({ ...previous, paused: true }));
