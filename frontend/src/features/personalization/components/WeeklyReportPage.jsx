@@ -6,6 +6,7 @@ import ui from "./StudyReview.module.css";
 import { personalizationApi } from "../services/personalizationApi";
 import styles from "./Personalization.module.css";
 import FinalGoalSuggestion from "./FinalGoalSuggestion";
+import CycleProgress from "./CycleProgress";
 import ReportEvidence from "./ReportEvidence";
 
 export default function WeeklyReportPage() {
@@ -91,6 +92,7 @@ function ReportDetail({ id }) {
               {report.coversFrom} – {report.coversTo} · {t("goal.targetBand")}{" "}
               {snapshot.band.target ?? "—"}
             </p>
+            {report.cycle && <CycleProgress cycle={report.cycle} report />}
             {report.source !== "AI" && (
               <p className={ui.muted} role="status">
                 {t("personalization.reportFallback")}

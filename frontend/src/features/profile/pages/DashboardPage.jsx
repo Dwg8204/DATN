@@ -14,6 +14,7 @@ import { testAttemptsApi } from '../../test-attempts/services/testAttemptsApi';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { TotalTestsIcon, AvgScoreIcon, AvgBandIcon, StreakIcon, BestSkillIcon, WeakSkillIcon } from '../components/DashboardIcons';
 import styles from './DashboardPage.module.css';
+import CycleProgress from '../../personalization/components/CycleProgress';
 import GoalProgressCard from '../../personalization/components/GoalProgressCard';
 import StudyPlanCard from '../../personalization/components/StudyPlanCard';
 import PersonalCommentCard from '../../personalization/components/PersonalCommentCard';
@@ -148,9 +149,10 @@ export default function DashboardPage() {
 
           {personalizationError && <p role="status">{t('personalization.refreshFailed')} <button type="button" onClick={() => setReloadOverview(value => value + 1)}>{t('personalization.retryLoad')}</button></p>}
           <h2 className={styles.sectionTitle}>{t('dashboard.learningPath')}</h2>
-          <div className={styles.learningGrid}>
+          <div className={styles.learningGrid} data-cycle={Boolean(overview?.cycle)}>
             <StudyPlanCard data={overview ? {plan:overview.plan,today:overview.today} : null} loadError={personalizationError && !overview} />
-            <GoalProgressCard data={overview ? {goal:overview.goal,snapshot:overview.progress} : null} error={personalizationError && !overview} />
+            {overview?.cycle && <CycleProgress cycle={overview.cycle} />}
+            <GoalProgressCard data={overview ? {goal:overview.goal,snapshot:overview.progress,cycle:overview.cycle} : null} error={personalizationError && !overview} />
             <AbilityAssessmentCard profile={overview?.profile} loadError={personalizationError && !overview} />
             <PersonalCommentCard result={overview?.comment} />
             <WeeklyReportsCard reports={overview?.recentReports} />

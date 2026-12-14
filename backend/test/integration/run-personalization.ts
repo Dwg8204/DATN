@@ -7,6 +7,10 @@ if (!url || !decodeURIComponent(new URL(url).pathname).endsWith('_test'))
   throw new Error('TEST_DATABASE_URL ending in _test is required');
 for (const name of [
   'personalization-database',
+  'personalization-cycle',
+  'personalization-checkpoint',
+  'personalization-cycle-plan',
+  'personalization-cycle-report',
   'personalization-goals',
   'personalization-snapshot',
   'personalization-ability',

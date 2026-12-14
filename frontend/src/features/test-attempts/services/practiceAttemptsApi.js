@@ -22,3 +22,12 @@ export const practiceAttemptsApi = {
     ...silent, signal, params: { testIds: testIds.join(',') },
   }).then(response => response.data),
 };
+
+export async function openPracticePart(navigate, skillRoute, testId, partNumber, checkpointItemId) {
+  const attempt = await practiceAttemptsApi.start({
+    testId, attemptId: crypto.randomUUID(), ...(checkpointItemId && {checkpointItemId}),
+    mode: partNumber ? `part${partNumber}` : 'full',
+  });
+  const part = attempt.scope === 'PART' ? attempt.partNumber : 1;
+  navigate(`/${skillRoute}/test/part${part}?attemptId=${encodeURIComponent(attempt.attemptId)}&practice=true`);
+}

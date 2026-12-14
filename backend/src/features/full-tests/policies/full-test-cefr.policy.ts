@@ -1,3 +1,4 @@
+import { APTIS_GENERAL_SEM as standardError } from '../../test-attempts/policies/aptis-general-sem';
 import {
   FULL_TEST_COMPONENT_COUNT,
   CORE_REFERENCE_MIN_SAMPLE,
@@ -10,12 +11,6 @@ import {
 } from '../../test-attempts/policies/aptis-general-cut-scores';
 export { fullTestCutScores };
 type Band = (typeof bands)[number];
-const standardError = {
-  LISTENING: 3.83,
-  READING: 4.03,
-  SPEAKING: 3.7,
-  WRITING: 2,
-};
 export interface CoreReference {
   mean: number | null;
   sd: number | null;

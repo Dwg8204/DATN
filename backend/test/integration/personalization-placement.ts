@@ -1,4 +1,6 @@
 import { Test } from "@nestjs/testing";
+import { ConfigService } from "@nestjs/config";
+import { RedisCacheService } from "../../src/common/cache/redis-cache.service";
 import { ExecutionContext } from "@nestjs/common";
 import * as request from "supertest";
 import { DataSource } from "typeorm";
@@ -291,6 +293,8 @@ withPersonalizationDatabase(async (db, alice, bob) => {
     providers: [
       { provide: DataSource, useValue: db },
       { provide: PersonalizationClock, useValue: clock },
+      // Interceptor xóa cache danh mục cần RedisCacheService; test không dùng Redis.
+      { provide: RedisCacheService, useValue: new RedisCacheService(new ConfigService()) },
     ],
   })
     .overrideGuard(JwtAuthGuard)

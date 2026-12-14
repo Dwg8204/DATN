@@ -1,10 +1,15 @@
 import * as assert from 'node:assert/strict';
 import { ExecutionContext, Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { RedisCacheModule } from '../../src/common/cache/redis-cache.module';
+import { FullTestEligibilityModule } from '../../src/features/full-tests/policies/full-test-eligibility.module';
+import { ConfigModule } from '@nestjs/config';
+import configuration from '../../src/config/configuration';
 import { DataSource } from 'typeorm';
 import * as request from 'supertest';
 import { withPersonalizationDatabase } from './personalization-fixture';
 import { PersonalizationModule } from '../../src/features/personalization/personalization.module';
+import { GoalsService } from '../../src/features/personalization/services/goals.service';
 import { PersonalizationClock } from '../../src/features/personalization/services/personalization-clock';
 import { JwtAuthGuard } from '../../src/features/auth/guards/jwt-auth.guard';
 import { createValidationPipe } from '../../src/common/validation/create-validation.pipe';
@@ -31,7 +36,7 @@ withPersonalizationDatabase(async (db, alice, bob) => {
   class FixtureModule {}
   let now = new Date('2026-10-19T05:00:00Z');
   const module = await Test.createTestingModule({
-    imports: [FixtureModule, PersonalizationModule],
+    imports: [RedisCacheModule, FullTestEligibilityModule, ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [configuration] }), FixtureModule, PersonalizationModule],
   })
     .overrideModule(TestAttemptsModule)
     .useModule(AttemptsFixtureModule)
@@ -151,12 +156,20 @@ withPersonalizationDatabase(async (db, alice, bob) => {
     const short = (
       await api()
         .post('/me/learning-goal')
-        .send({ ...payload, durationDays: 3 })
+        .send({ ...payload, targetTests: 9, durationDays: 3 })
         .expect(201)
     ).body.goal;
     now = new Date('2026-10-21T16:59:59Z');
     assert.equal((await api().get('/me/learning-goal')).body.goal.id, short.id);
     now = new Date('2026-10-21T17:00:00Z');
+    // Hết hạn: GET chỉ báo ENDING, worker mới chốt EXPIRED.
+    assert.equal(
+      (await api().get('/me/learning-goal')).body.goal.effectiveStatus,
+      'ENDING',
+    );
+    await db.transaction((manager) =>
+      module.get(GoalsService).reconcile(manager, alice, now),
+    );
     assert.equal((await api().get('/me/learning-goal')).body.goal, null);
     const expired = (await api().get('/me/learning-goals?status=EXPIRED')).body
       .items;

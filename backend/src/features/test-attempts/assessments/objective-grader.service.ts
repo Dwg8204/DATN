@@ -1,4 +1,4 @@
-import { readingPartPoints } from '../policies/reading-points';
+import { readingPartPoints, roundReadingPoints } from '../policies/reading-points';
 import { Injectable } from '@nestjs/common';
 import { Answers, AssessableItem, AssessmentResult, ItemOutcome, SkillComponent } from '../types/attempt.type';
 import { assessSpeaking } from './speaking-assessment';
@@ -38,7 +38,7 @@ export class ObjectiveGraderService {
     return {
       ...(component === 'READING' ? { scorePolicy: 'APTIMATE_READING_10_10_16_14_V1' } : {}),
       schemaVersion: 1, method: pending ? 'PENDING_AI' : 'OBJECTIVE',
-      score: pending ? null : component === 'READING' ? Number(totalScore.toFixed(2)) : totalScore,
+      score: pending ? null : component === 'READING' ? roundReadingPoints(totalScore) : totalScore,
       maxScore: pending ? null : parts.reduce((sum, part) => sum + (part.maxScore ?? 0), 0),
       counts: {
         correct: outcomes.filter(item => item.outcome === 'CORRECT').length,

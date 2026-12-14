@@ -283,6 +283,8 @@
     "nameLimit": "Họ và tên mỗi trường không được vượt quá 100 ký tự."
   },
   "personalization": {
+    "checkpoint": "Kiểm tra tuần",
+    "checkpointElapsed": "Thời gian đã làm",
     "grounding": {
       "coverage": "Các nhóm dưới đây chỉ gồm lỗi đã phân tích và tìm được bài học phù hợp.",
       "patterns": "Nhóm lỗi trong kỳ",
@@ -348,6 +350,8 @@
       "current": "Hiện tại",
       "noBaseline": "Mục tiêu này chưa lưu hồ sơ đầu kỳ."
     },
+    "openReport": "Mở",
+    "allReports": "Xem tất cả báo cáo",
     "recentReports": "Báo cáo học tập gần đây",
     "weeklyReport": "Báo cáo tuần {{week}}",
     "midtermReport": "Báo cáo giữa kỳ · Tuần {{week}}",
@@ -2809,5 +2813,57 @@
     "minutes14": "Thời gian: 14 phút",
     "warning": "Chỉ nhấn “Bắt đầu làm bài” khi có hướng dẫn.",
     "start": "Bắt đầu làm bài"
-  }
+  },
+  "personalizationCycle": {
+      "unavailable": "Chưa có",
+      "notApplicable": "Không áp dụng",
+      "pace": "Nhịp luyện",
+      "reasons": {
+        "BELOW_TARGET": "Còn thiếu {{gap}} điểm để đạt {{target}}.",
+        "PARTIAL_LOW_TASK": "Chưa đủ điểm toàn kỹ năng, đã có Part với điểm task dưới 3.",
+        "FIRST_FOCUS": "Part được ưu tiên lần đầu.",
+        "NO_NEW_DATA": "Tuần này chưa có dữ liệu mới cho Part này.",
+        "NO_PREVIOUS_PART": "Chưa có điểm Part tuần trước để so sánh.",
+        "PART_IMPROVED": "Điểm gộp của Part đã tăng.",
+        "PART_NOT_IMPROVED": "Điểm gộp của Part bằng hoặc thấp hơn tuần trước.",
+        "REVIEW_GOAL": "Điểm Part chưa tăng hai chu kỳ liên tiếp. Nếu nhịp luyện chưa đủ, bạn có thể xem lại thời hạn hoặc mức mục tiêu."
+      },
+      "trainingFocus": "Trọng tâm luyện tập",
+      "thisWeek": "Chu kỳ tuần này",
+      "bySkill": "Tiến bộ kỹ năng",
+      "progress": "Tiến bộ",
+      "target": "Mục tiêu",
+      "skill": "Kỹ năng",
+      "score": "Điểm /50",
+      "level": "Mức CEFR",
+      "weekChange": "So tuần trước",
+      "baselineChange": "So mốc xuất phát",
+      "parts": "Part đang luyện",
+      "part": "Part",
+      "ratio": "Tỉ lệ gộp",
+      "margin": "Khoảng dao động",
+      "next": "Cách luyện tuần sau",
+      "pp": "điểm phần trăm",
+      "vsBaseline": "So mốc xuất phát",
+      "vsWeek": "So với điểm tuần",
+      "week": "Tuần",
+      "chart": "Điểm kỹ năng qua các chu kỳ",
+      "checkpoint": "Kiểm tra tuần",
+      "pending": "Đang chờ kết quả đo của chu kỳ.",
+      "noFocus": "Tuần này chưa có Part ưu tiên.",
+      "STANDARD": "Đúng mức",
+      "SCAFFOLD": "Nền tảng",
+      "partial": "Chưa đủ dữ liệu cấp kỹ năng",
+      "stale": "Ước lượng đã cũ",
+      "up": "Tăng",
+      "down": "Giảm",
+      "hold": "chưa đủ chắc chắn để kết luận",
+      "REACHED": "Đã đạt mức CEFR mục tiêu ở cả bốn kỹ năng",
+      "NOT_REACHED": "Chưa phải cả bốn kỹ năng đều đạt mức CEFR mục tiêu",
+      "INSUFFICIENT_DATA": "Chưa đủ dữ liệu để xét mục tiêu",
+      "COMPLETE": "Đã chấm đủ",
+      "ASSISTED": "Đã dùng trợ giúp",
+      "WAITING_AI": "Chờ chấm",
+      "INSUFFICIENT": "Chưa đủ dữ liệu"
+    }
 }

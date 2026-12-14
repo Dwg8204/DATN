@@ -23,6 +23,14 @@ function PracticeAttemptSession({ attemptId, expectedComponent, children }) {
   const [loading, setLoading] = useState(Boolean(attemptId));
   const [loadError, setLoadError] = useState(attemptId ? '' : 'The practice session is missing. Start again from the practice list.');
   const [submitting, setSubmitting] = useState(false);
+  const [elapsed,setElapsed] = useState(null);
+  useEffect(()=>{
+    if (!attempt?.checkpoint || attempt.status !== 'IN_PROGRESS') return;
+    const update=()=>setElapsed(Math.max(0,Math.floor((Date.now()-Date.parse(attempt.startedAt))/1000)));
+    update();
+    const timer=window.setInterval(update,1000);
+    return ()=>window.clearInterval(timer);
+  },[attempt?.checkpoint,attempt?.startedAt,attempt?.status]);
   const navigationApprovedRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -108,6 +116,6 @@ function PracticeAttemptSession({ attemptId, expectedComponent, children }) {
     noop, revealAnswer, revealedAnswers, setAnswer, setAnswerBatch, submit, submitting]);
 
   return <TestAttemptContext.Provider value={value}>
-    <AttemptTimerContext.Provider value={null}>{children}</AttemptTimerContext.Provider>
+    <AttemptTimerContext.Provider value={attempt?.checkpoint ? elapsed : null}>{children}</AttemptTimerContext.Provider>
   </TestAttemptContext.Provider>;
 }

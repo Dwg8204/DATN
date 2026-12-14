@@ -31,7 +31,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
   const [retryKey, setRetryKey] = useState(0);
   const recoveryStartedRef = useRef(false);
   const leavingRef = useRef(false);
-  const isExpired = secondsLeft === 0 || (attempt?.status === 'IN_PROGRESS' && attempt?.canAnswer === false);
+  const isExpired = (!isPractice && secondsLeft === 0) || (attempt?.status === 'IN_PROGRESS' && attempt?.canAnswer === false);
   const needsRecovery = attempt?.status === 'IN_PROGRESS' && (isExpired || submissionState === 'verifying');
 
   const retryRecovery = useCallback(() => {
@@ -101,7 +101,7 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
 
   const content = <>
     {['WRITING', 'SPEAKING'].includes(attempt?.component) && !recoveryPaused && ['submitting', 'verifying'].includes(submissionState) && <AssessmentProgress overlay attemptId={attemptId} submissionState={submissionState} />}
-    <DictionaryPopover active={Boolean(isPractice && attempt?.status === 'IN_PROGRESS')} />
+    <DictionaryPopover active={Boolean(isPractice && !attempt?.checkpoint && attempt?.status === 'IN_PROGRESS')} />
     <AttemptNavigationGuard
       active={attempt?.status === 'IN_PROGRESS'}
       attemptId={attemptId}
@@ -122,7 +122,8 @@ export default function SharedAttemptFrame({ resultPath, testPathPrefix }) {
       timeRemaining: secondsLeft == null ? undefined : formatRemainingTime(secondsLeft),
       progressSlot:presentation?.progressSlot, exitMessage, exitLabel:presentation?.exitLabel,
       controlledTimer: true,
-      showTimer: !isPractice,
+      showTimer: !isPractice || Boolean(attempt?.checkpoint),
+      elapsedTimer: Boolean(attempt?.checkpoint),
       onConfirmExit: confirmHeaderExit,
       finalizingExpired: needsRecovery,
       exitMode: isPractice ? 'practice' : 'exam',

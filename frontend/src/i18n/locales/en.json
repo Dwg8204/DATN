@@ -283,6 +283,8 @@
     "nameLimit": "First name and last name must each be at most 100 characters."
   },
   "personalization": {
+    "checkpoint": "Weekly checkpoint",
+    "checkpointElapsed": "Elapsed time",
     "grounding": {
       "coverage": "These groups include only analyzed errors with a matching lesson.",
       "patterns": "Error patterns in this period",
@@ -348,6 +350,8 @@
       "current": "Current",
       "noBaseline": "No baseline profile was saved for this goal."
     },
+    "openReport": "Open",
+    "allReports": "View all reports",
     "recentReports": "Recent learning reports",
     "weeklyReport": "Week {{week}} report",
     "midtermReport": "Midterm report · Week {{week}}",
@@ -2809,5 +2813,57 @@
     "minutes14": "Time: 14 min",
     "warning": "Do not click 'Start test' until you are told to do so.",
     "start": "Start test"
-  }
+  },
+  "personalizationCycle": {
+      "unavailable": "Unavailable",
+      "notApplicable": "Not applicable",
+      "pace": "Practice pace",
+      "reasons": {
+        "BELOW_TARGET": "{{gap}} points short of {{target}}.",
+        "PARTIAL_LOW_TASK": "No full skill score yet, and a Part has a task score below 3.",
+        "FIRST_FOCUS": "This Part is a priority for the first time.",
+        "NO_NEW_DATA": "No new data for this Part this week.",
+        "NO_PREVIOUS_PART": "No Part score from last week to compare with.",
+        "PART_IMPROVED": "The pooled Part score went up.",
+        "PART_NOT_IMPROVED": "The pooled Part score is the same as or lower than last week.",
+        "REVIEW_GOAL": "The Part score has not gone up for two cycles in a row. If your practice pace is not enough, you can review the deadline or the target level."
+      },
+      "trainingFocus": "Practice focus",
+      "thisWeek": "This week’s cycle",
+      "bySkill": "Skill progress",
+      "progress": "Progress",
+      "target": "Target",
+      "skill": "Skill",
+      "score": "Score /50",
+      "level": "CEFR level",
+      "weekChange": "Since last week",
+      "baselineChange": "Since baseline",
+      "parts": "Parts in training",
+      "part": "Part",
+      "ratio": "Pooled ratio",
+      "margin": "Margin",
+      "next": "Next week’s practice",
+      "pp": "percentage points",
+      "vsBaseline": "Against baseline",
+      "vsWeek": "Against weekly score",
+      "week": "Week",
+      "chart": "Skill scores by cycle",
+      "checkpoint": "Weekly checkpoint",
+      "pending": "Waiting for cycle measurements.",
+      "noFocus": "No focus Part this week.",
+      "STANDARD": "Standard",
+      "SCAFFOLD": "Foundation",
+      "partial": "Insufficient skill-level evidence",
+      "stale": "Stale estimate",
+      "up": "Increase",
+      "down": "Decrease",
+      "hold": "Insufficient certainty to draw a conclusion",
+      "REACHED": "CEFR target reached in all four skills",
+      "NOT_REACHED": "CEFR target not yet reached in all four skills",
+      "INSUFFICIENT_DATA": "Insufficient evidence to evaluate the target",
+      "COMPLETE": "Fully scored",
+      "ASSISTED": "Assistance used",
+      "WAITING_AI": "Awaiting scores",
+      "INSUFFICIENT": "Insufficient evidence"
+    }
 }

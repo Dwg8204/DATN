@@ -1,3 +1,4 @@
+import { usesCycleGoal } from './cycle-goal';
 import { createHash } from 'node:crypto';
 import { learningStats } from '../../ai-shared/learning-statistics';
 import { buildAbilityProfile, ABILITY_SKILLS } from '../../ai-shared/ability-profile';
@@ -60,7 +61,7 @@ export function goalProgress(
       Math.max(0, goal.target_test_count - completed) /
         Math.max(1, remainingDays),
     ),
-    targetReached: completed >= goal.target_test_count,
+    targetReached: usesCycleGoal(goal) ? !!goal.target_reached_at && new Date(goal.target_reached_at) <= asOf : completed >= goal.target_test_count,
     lifecycle: goal.status,
   };
 }
@@ -176,6 +177,8 @@ export function buildLearnerSnapshot(
     0,
   );
   const mistakes = rows.mistakes.slice(0, 30);
+  const baseline = goal?.baseline_profile ? { ...goal.baseline_profile } : null;
+  if (baseline) delete baseline.estimate;
   return {
     snapshotVersion: SNAPSHOT_VERSION,
     fullTests: { completed: 0, latest: null as string | null },
@@ -183,7 +186,7 @@ export function buildLearnerSnapshot(
     timezone,
     window,
     goal: progress,
-    baseline: goal?.baseline_profile ?? null,
+    baseline,
     bandChange: profile.bySkill.map(s=>({skill:s.skill, baseline:goal?.baseline_profile?.bySkill.find(b=>b.skill===s.skill)?.band ?? null,current:s.band})),
     band: { overallEstimate: profile.overall.band, overall:profile.overall, target:goal?.target_cefr ?? null, bySkill:profile.bySkill.map(s=>({...s,reason:s.status==='NONE'?'INSUFFICIENT_DATA':null})) },
     statistics,

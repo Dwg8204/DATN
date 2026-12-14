@@ -15,7 +15,7 @@ function formatRemainingTime(totalSeconds) {
   return `${minutes}:${seconds}`;
 }
 
-export default function TestHeader({ timeRemaining, controlledTimer = false,
+export default function TestHeader({ timeRemaining, controlledTimer = false, elapsedTimer = false,
   progressSlot, onExit, onConfirmExit, exitMessage, exitLabel, showTimer = true, showExit = true, confirmExit = showExit, finalizingExpired = false, exitMode = 'exam' }) {
   const ui = useUiTranslation();
   const { theme } = useTheme();
@@ -96,7 +96,7 @@ export default function TestHeader({ timeRemaining, controlledTimer = false,
 
         <div className={styles.rightSide}>
           {showTimer && <div className={styles.timeWrap}>
-            <div className={styles.timeLabel}>{finalizingExpired ? t('test.finalizing') : t('test.timeRemaining')}</div>
+            <div className={styles.timeLabel}>{finalizingExpired ? t('test.finalizing') : t(elapsedTimer ? 'personalization.checkpointElapsed' : 'test.timeRemaining')}</div>
             <div className={styles.timeRow}>
               <div className={styles.timeIconWrap}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

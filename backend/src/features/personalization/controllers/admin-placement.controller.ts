@@ -15,7 +15,7 @@ import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AuthUser } from '../../auth/types/auth-user.type';
-import { placementTests, PLACEMENT_REQUIRED } from '../../ai-shared/placement';
+import { placementTests, requiredPlacement } from '../../ai-shared/placement';
 import { ApplicationError } from '../../../common/errors/application.error';
 class PlacementDto {
   @IsBoolean() isPlacement!: boolean;
@@ -31,7 +31,7 @@ export class AdminPlacementController {
     const tests = await placementTests(this.db.manager);
     return {
       tests,
-      missing: PLACEMENT_REQUIRED.filter(
+      missing: requiredPlacement().filter(
         (skill) => !tests.some((t) => t.skill === skill),
       ),
     };

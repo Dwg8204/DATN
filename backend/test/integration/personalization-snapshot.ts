@@ -70,7 +70,8 @@ withPersonalizationDatabase(async (db, alice, bob) => {
   assert.equal(weekly.statistics.attemptsConsidered, 1);
   assert.equal(weekly.cumulative.statistics.attemptsConsidered, 200);
   assert.equal(weekly.band.overallEstimate, null, 'one skill is not an overall band');
-  assert.equal(weekly.band.bySkill.find(s=>s.skill==='READING')?.band,'B2');
+  // 28/40 ≈ 35/50, dưới mốc B2 Reading (38/50, Aptis Scoring System v2.0 Bảng 13).
+  assert.equal(weekly.band.bySkill.find(s=>s.skill==='READING')?.band,'B1');
   assert.equal(weekly.band.bySkill.find(s=>s.skill==='READING')?.sampleSize,3);
   const comment = await service.build(actor, null, { kind: 'COMMENT' });
   assert.equal(comment.statistics.attemptsConsidered, 20);

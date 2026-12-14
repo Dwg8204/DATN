@@ -1,3 +1,6 @@
+import { dynamicEnabled } from '../../../config/personalization-dynamic';
+import { usesCycleGoal } from '../policies/cycle-goal';
+import { loadCycleProgress } from '../repositories/cycle-progress';
 import { missingPlacement } from '../../ai-shared/placement';
 import { readAbilityProfile } from '../../ai-shared/ability-profile.repository';
 import { Injectable } from '@nestjs/common';
@@ -75,6 +78,10 @@ export class GoalsService {
         asOf,
       ],
     );
+    if (usesCycleGoal(goal) && !goal.target_reached_at) {
+      const cycle=await loadCycleProgress(manager,goal,asOf);
+      counts.reached_at=cycle?.reachedAt ? new Date(cycle.reachedAt) : null;
+    }
     return counts;
   }
 
@@ -147,7 +154,7 @@ export class GoalsService {
       const baseline = await readAbilityProfile(manager, userId, now);
       await manager.query(
         'UPDATE learning_goals SET baseline_profile=$2 WHERE id=$1',
-        [goal.id, baseline],
+        [goal.id, dynamicEnabled() ? {...baseline, estimate:null} : baseline],
       );
       const refreshed = await this.reconcile(manager, userId, now);
       return {
@@ -181,7 +188,7 @@ export class GoalsService {
       const baseline = await readAbilityProfile(manager, userId, now);
       await manager.query(
         'UPDATE learning_goals SET baseline_profile=$2 WHERE id=$1',
-        [goal.id, baseline],
+        [goal.id, dynamicEnabled() ? {...baseline, estimate:null} : baseline],
       );
       const refreshed = await this.reconcile(manager, userId, now);
       return {
@@ -200,7 +207,7 @@ export class GoalsService {
       if (finish && !active!.goal.target_reached_at)
         throw new ApplicationError(
           'GOAL_TARGET_NOT_REACHED',
-          'Complete the target number of tests first.',
+          usesCycleGoal(active!.goal) ? 'Bạn cần đạt mức CEFR mục tiêu ở cả bốn kỹ năng.' : 'Complete the target number of tests first.',
           409,
         );
       await manager.query(

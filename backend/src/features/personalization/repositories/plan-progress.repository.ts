@@ -1,4 +1,6 @@
-import { localDay } from '../policies/calendar';
+import { syncBaseline, freezeMeasurement, hasProductivePlacement } from './cycle-measurement.repository';
+import { cyclePolicy, dynamicEnabled } from '../../../config/personalization-dynamic';
+import { addDays, localDay } from '../policies/calendar';
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { StudyPlansRepository } from './study-plans.repository';
@@ -16,9 +18,17 @@ export class PlanProgressRepository {
       `SELECT *,starts_on::text starts_on,ends_on::text ends_on FROM study_plans WHERE goal_id=$1 AND user_id=$2 AND progress_finalized_at IS NULL ORDER BY week_index`,
       [goal.id, goal.user_id],
     );
+    const dynamic = dynamicEnabled();
+    const baseline = dynamic ? await syncBaseline(manager, goal, plans, asOf) : undefined;
+    const pendingPlacement = dynamic && !baseline && plans.length && (goal.baseline_profile?.estimate === null || await hasProductivePlacement(manager, goal));
     for (const plan of plans) {
       await this.syncPlan(manager, goal, plan, asOf);
-      if (localDay(asOf, goal.timezone) > plan.ends_on)
+      const measuredWeek = baseline ? plan.week_index > baseline.week : pendingPlacement;
+      if (measuredWeek) {
+        const deadline = addDays(plan.ends_on, cyclePolicy.checkpoint.makeupThroughNextWeekDay);
+        if (localDay(asOf, goal.timezone) > deadline)
+          await freezeMeasurement(manager, goal, plan, asOf, baseline);
+      } else if (localDay(asOf, goal.timezone) > plan.ends_on)
         await manager.query(
           'UPDATE study_plans SET progress_finalized_at=$2 WHERE id=$1 AND progress_finalized_at IS NULL',
           [plan.id, asOf],
@@ -60,7 +70,9 @@ export class PlanProgressRepository {
         } topic_ids
       FROM test_attempts a JOIN test_snapshots s ON s.id=a.snapshot_id WHERE student_id=$1 AND a.status='SUBMITTED'
       AND submitted_at >= ($2::date::timestamp AT TIME ZONE $4) AND submitted_at < (($3::date+1)::timestamp AT TIME ZONE $4) AND submitted_at <= $5 ORDER BY submitted_at,a.id`,
-      parameters,
+      dynamicEnabled() && items.some(i=>i.reason==='CHECKPOINT')
+        ? [goal.user_id,plan.starts_on,addDays(plan.ends_on,cyclePolicy.checkpoint.makeupThroughNextWeekDay),goal.timezone,asOf]
+        : parameters,
     );
     const reviews = await manager.query<Array<{ reviewed_at: Date }>>(
       `SELECT e.reviewed_at FROM vocabulary_review_events e JOIN user_notebook_items n ON n.id=e.notebook_item_id WHERE n.user_id=$1

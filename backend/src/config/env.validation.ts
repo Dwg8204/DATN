@@ -1,6 +1,7 @@
 import * as Joi from 'joi';
 
 export const environmentSchema = Joi.object({
+  PERSONALIZATION_DYNAMIC_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   PERSONALIZATION_RAG_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
   RAG_QUESTION_MIN_SIMILARITY: Joi.number().min(0).max(1).default(0.75),
   RAG_KNOWLEDGE_MIN_SIMILARITY: Joi.number().min(0).max(1).default(0.70),
