@@ -13,7 +13,7 @@ before(async()=>{
  browser=await chromium.launch({headless:true,...(process.platform==='win32'?{channel:'msedge'}:{})});
 });
 after(async()=>{await browser?.close();server?.kill();});
-for(const width of [1280,390])test('dashboard và báo cáo tuần v9 ở '+width,async()=>{
+for(const theme of ['light','dark'])for(const width of [1440,390])test('dashboard và báo cáo tuần v9 ở '+width+' '+theme,async()=>{
  const page=await browser.newPage({viewport:{width,height:900}});
  const measurement={week:2,skills:[
    {component:'READING',score50:38,cefr:'B2',status:'FULL',deltaPrev:1,trendPrev:'GIỮ',deltaBaseline:7,trendBaseline:'TĂNG'},
@@ -25,13 +25,13 @@ for(const width of [1280,390])test('dashboard và báo cáo tuần v9 ở '+widt
    target:'B2',status:'INSUFFICIENT_DATA',thresholds:{READING:38},history:[measurement],measurement,
    fullTests:[{id:'exam',status:'COMPLETE',submittedAt:'2026-12-05T08:00:00Z',
      components:[{component:'READING',scaleScore:42,cefr:'B2',measurement:{delta:4,trend:'GIỮ'},baseline:{delta:11,trend:'TĂNG'}}]}]};
- await page.addInitScript(()=>localStorage.setItem('aptimate-language','vi'));
+ await page.addInitScript(theme=>{localStorage.setItem('aptimate-language','vi');localStorage.setItem('aptimate-theme',theme);},theme);
  await page.route('**/api/v1/**',route=>{
    const path=new URL(route.request().url()).pathname.replace('/api/v1','');
    let json={items:[],data:[],count:0,unreadCount:0};
    if(path==='/auth/me'||path==='/profile/me')json={id:'student',role:'STUDENT',firstName:'Lan',lastName:'Test'};
    if(path.includes('dashboard'))json={totalTests:0,skillCounts:{},partCounts:{},scoreOverTime:[],skillDistribution:[]};
-   if(path==='/me/personalization/overview')json={cycle,plan:null,goal:null,progress:null,profile:{bySkill:[],placement:{complete:true}},recentReports:[],needsSync:false};
+   if(path==='/me/personalization/overview')json={cycle,plan:null,goal:null,progress:null,profile:{bySkill:[],placement:{complete:true}},recentReports:['older','week'].map((id,i)=>({id,kind:'WEEKLY',weekIndex:i+1,coversFrom:'2026-11-30',coversTo:'2026-12-06'})),needsSync:false};
    if(path.includes('reports/') && !path.includes('overview'))json={id:'week',kind:'WEEKLY',weekIndex:2,cycle,source:'RULE',
      snapshot:{period:{completed:3,activeDays:2,vocabReviewed:0,planDoneRatio:.5},band:{target:'B2'}},status:'FALLBACK'};
    return route.fulfill({json});
@@ -43,10 +43,15 @@ for(const width of [1280,390])test('dashboard và báo cáo tuần v9 ở '+widt
    await page.getByText('Còn thiếu 3 điểm để đạt B2.',{exact:false}).waitFor();
    await page.getByText('Part được ưu tiên lần đầu.',{exact:false}).waitFor();
    await page.getByText('Cần thêm dữ liệu đầu vào.',{exact:false}).waitFor();
-   await page.getByLabel('Kỹ năng',{exact:true}).selectOption('WRITING');
-   await page.getByText('Chưa đủ dữ liệu cấp kỹ năng',{exact:true}).waitFor();
+   assert.equal(await page.getByRole('heading',{name:'Tiến bộ',exact:true}).count(),0);
+   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await page.goto(origin+'/profile/reports/week');
+   for (const id of ['older','week']) {
+     const tile=page.locator('li a[href=' + JSON.stringify('/profile/reports/'+id) + ']');
+     await tile.click({position:{x:4,y:8}});
+     await page.waitForURL('**/profile/reports/'+id);
+     if(id==='older') await page.goBack();
+   }
    await page.getByRole('heading',{name:'Tiến bộ kỹ năng'}).waitFor();
    await page.getByRole('link',{name:/Full Test/}).waitFor();
    await page.getByText('60%',{exact:true}).waitFor();

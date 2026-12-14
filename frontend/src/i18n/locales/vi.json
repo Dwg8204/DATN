@@ -350,6 +350,8 @@
       "current": "Hiện tại",
       "noBaseline": "Mục tiêu này chưa lưu hồ sơ đầu kỳ."
     },
+    "openReport": "Mở",
+    "allReports": "Xem tất cả báo cáo",
     "recentReports": "Báo cáo học tập gần đây",
     "weeklyReport": "Báo cáo tuần {{week}}",
     "midtermReport": "Báo cáo giữa kỳ · Tuần {{week}}",
@@ -2800,6 +2802,7 @@
         "PART_NOT_IMPROVED": "Điểm gộp của Part bằng hoặc thấp hơn tuần trước.",
         "REVIEW_GOAL": "Điểm Part chưa tăng hai chu kỳ liên tiếp. Nếu nhịp luyện chưa đủ, bạn có thể xem lại thời hạn hoặc mức mục tiêu."
       },
+      "trainingFocus": "Trọng tâm luyện tập",
       "thisWeek": "Chu kỳ tuần này",
       "bySkill": "Tiến bộ kỹ năng",
       "progress": "Tiến bộ",

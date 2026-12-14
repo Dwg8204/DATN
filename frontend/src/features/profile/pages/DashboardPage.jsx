@@ -149,7 +149,7 @@ export default function DashboardPage() {
 
           {personalizationError && <p role="status">{t('personalization.refreshFailed')} <button type="button" onClick={() => setReloadOverview(value => value + 1)}>{t('personalization.retryLoad')}</button></p>}
           <h2 className={styles.sectionTitle}>{t('dashboard.learningPath')}</h2>
-          <div className={styles.learningGrid}>
+          <div className={styles.learningGrid} data-cycle={Boolean(overview?.cycle)}>
             <StudyPlanCard data={overview ? {plan:overview.plan,today:overview.today} : null} loadError={personalizationError && !overview} />
             {overview?.cycle && <CycleProgress cycle={overview.cycle} />}
             <GoalProgressCard data={overview ? {goal:overview.goal,snapshot:overview.progress,cycle:overview.cycle} : null} error={personalizationError && !overview} />

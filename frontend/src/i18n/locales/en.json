@@ -350,6 +350,8 @@
       "current": "Current",
       "noBaseline": "No baseline profile was saved for this goal."
     },
+    "openReport": "Open",
+    "allReports": "View all reports",
     "recentReports": "Recent learning reports",
     "weeklyReport": "Week {{week}} report",
     "midtermReport": "Midterm report · Week {{week}}",
@@ -2800,6 +2802,7 @@
         "PART_NOT_IMPROVED": "The pooled Part score is the same as or lower than last week.",
         "REVIEW_GOAL": "The Part score has not gone up for two cycles in a row. If your practice pace is not enough, you can review the deadline or the target level."
       },
+      "trainingFocus": "Practice focus",
       "thisWeek": "This week’s cycle",
       "bySkill": "Skill progress",
       "progress": "Progress",
