@@ -13,11 +13,12 @@ import { ReportJob } from '../ai/report.contract';
 export class ReportsService {
   constructor(private readonly db: DataSource, private readonly clock: PersonalizationClock, @Optional() private readonly knowledge?:LearnerKnowledgeService) {}
 
-  async list(userId: string, goalId: string | undefined, page = 1) {
+  async list(userId: string, goalId: string | undefined, page = 1, overview = false) {
+    // Dashboard needs only the latest three. The paginated endpoint still checks for a 21st row.
     const rows = await this.db.query<LearningInsightRow[]>(
       `SELECT *,covers_from::text covers_from,covers_to::text covers_to FROM learning_insights
        WHERE user_id=$1 AND kind IN ('WEEKLY','MIDTERM','FINAL') AND snapshot ? 'learner' AND ($2::uuid IS NULL OR goal_id=$2)
-       ORDER BY learning_insights.covers_to DESC,created_at DESC,id DESC LIMIT 21 OFFSET $3`, [userId, goalId ?? null, (page - 1) * 20],
+       ORDER BY learning_insights.covers_to DESC,created_at DESC,id DESC LIMIT $4 OFFSET $3`, [userId, goalId ?? null, (page - 1) * 20, overview ? 3 : 21],
     );
     return { items: await Promise.all(rows.slice(0, 20).map(row => this.present(row))), page, hasMore: rows.length > 20 };
   }

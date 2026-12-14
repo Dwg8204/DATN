@@ -62,6 +62,35 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
     } catch { this.warn(); }
   }
 
+  private readonly pending = new Map<string, Promise<unknown>>();
+
+  private once<T>(key: string, load: () => Promise<T>): Promise<T> {
+    const existing = this.pending.get(key);
+    if (existing) return existing as Promise<T>;
+    const request = Promise.resolve().then(load).finally(() => this.pending.delete(key));
+    this.pending.set(key, request);
+    return request;
+  }
+
+  // Only for revision-scoped reads. Coalesce concurrent misses in this process.
+  shared<T>(namespace: string, input: string, ttl: number, load: () => Promise<T>, refresh = false) {
+    const key = this.key(namespace, input);
+    return this.once(key, () => this.getOrLoad(namespace, input, ttl, load, refresh));
+  }
+
+  async revalidate<T>(namespace: string, input: string, fresh: number, ttl: number,
+    load: () => Promise<T>, refresh = false): Promise<T> {
+    const key = this.key(namespace, input);
+    const build = async () => ({ value: await load(), loadedAt: Date.now() });
+    const update = () => this.once(key + ':update', () => this.loadAndStore(key, ttl, build));
+    if (refresh) return (await update()).value;
+    const entry = await this.once(key, () => this.getOrLoad(namespace, input, ttl, build));
+    if (Date.now() - entry.loadedAt >= fresh * 1000) {
+      void update().catch(() => this.logger.warn('Dashboard background refresh failed'));
+    }
+    return entry.value;
+  }
+
   async getOrLoad<T>(namespace: string, input: string, ttlSeconds: number,
     load: () => Promise<T>, refresh = false, validate?: (value: unknown) => value is T): Promise<T> {
     const key = this.key(namespace, input);
@@ -78,6 +107,10 @@ export class RedisCacheService implements OnModuleInit, OnModuleDestroy {
         }
       } catch { this.warn(); }
     }
+    return this.loadAndStore(key, ttlSeconds, load);
+  }
+
+  private async loadAndStore<T>(key: string, ttlSeconds: number, load: () => Promise<T>) {
     // Provider errors propagate normally and are never cached.
     const value = await load();
     if (value != null && this.client?.status === 'ready') {

@@ -1,10 +1,12 @@
 import SkillScoreBar from '../../../components/common/SkillScoreBar';
 import { SKILLS } from '../../../constants/skills';
-import {commentPollDelay} from '../../personalization/services/commentPolling';
-import { personalizationApi } from '../../personalization/services/personalizationApi';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../../context/AuthContext';
+import { dashboardCache } from '../../../services/dashboardCache';
+import { useDashboardOverview } from './useDashboardOverview';
 import AbilityAssessmentCard from '../../personalization/components/AbilityAssessmentCard';
 import { useUiTranslation } from "../../../i18n/useUiTranslation.jsx";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import OnboardingDialog from '../../personalization/components/OnboardingDialog';
 import SkillIcon from '../../../components/common/SkillIcon';
@@ -37,9 +39,8 @@ function activityDate(item) {
 export default function DashboardPage() {
   const ui = useUiTranslation();
   const { t, i18n } = useTranslation();
-  const overviewRequest = useRef(null);
-  const [reloadOverview, setReloadOverview] = useState(0);
-  const [overview, setOverview] = useState(null);
+  const { user } = useAuth();
+  const { overview, personalizationError, retryOverview } = useDashboardOverview(user.id);
   const location = useLocation();
   const navigate = useNavigate();
   const [onboardingStep,setOnboardingStep] = useState(null);
@@ -49,74 +50,31 @@ export default function DashboardPage() {
     const { goalJustCreated, ...rest } = location.state;
     navigate(location.pathname+location.search,{replace:true,state:rest});
   },[location, navigate, overview]);
-  const [personalizationError, setPersonalizationError] = useState(false);
-  useEffect(() => {
-    let active = true,
-      timer, pollAttempt = 0, failures = 0;
-    const load = async () => {
-      try {
-        let value = await (overviewRequest.current ??=
-          personalizationApi.overview());
-        overviewRequest.current = null;
-        if (!active) return;
-        // Render the read result immediately; background sync must not block these cards.
-        setOverview(value);
-        setPersonalizationError(false);
-        if (value.needsSync) {
-          await personalizationApi.sync();
-          if (!active) return;
-          value = await personalizationApi.overview(true);
-        }
-        if (!active) return;
-        setOverview(value);
-        setPersonalizationError(false);
-        failures = 0;
-        const delay=commentPollDelay(value.comment?.status,pollAttempt++);
-        if(delay!==null)timer=setTimeout(load,delay);
-      } catch {
-        overviewRequest.current = null;
-        if (active) {
-          setPersonalizationError(true);
-          if (failures++ < 3) timer = setTimeout(load, Math.min(30000, 5000 * 2 ** (failures - 1)));
-        }
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [reloadOverview]);
-  const [dashboard, setDashboard] = useState(null);
-  const [loadError, setLoadError] = useState('');
   const [urlState, setUrlState] = useUrlQueryState(DASHBOARD_QUERY_SCHEMA);
   const { skillFilter, partFilter, dateFilter } = urlState;
   const setSkillFilter = value => setUrlState({ skillFilter: value, partFilter: 'all' });
   const setPartFilter = value => setUrlState({ partFilter: value });
   const setDateFilter = value => setUrlState({ dateFilter: value });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    testAttemptsApi.dashboard({ skill: skillFilter, part: partFilter, range: dateFilter, signal: controller.signal })
-      .then(result => { setDashboard(result); setLoadError(''); })
-      .catch(error => { if (error.code !== 'ERR_CANCELED') { setDashboard(null); setLoadError(t('dashboard.loadError')); } });
-    return () => controller.abort();
-  }, [skillFilter, partFilter, dateFilter, t]);
-
-  const [recent, setRecent] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const query = { page: 1, pageSize: 3, sort: 'desc', signal: controller.signal };
-    Promise.all([testAttemptsApi.history(query), practiceAttemptsApi.history(query)])
-      .then(results => {
-        if (controller.signal.aborted) return;
-        const latest = results.flatMap(result => result.data ?? [])
-          .sort((a, b) => Date.parse(activityDate(b)) - Date.parse(activityDate(a)));
-        setRecent(latest.slice(0, 3));
-      })
-      .catch(() => { if (!controller.signal.aborted) setRecent(undefined); });
-    return () => controller.abort();
-  }, []);
+  const stats = useQuery({
+    queryKey: [user.id, 'statistics', skillFilter, partFilter, dateFilter],
+    queryFn: ({ signal }) => testAttemptsApi.dashboard({
+      skill: skillFilter, part: partFilter, range: dateFilter, signal,
+    }),
+  }, dashboardCache);
+  const dashboard = stats.data;
+  const loadError = stats.isError ? t('dashboard.loadError') : '';
+  const history = useQuery({
+    queryKey: [user.id, 'recent'],
+    queryFn: async ({ signal }) => {
+      const query = { page: 1, pageSize: 3, sort: 'desc', signal };
+      const results = await Promise.all([testAttemptsApi.history(query), practiceAttemptsApi.history(query)]);
+      return results.flatMap(result => result.data ?? [])
+        .sort((a, b) => Date.parse(activityDate(b)) - Date.parse(activityDate(a)))
+        .slice(0, 3);
+    },
+  }, dashboardCache);
+  const recent = history.isPending ? null : history.data;
   const totalTests = dashboard?.totalTests ?? 0;
   const streak = dashboard?.streak ?? 0;
   const avgBand = dashboard?.averageBand ?? 'N/A';
@@ -147,7 +105,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {personalizationError && <p role="status">{t('personalization.refreshFailed')} <button type="button" onClick={() => setReloadOverview(value => value + 1)}>{t('personalization.retryLoad')}</button></p>}
+          {personalizationError && <p role="status">{t('personalization.refreshFailed')} <button type="button" onClick={retryOverview}>{t('personalization.retryLoad')}</button></p>}
           <h2 className={styles.sectionTitle}>{t('dashboard.learningPath')}</h2>
           <div className={styles.learningGrid} data-cycle={Boolean(overview?.cycle)}>
             <StudyPlanCard data={overview ? {plan:overview.plan,today:overview.today} : null} loadError={personalizationError && !overview} />

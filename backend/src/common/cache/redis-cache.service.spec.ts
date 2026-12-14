@@ -49,3 +49,34 @@ describe('optional Redis cache', () => {
     expect(client.set).not.toHaveBeenCalled();
   });
 });
+
+describe('revision scoped dashboard cache', () => {
+  it('shares a miss, isolates revisions and retries failed reads', async () => {
+    const { cache } = fixture();
+    const load = jest.fn(async () => 7);
+    const get = (revision: string) => cache.shared('ability', revision, 300, load);
+    expect(await Promise.all([get('a'), get('a'), get('b')])).toEqual([7,7,7]);
+    expect(load).toHaveBeenCalledTimes(2);
+    load.mockRejectedValueOnce(new Error('offline'));
+    await expect(get('a')).rejects.toThrow('offline');
+    await expect(get('a')).resolves.toBe(7);
+  });
+
+  it('serves stale values while a single refresh runs and keeps the old entry on failure', async () => {
+    const { cache, client } = fixture();
+    client.get.mockResolvedValue(JSON.stringify({value: 1, loadedAt: Date.now()-65000}));
+    let finish!: (v: number) => void;
+    const load = jest.fn(() => new Promise<number>(resolve => { finish = resolve; }));
+    const read = (refresh = false) => cache.revalidate('stats', 'user', 60, 600, load, refresh);
+    expect(await read()).toBe(1);
+    expect(await read()).toBe(1);
+    const forced = read(true);
+    finish(2);
+    expect(await forced).toBe(2);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(client.set).toHaveBeenCalledTimes(1);
+    load.mockRejectedValueOnce(new Error('offline'));
+    await expect(read(true)).rejects.toThrow('offline');
+    expect(client.del).not.toHaveBeenCalled();
+  });
+});
