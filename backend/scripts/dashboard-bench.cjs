@@ -76,10 +76,20 @@ async function main() {
         const first = await overview.overview(actor);
         assert.ok(first.goal && first.plan);
         assert.deepEqual(await overview.overview(actor), JSON.parse(JSON.stringify(first)));
-        const revision = (await dashboardState(db,actor.id)).revision;
-        if (!actor.active) assert.notEqual(before.revision,revision);
+        const {revision,learningRevision} = await dashboardState(db,actor.id);
+        if (!actor.active) assert.notEqual(before.learningRevision,learningRevision);
+        assert.equal((await dashboardState(db,actor.id,false)).revision,revision);
         await runner.query('UPDATE test_attempts SET updated_at=now() WHERE id=(SELECT id FROM test_attempts WHERE student_id=$1 LIMIT 1)',[actor.id]);
-        assert.notEqual((await dashboardState(db,actor.id)).revision,revision);
+        const updated = await dashboardState(db,actor.id);
+        assert.notEqual(updated.revision, revision);
+        // A separate transaction ID for the goal update, even in this rollback-only run.
+        await runner.query('SAVEPOINT goal_change');
+        await runner.query('UPDATE learning_goals SET updated_at=now() WHERE id=$1',[first.goal.id]);
+        const changed = await dashboardState(db,actor.id);
+        assert.notEqual(changed.learningRevision,updated.learningRevision);
+        assert.equal(changed.revision,updated.revision);
+        await runner.query('ROLLBACK TO SAVEPOINT goal_change');
+        assert.deepEqual(await dashboardState(db,actor.id), updated);
         const refreshed = await overview.overview(actor,'1');
         assert.equal(refreshed.goal.id,first.goal.id);
         console.log('Active goal, plan, Redis round trip, revision and forced refresh OK');

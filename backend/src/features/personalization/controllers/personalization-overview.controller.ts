@@ -8,7 +8,7 @@ import { Roles } from "../../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../../auth/guards/roles.guard";
 import { AuthUser } from "../../auth/types/auth-user.type";
-import { cachedAbility, dashboardScope, dashboardState } from "../../ai-shared/dashboard-state";
+import { cachedAbility, dashboardScope, dashboardState, overviewScope } from "../../ai-shared/dashboard-state";
 import {
   missingPlacement,
   placementTests,
@@ -40,7 +40,7 @@ export class PersonalizationOverviewController {
     const state = await dashboardState(this.db, actor.id);
     const now = this.clock.now();
     const scope = dashboardScope(actor.id, state, now);
-    const key = JSON.stringify([scope, process.env.PERSONALIZATION_AI_ENABLED, process.env.PERSONALIZATION_RAG_ENABLED]);
+    const key = overviewScope(scope, state, now);
     return this.cache.revalidate("dashboard-overview:v2", key, 30, 300,
       () => this.loadOverview(actor, scope, refresh === "1"), refresh === "1");
   }

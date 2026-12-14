@@ -196,7 +196,7 @@ export class TestAttemptsRepository {
 
   /** Read only revision metadata, not the large assessment payloads. Covers worker updates too. */
   dashboardCacheState(studentId: string) {
-    return dashboardState(this.dataSource, studentId);
+    return dashboardState(this.dataSource, studentId, false);
   }
 
   async dashboardAttempts(studentId: string): Promise<DashboardAttemptRow[]> {
