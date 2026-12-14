@@ -4,7 +4,8 @@ import {
   ProductiveTask,
 } from "../../productive-evidence/aptis-task-specs-v1";
 
-function sample(n: PartNumber, prompt = "Tell us what happened.", transcript = "She had been waiting.") {
+function sample(n: PartNumber, prompt = "Tell us what happened.", transcript = "She had been waiting.", withLexis = true) {
+  if (n === 4 && withLexis) transcript += " We reached a compromise. We weighed the alternatives.";
   const questions = [1, 2, 3].map((i) => ({
     key: "p" + n + ":q" + i,
     recordingKey: "p" + n + ":q" + (n === 4 ? 1 : i),
@@ -40,6 +41,11 @@ function sample(n: PartNumber, prompt = "Tell us what happened.", transcript = "
     coherentTurn: "YES",
     questionAdequacy: rows,
     descriptorEvidence: [descriptor],
+    ...(n === 4 ? {lexicalChecks: (withLexis ? ["reached a compromise", "weighed the alternatives"] : []).map((phrase, i) => ({
+      phrase, evidenceId: evidence[0].passages.find(p => p.text.includes(phrase))!.id,
+      verdict: "PRECISE_NATURAL", meaningInContext: ["agreed on a solution", "compared options"][i],
+      collocationReason: "Conventional expression for a decision.", correction: "",
+    }))} : {}),
     detectedIssues: [] as {
       code: string;
       questionKey: string;
@@ -47,6 +53,14 @@ function sample(n: PartNumber, prompt = "Tell us what happened.", transcript = "
       reason: string;
     }[],
   };
+  if (n === 4) {
+    for (const criterion of ["TASK", "VOCABULARY", "FLUENCY", "PRONUNCIATION"]) {
+      raw.descriptorEvidence.push({...descriptor, criterion,
+        evidenceId: ["FLUENCY", "PRONUNCIATION"].includes(criterion) ? questions[0].recordingKey : descriptor.evidenceId});
+    }
+  }
+  for (const check of raw.lexicalChecks ?? []) raw.descriptorEvidence.push({...descriptor, criterion: "VOCABULARY",
+    evidenceId: check.evidenceId, observation: 'Uses "' + check.phrase + '" appropriately.'});
   const issue = (code: string, i = 0) =>
     raw.detectedIssues.push({
       code,
@@ -64,8 +78,87 @@ function sample(n: PartNumber, prompt = "Tell us what happened.", transcript = "
   };
 }
 describe("Speaking evidence and server scoring", () => {
+  it.each([
+    ['Uses “flowers” and “our home”.', true],
+    ["Uses 'flowers' and 'green plants'.", false],
+    ['Uses "flowers for our home.".', true],
+    ['Uses "flower".', false],
+    ['Uses "flowers for home".', false],
+    ['Uses "flowers" and "plants.', false],
+    ['Uses everyday vocabulary.', false],
+  ])("checks every Part 1 vocabulary quote against its own passage: %s", (observation, accepted) => {
+    const h = sample(1, "Describe the shop.", "We buy some flowers for our home. There are green plants.");
+    Object.assign(h.descriptor, { criterion: "VOCABULARY", observation });
+    expect(h.rate().audit.flags.includes("EVIDENCE_REJECTED")).toBe(!accepted);
+  });
+  it("requests another provider response when an assessed Part omits grammar", () => {
+    const key = "p1:q1";
+    const gate = speakingGate(1, [{ key, recordingKey: key, text: "Describe your day." }], []);
+    const h = sample(1);
+    const raw = {...h.raw, questionAdequacy: [{key, status: "MISSING", onTopic: "NO", evidenceIds: []}],
+      descriptorEvidence: ["TASK","VOCABULARY","PRONUNCIATION","FLUENCY"].map(criterion => ({
+        ...h.descriptor, questionKey: key, criterion, accurate: "NO",
+      }))};
+    expect(() => gate.rate(raw, new Set([key]), true)).toThrow("SPEAKING_GATE_INVALID");
+    raw.descriptorEvidence.push({...h.descriptor, questionKey: key, criterion: "GRAMMAR", accurate: "NO"});
+    expect(gate.rate(raw, new Set([key]), true).audit.criterionBands.GRAMMAR).toBeNull();
+  });
+  it("grounds words named in audible judgements in the same recording", () => {
+    const h = sample(1, "Describe the shop.", "There are many flowers and green plants.");
+    Object.assign(h.descriptor, {criterion: "PRONUNCIATION", evidenceId: h.rows[0].key, observation: 'Clear stress on "flowers".'});
+    expect(h.rate().audit.criterionBands.PRONUNCIATION).toBe("B2");
+    h.descriptor.observation = 'Mispronounced "vegetables".';
+    expect(h.rate().audit.criterionBands.PRONUNCIATION).toBeNull();
+  });
+  it("gives Part 1 separate passage IDs for each recording and omits copied passages", () => {
+    const questions = [1, 2].map(n => ({ key: "p1:q" + n, recordingKey: "p1:q" + n, text: "I work in a small shop." }));
+    const evidence = questions.map(q => speechEvidence(q.key, q.text,
+      "I work in a small shop. I enjoy talking to customers.", { durationSeconds: 12, activeSeconds: 9 }));
+    const guide = speakingGate(1, questions, evidence).passageGuide;
+    for (const [i, recording] of guide.entries()) {
+      expect(recording.recordingKey).toBe(questions[i].key);
+      expect(recording.allowedTextPassages).toEqual([
+        { evidenceId: questions[i].key + ":e1", text: "I enjoy talking to customers." },
+      ]);
+    }
+    expect(guide).toHaveLength(2);
+  });
+  it("accepts an abbreviated label only in a passage with the verified construction", () => {
+    const rate = (text: string) => {
+      const h = sample(1, "Describe a hobby.", text);
+      h.descriptor.structure = "Verb + ing/infinitive";
+      h.descriptor.level = "A2";
+      return h.rate().rating;
+    };
+    expect(rate("I like listening to music.").reviewRequired).toBe(false);
+    expect(rate("I like music.").reviewRequired).toBe(true);
+  });
+  it.each(["GRAMMAR", "TASK", "VOCABULARY", "PRONUNCIATION", "FLUENCY"])("requires B2 support in %s for S4", criterion => {
+    const h = sample(4);
+    h.raw.descriptorEvidence.filter(d => d.criterion === criterion).forEach(d => d.level = "B1");
+    expect(h.rate().rating).toMatchObject({taskRating: 2, ratingDescriptorLevel: "B1.2"});
+  });
+  it("caps S4 when one of the two lexical examples needs a correction", () => {
+    const h = sample(4);
+    h.raw.lexicalChecks![0].verdict = "AWKWARD";
+    h.raw.lexicalChecks![0].correction = "a more natural expression";
+    expect(h.rate().audit.criterionBands.VOCABULARY).toBe("B1");
+    expect(h.rate().rating.taskRating).toBe(2);
+  });
+  it("resolves a contradictory S4 zero only with complete independent B1 evidence", () => {
+    const h = sample(4);
+    h.raw.descriptorEvidence.splice(1);
+    h.raw.placement = "BELOW_LOWER";
+    for (const criterion of ["VOCABULARY", "TASK", "FLUENCY", "PRONUNCIATION"]) {
+      h.raw.descriptorEvidence.push({...h.descriptor, criterion, level: "B1",
+        evidenceId: ["FLUENCY", "PRONUNCIATION"].includes(criterion) ? h.rows[0].key : h.descriptor.evidenceId});
+    }
+    expect(h.rate().rating.taskRating).toBe(1);
+    h.raw.descriptorEvidence.pop();
+    expect(h.rate().rating.taskRating).toBe(0);
+  });
   it("caps a wholly memorised avoidance transcript even when the AI reports no issue", () => {
-    const h = sample(4, "Describe a challenge.", "I am sorry but I don't know how to answer this question.");
+    const h = sample(4, "Describe a challenge.", "I am sorry but I don't know how to answer this question.", false);
     expect(h.rate().rating.taskRating).toBe(0);
     expect(h.rate().audit.flags).toContain("MEMORISED_OFF_TOPIC");
   });

@@ -4,7 +4,6 @@ import { SharedSpeakingTranscript } from "./shared-speaking-transcript.service";
 import { AssessmentPaper } from "../types/attempt.type";
 import {
   AiAssessment,
-  SPEAKING_PROMPT_VERSION,
   SPEAKING_RESPONSE_SCHEMA,
   validateSpeakingAssessment,
 } from "../assessments/speaking-ai-policy";
@@ -20,6 +19,7 @@ import {
   PartNumber,
   Question,
   SPEAKING_GATE_VERSION,
+  SPEAKING_PART_VERSIONS,
   speakingGate,
   speechEvidence,
 } from "../assessments/speaking-gate";
@@ -123,34 +123,24 @@ export class SpeakingAiProvider {
     paper: AssessmentPaper,
     recordings: Array<{ key: string; mediaKey: string }>,
   ): Promise<AiAssessment> {
-    const keys = recordings.map((recording) => recording.key);
     const expectedParts = [
       ...new Set(paper.items.map((item) => item.partNumber)),
     ];
-    const cacheKey = `__assessment:${SPEAKING_PROMPT_VERSION}:${this.config.model}`;
-    if (job.responses[cacheKey])
-      return validateSpeakingAssessment(
-        JSON.parse(job.responses[cacheKey]),
-        keys,
-        true,
-        expectedParts,
-      );
     const groups = expectedParts.map((n) => ({
       number: n as PartNumber,
       recordings: recordings.filter((r) =>
         paper.items.some((i) => i.key === r.key && i.partNumber === n),
       ),
     }));
-    const checkpoint = (n: number) =>
+    const checkpoint = (n: PartNumber, version = SPEAKING_PART_VERSIONS[n]) =>
       "__assessment:" +
-      SPEAKING_GATE_VERSION +
+      version +
       ":" +
       this.config.model +
       ":p" +
       n;
-    const missing = groups.some(
-      (g) => g.recordings.length && !job.responses[checkpoint(g.number)],
-    );
+    const savedPart = (n: PartNumber) => job.responses[checkpoint(n)];
+    const missing = groups.some((g) => g.recordings.length && !savedPart(g.number));
     // Check inference access before downloading media or using Groq quota.
     if (missing && Date.now() >= this.modelVerifiedUntil) {
       await this.gemini("countTokens", {
@@ -180,7 +170,7 @@ export class SpeakingAiProvider {
             estimatedCefr: null,
             cefrReason: "",
           } as AiAssessment;
-        const cache = job.responses[checkpoint(g.number)];
+        const cache = savedPart(g.number);
         if (cache) {
           const stored = JSON.parse(cache);
           const validated = validateSpeakingAssessment(
@@ -331,8 +321,14 @@ export class SpeakingAiProvider {
         },
       );
     }
+    const partGrammarCandidates = evidence.flatMap(recording =>
+      recording.grammarCitations.map(citation => ({ recordingKey: recording.key, ...citation })),
+    );
+    parts.push({ text: JSON.stringify({ partGrammarCandidates }) });
     const gate = speakingGate(number, questions, evidence);
+    if (gate.decisiveGrammarCandidates.length) parts.push({text: JSON.stringify({decisiveGrammarCandidates: gate.decisiveGrammarCandidates})});
     const base = SPEAKING_RESPONSE_SCHEMA.properties;
+    if (gate.passageGuide.length) parts.push({ text: JSON.stringify({ partOneCitationGuide: gate.passageGuide }) });
     const payload = {
       systemInstruction: { parts: [{ text: gate.prompt }] },
       contents: [{ role: "user", parts }],
@@ -389,7 +385,7 @@ export class SpeakingAiProvider {
       this.config.model,
       {
         partNumber: number,
-        promptVersion: SPEAKING_GATE_VERSION,
+        promptVersion: SPEAKING_PART_VERSIONS[number],
         billingTier: this.config.tier ?? "PAID",
         policyVersion: this.config.policyVersion,
         inputRate: this.config.inputRate,
@@ -463,6 +459,9 @@ export class SpeakingAiProvider {
       true,
       [number],
     );
+    const learnerFeedback = [result.partFeedback, ...result.responses.map(r => [r.feedback, r.details])];
+    if (/\b(?:[AB][12]|C[12])\b/i.test(JSON.stringify(learnerFeedback)))
+      throw new Error("AI_INVALID_RESPONSE");
     const { rating, overview, audit } = gate.rate(
       raw.gate,
       new Set(
@@ -470,10 +469,19 @@ export class SpeakingAiProvider {
           .filter((r) => r.status === "ASSESSED")
           .map((r) => r.key),
       ),
+      true,
     );
+    const feedback = result.partFeedback![0];
+    if (!feedback.scoreReason || feedback.nextLevelBarrier === undefined)
+      throw new Error("AI_INVALID_RESPONSE");
     result.taskRatings = [rating];
-    result.partFeedback![0].overview =
-      overview + " " + result.partFeedback![0].overview.slice(0, 1600);
+    feedback.scoreReason = overview + " " + feedback.scoreReason.slice(0, 900);
+    if (rating.taskRating === taskDescriptors("SPEAKING", number).length - 1)
+      feedback.nextLevelBarrier = null;
+    else if (audit.reasons.length)
+      feedback.nextLevelBarrier = audit.reasons.join(" ");
+    else if (!feedback.nextLevelBarrier && rating.hasLanguage)
+      throw new Error("AI_INVALID_RESPONSE");
     if (audit.strategy)
       result.partFeedback![0].suggestions = [
         ...result.partFeedback![0].suggestions.slice(0, 2),

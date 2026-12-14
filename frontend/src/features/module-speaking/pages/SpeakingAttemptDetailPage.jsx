@@ -12,6 +12,7 @@ import useUrlQueryState, { queryParam } from '../../../hooks/useUrlQueryState.js
 import SpeakingAiConsentGate from '../components/SpeakingAiConsentGate.jsx';
 import styles from './SpeakingAttemptDetailPage.module.css';
 import feedbackStyles from '../../writing/components/assessment/WritingAssessment.module.css';
+import { speakingCriterionLabel } from '../utils/speakingFeedback.js';
 import { speakingResultParts } from '../utils/speakingResultParts.js';
 
 const SCHEMA = { part: queryParam.positiveInt(1, 4), view: queryParam.enum(['student', 'ai', 'sample'], 'student') };
@@ -96,7 +97,7 @@ export default function SpeakingAttemptDetailPage() {
             <div className={feedbackStyles.criteria}>{CRITERIA.map(([key, label]) => {
               const feedback = item.assessment.details?.criterionFeedback?.[key];
               return <details key={key} className={styles.criterionFeedback}>
-                <summary>{ui(label)} · <span className={styles.score}>{item.assessment.criteria?.[key]==null?'—':`${item.assessment.criteria[key]}%`}</span></summary>
+                <summary>{ui(label)} · <span className={styles.score}>{t(speakingCriterionLabel(item.assessment, key))}</span></summary>
                 {feedback && <><p>{feedback.comment}</p>
                   <FeedbackList label={ui("Strengths")} items={feedback.strengths} />
                   <FeedbackList label={ui("Weaknesses")} items={feedback.weaknesses} />
@@ -123,10 +124,10 @@ export default function SpeakingAttemptDetailPage() {
       <section className={feedbackStyles.panel}>
         <h2>{t('writingAi.partFeedback')} · Part {activePart}</h2>
         {partFeedback ? <>
-          <p>{partFeedback.overview}</p>
-          <FeedbackList label={ui('Strengths')} items={partFeedback.strengths} />
-          <FeedbackList label={ui('Areas to improve')} items={partFeedback.weaknesses} />
-          <FeedbackList label={ui('Suggestions')} items={partFeedback.suggestions} />
+          <strong className={styles.feedbackHeading}>{t('speakingDetailedFeedback.remarks')}</strong><p>{partFeedback.overview}</p>
+          <FeedbackList label={t('writingAi.strengths')} items={partFeedback.strengths} />
+          <FeedbackList label={t('writingAi.weaknesses')} items={partFeedback.weaknesses} />
+          <FeedbackList label={t('writingAi.suggestions')} items={partFeedback.suggestions} />
         </> : <p>{t('speakingDetailedFeedback.noPartFeedback')}</p>}
       </section>
       <small>{t('speakingDetailedFeedback.savedRecording')}</small>

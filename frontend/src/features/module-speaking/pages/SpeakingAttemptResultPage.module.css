@@ -21,3 +21,11 @@
   line-height: 1.35;
   color: inherit;
 }
+
+.overallReport { display: grid; gap: .65rem; border-top: 1px solid var(--border, #ddd); padding-top: .85rem; overflow-wrap: anywhere; }
+.overallReport p { margin: 0; line-height: 1.55; }
+.followUp { display: grid; gap: 1rem; overflow-wrap: anywhere; }
+.followUp h2 { margin: 0 0 .35rem; }
+.followUp p { margin: 0; line-height: 1.55; }
+
+.overallReport h3 { margin: .25rem 0; font-size: 1rem; }

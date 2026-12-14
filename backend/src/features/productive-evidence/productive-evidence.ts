@@ -78,9 +78,14 @@ const rules: [string, RegExp][] = [
     "Present perfect",
     /(?<!\/MD |will |\/TO )\b(?:have|has)\s+(?:\w+\/RB\w* )*(?:\w+\/VBN)\b/,
   ],
+  ["Modals: can/can’t/could/couldn’t", /\b(?:can|could)\/MD (?:\w+\/RB )*(?:\w+\/VB\b|be\b|do\b)/],
+  ["Modals – should", /\bshould\/MD (?:\w+\/RB )*(?:\w+\/VB\b|be\b|do\b)/],
+  ["Verb + ing/infinitive: like/want-would like", /\b(?:i|we|you|they|he|she) (?:would\/MD )?(?:likes?|wants?)\/\w+ to\/TO (?:\w+\/VB\b|be\b|do\b)|\b(?:i|we|you|they|he|she) likes?\/\w+ \w+\/VBG\b/],
+  ["Present simple", /\b(?:(?:i|you|we|they) \w+\/VBP|(?:he|she|it\/PRP) \w+\/VBZ)\b/],
+  ["Past simple", /\b(?:i|you|we|they|he|she|it\/PRP) \w+\/VBD\b/],
   ["Present continuous", /\b(?:am|is|are)\s+\w+\/VBG/],
   ["Past continuous", /\b(?:was|were)\s+\w+\/VBG/],
-  ["Past perfect", /\bhad (?:\w+\/RB\w* )*(?:\w+\/VBN|had\b)/],
+  ["Past perfect", /\bhad (?:(?:never|rarely|seldom|\w+\/RB\w*) )*(?:\w+\/VBN|had\b)/],
   ["Future continuous", /\bwill be \w+\/VBG/],
   [
     "Present perfect continuous",
@@ -94,6 +99,9 @@ const rules: [string, RegExp][] = [
     /\w+\/NN\w* (?:,\/, )?(?:which\/WDT|who\/WP|that\/(?:IN|WDT)|whose\/WP\$) (?:(?:i|we|they|he|she|you|[\w'-]+\/(?:DT|PRP\$?|JJ\w*|NN\w*)) ){0,5}(?:[\w'-]+\/VB[DPZ]|was|were|is|are|has|had)\b/,
   ],
   ["Modals – should have/might have/etc", /(?:should|might)\/MD have \w+\/VBN/],
+  // Locative relative with an explicit subject and finite modal, or a zero
+  // object relative bounded by its own subject, past verb and main copula.
+  ["Relative clauses", /\w+\/NN\w* where\/\w+ (?:i|we|they|you|he|she) (?:can|could)\/MD \w+\/VB\b|\w+\/NN\w* (?:i|we|they|you|he|she) \w+\/VBD (?:was|were|is|are)\b/],
   ["Simple passive", /\b(?:is|are|was|were) (?:\w+\/RB\w* )*\w+\/VBN/],
   [
     "Passives",
@@ -145,6 +153,8 @@ function grammar(text: string) {
       labels.add("Wish/if only regrets");
   }
   if (
+    /\b(?:the first [\w -]+? (?:is|was|shows)|some people (?:may|prefer|want))\b[^.!?;]+\bwhile (?:the second [\w -]+? (?:is|was|shows)|others (?:may|prefer|want))\b/.test(plain) ||
+    /\bbecause\/IN (?:they|we|i|you|he|she) (?:can|could|may|might)\/MD \w+\/VB\b/.test(stream) ||
     /\bso (?:much|many|few|little)\b[^.!?;]+\bthat\b/.test(plain) ||
     /\b(?:although|because)\b.+\b(?:was|were|is|are|\w+\/VB[DPZ])\b/.test(
       stream,
@@ -160,9 +170,10 @@ function grammar(text: string) {
   )
     labels.add("Would expressing habits, in the past");
   // Compare the condition and its consequence, including sentences with the if-clause last.
+  const conditionalText = plain.replace(/^.*?\b(?:believe|think) that (?=if )/, "");
   const clauses =
-    /^if (.+?),\s*(.+)$/.exec(plain) ??
-    /^if (.+?\s+\S+)\s+((?:i|he|she|we|you|they|it)\b.+)$/.exec(plain);
+    /^if (.+?),\s*(.+)$/.exec(conditionalText) ??
+    /^if (.+?\s+\S+)\s+((?:i|he|she|we|you|they|it)\b.+)$/.exec(conditionalText);
   const reversed =
     /\b(?:wonder(?:s|ed)?|ask(?:s|ed)?|know|knew|see|check)\b[^,]* if\b/.test(
       plain,
@@ -172,7 +183,9 @@ function grammar(text: string) {
   const condition = clauses?.[1] ?? reversed?.[2];
   const result = clauses?.[2] ?? reversed?.[1];
   if (condition && result) {
-    const conditionTags = tagger.tagSentence(condition);
+    // The tagger analyses third-person verbs more reliably after a personal pronoun.
+    const conditionTags = tagger.tagSentence(condition.replace(/^(?:everyone|someone|everybody|somebody)\b/i, "he"));
+    const resultTags = tagger.tagSentence(result);
     const past = conditionTags.some((t) => t.pos === "VBD");
     const perfect =
       /(?:\bhad|'d)\s+(?:\w+ly\s+)?\w+/.test(condition) &&
@@ -187,9 +200,8 @@ function grammar(text: string) {
       );
     else if (
       conditionTags.some((t) => ["VBZ", "VBP"].includes(t.pos)) &&
-      tagger
-        .tagSentence(result)
-        .some((t) => ["VBZ", "VBP"].includes(t.pos) || t.normal === "will")
+      resultTags.some((t, i) => ["VBZ", "VBP"].includes(t.pos) ||
+        (["will", "can"].includes(t.normal) && resultTags[i + 1]?.pos === "VB"))
     )
       labels.add("Zero and 1st conditional");
   }

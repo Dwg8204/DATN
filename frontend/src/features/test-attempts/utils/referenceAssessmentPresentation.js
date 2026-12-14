@@ -31,7 +31,7 @@ export function referenceSpeakingPresentation(reference) {
     return {partNumber,overview:rows.length?rows.map(row=>row.comment).join('\n'):'Bạn chưa gửi bản ghi âm cho Part này.',
       strengths:unique(rows.flatMap(row=>row.strengths ?? [])),weaknesses:unique(rows.flatMap(row=>row.weaknesses ?? [])),suggestions:unique(rows.flatMap(row=>row.suggestions ?? []))};
   });
-  return {items,speaking:{provider:'LLM',model:reference.model,version:source.promptVersion,transcriptOnly:true,criteria,
+  return {items,speaking:{provider:'LLM',model:reference.model,version:source.promptVersion,transcriptOnly:true,criteria,overallSummary:source.summary,
     estimatedCefr:null,averagePercentage:null,cefrReason:`${source.summary}\n${AUDIO_LIMIT}`,partFeedback},
     gradingNotice:AUDIO_LIMIT};
 }

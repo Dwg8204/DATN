@@ -32,7 +32,7 @@ function bandPoint(skill: Skill, index: number, fraction: number) {
   const lower = cuts[skill][index];
   return lower + fraction * ((cuts[skill][index + 1] ?? 50) - lower);
 }
-function evidencePoint(skill: Skill, rating: TaskRating) {
+export function evidencePoint(skill: Skill, rating: TaskRating) {
   if (!rating.hasLanguage) return 0;
   const level = rating.ratingDescriptorLevel;
   if (level === 'C1') return 49;

@@ -11,6 +11,16 @@ const measure = (text: string, prompt = "") =>
   measureResponse(prompt, text, index);
 
 describe("local evidence, never a grade", () => {
+  it.each([
+    ["Past perfect", "I felt worried because I had never done this before.", "I had never enough time."],
+    ["Verb + ing/infinitive: like/want-would like", "I like listening to music.", "It looks like running water."],
+    ["Verb + ing/infinitive: like/want-would like", "I would like to grow vegetables.", "I would like some vegetables."],
+    ["Connecting words expressing cause and effect, contrast etc.", "The first picture is about work while the second picture is about travel.", "I listened while they played."],
+    ["Zero and 1st conditional", "I believe that if everyone works together we can make our world greener.", "I wonder if everyone works together."],
+  ])("recognises %s in context: %s", (label, positive, negative) => {
+    expect(measure(positive).structures.map(s => s.label)).toContain(label);
+    expect(measure(negative).structures.map(s => s.label)).not.toContain(label);
+  });
   it("clips overlapping template and prompt spans to the selected quote, counting shared characters once", () => {
     const overlap = [{start: 3, end: 8}, {start: 5, end: 8}];
     expect(majorityCopied("abcde fghij", 3, overlap)).toBe(false);

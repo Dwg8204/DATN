@@ -107,7 +107,7 @@ export type AssessmentResult = {
     averagePercentage: number;
     estimatedCefr?: string | null;
     cefrReason?: string;
-    partFeedback?: Array<{ partNumber: number; overview: string; strengths: string[]; weaknesses: string[]; suggestions: string[] }>;
+    partFeedback?: import('../assessments/speaking-ai-policy').SpeakingPartFeedback[];
     model?: string;
   };
 };
