@@ -1,7 +1,7 @@
 import {FullTestSessionsRepository} from '../../full-tests/repositories/full-test-sessions.repository';
 import { RedisCacheService } from '../../../common/cache/redis-cache.service';
 import { AbilityProfile, buildAbilityProfile } from '../../ai-shared/ability-profile';
-import { readAbilityProfile } from '../../ai-shared/ability-profile.repository';
+import { cachedAbility, dashboardScope } from '../../ai-shared/dashboard-state';
 import { Injectable, Optional } from '@nestjs/common';
 import { localDay } from '../../personalization/policies/calendar';
 import { AuthUser } from '../../auth/types/auth-user.type';
@@ -120,17 +120,23 @@ export class StudentDashboardService {
     const state = await this.repository.dashboardCacheState(actor.id);
     const now = new Date();
     const timezone = state.timezone ?? 'UTC';
+    const scope = dashboardScope(actor.id, state, now);
     const load = async () => {
-      const profile = await readAbilityProfile(this.repository.dataSource.manager, actor.id, now);
-      const sessions = await FullTestSessionsRepository.dashboardSessions(this.repository.dataSource.manager,actor.id,timezone,!query.range || query.range==='all'?null:Number(query.range),now);
+      const db = this.repository.dataSource;
+      const [profile, sessions, attempts, [latest]] = await Promise.all([
+        cachedAbility(db, this.cache, actor.id, scope, now),
+        FullTestSessionsRepository.dashboardSessions(db.manager, actor.id, timezone,
+          !query.range || query.range === 'all' ? null : Number(query.range), now),
+        this.repository.dashboardAttempts(actor.id),
+        db.manager.query<{components: {component: string; scaleScore: number | null}[] | null}[]>(
+          `SELECT result->'components' AS components FROM test_attempts
+           WHERE student_id=$1 AND component='FULL_TEST' AND purpose='EXAM' AND status='SUBMITTED'
+           ORDER BY submitted_at DESC NULLS LAST, id DESC LIMIT 1`, [actor.id]),
+      ]);
       const levels=['A1','A2','B1','B2','C'];
       const trend=sessions.filter(s=>s.status==='SUBMITTED' && s.cefr && levels.includes(s.cefr))
         .map(s=>({date:s.date,fullTest:levels.indexOf(s.cefr!)+1}));
-      const summary = buildStudentDashboard(await this.repository.dashboardAttempts(actor.id), query, now, timezone, profile);
-      const [latest] = await this.repository.dataSource.manager.query<{components: {component: string; scaleScore: number | null}[] | null}[]>(
-        `SELECT result->'components' AS components FROM test_attempts
-         WHERE student_id=$1 AND component='FULL_TEST' AND purpose='EXAM' AND status='SUBMITTED'
-         ORDER BY submitted_at DESC NULLS LAST, id DESC LIMIT 1`, [actor.id]);
+      const summary = buildStudentDashboard(attempts, query, now, timezone, profile);
       if (latest) {
         for (const key of Object.keys(SKILLS)) {
           summary.skillScores[key] = latest.components?.find(row => row.component === key)?.scaleScore ?? null;
@@ -140,8 +146,8 @@ export class StudentDashboardService {
     };
     // A post-submit/grade revision gets a new key even before TTL expiry. Old in-flight
     // reads cannot populate the new revision. Day/timezone also affect streak and charts.
-    const key = JSON.stringify([actor.id, state.revision, timezone, localDay(now, timezone),
+    const key = JSON.stringify([scope,
       query.skill ?? 'all', query.part ?? 'all', query.range ?? 'all']);
-    return this.cache ? this.cache.getOrLoad('student-dashboard:v2', key, 45, load) : load();
+    return this.cache ? this.cache.revalidate('student-dashboard:v3', key, 60, 600, load) : load();
   }
 }

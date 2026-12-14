@@ -32,7 +32,7 @@ describe('student dashboard Redis cache', () => {
     expect(repository.dashboardCacheState).toHaveBeenCalledTimes(2);
     expect(repository.dashboardAttempts).toHaveBeenCalledTimes(1);
     expect(manager.query).toHaveBeenCalledTimes(3);
-    expect(client.set).toHaveBeenCalledWith(expect.stringContaining('student-dashboard:v2'), expect.any(String), 'EX', 45);
+    expect(client.set).toHaveBeenCalledWith(expect.stringContaining('student-dashboard:v3'), expect.any(String), 'EX', 600);
   });
 
   it('uses the latest submitted Fulltest even if a skill is ungraded', async () => {

@@ -38,7 +38,7 @@ after(async () => {
 });
 
 test(
-  'Dashboard shares one overview, syncs only when needed and polls overview',
+  'Dashboard shares one overview, syncs only when needed and polls only the comment',
   { timeout: 120000 },
   async () => {
     const context = await browser.newContext({
@@ -77,7 +77,7 @@ test(
         needed = false;
         json = { synced: true };
       }
-      if (path === '/me/personalization/overview')
+      if (path === '/me/personalization/overview' || path === '/me/insights/comment')
         json = {
           goal: null,
           progress: null,
@@ -99,6 +99,7 @@ test(
           recentReports: [],
           needsSync: needed,
         };
+      if (path === '/me/insights/comment') json = json.comment;
       if (path.endsWith('/history'))
         json = { data: [{ attemptId: path, title: 'Recent attempt', submittedAt: '2026-10-22T08:00:00Z' }] };
       if (path.includes('dashboard'))
@@ -171,7 +172,7 @@ test(
       await page.getByText('Your progress is ready.').waitFor();
       assert.deepEqual(calls, [
         '/me/personalization/overview',
-        '/me/personalization/overview',
+        '/me/insights/comment',
       ]);
       // FAILED is exposed as RETRYING by the API. Keep the mounted Dashboard alive through recovery.
       commentStatus = 'RETRYING';
@@ -182,7 +183,7 @@ test(
         const count = calls.length;
         await page.clock.runFor(delay - 1000);
         assert.equal(calls.length, count);
-        const response = page.waitForResponse(r => r.url().includes('/me/personalization/overview'));
+        const response = page.waitForResponse(r => r.url().includes('/me/insights/comment'));
         await page.clock.runFor(1000);
         await response;
         await page.waitForTimeout(10);
@@ -204,7 +205,8 @@ test(
         await page.clock.runFor(120000);
         assert.equal(calls.length, count, status + ' stops polling');
       }
-      assert.ok(calls.every(path => path === '/me/personalization/overview'));
+      assert.equal(calls.filter(path => path === '/me/personalization/overview').length, 3);
+      assert.equal(calls.filter(path => path === '/me/insights/comment').length, 4);
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth + 1,

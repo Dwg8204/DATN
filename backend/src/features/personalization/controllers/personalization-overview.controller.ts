@@ -8,7 +8,7 @@ import { Roles } from "../../auth/decorators/roles.decorator";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../../auth/guards/roles.guard";
 import { AuthUser } from "../../auth/types/auth-user.type";
-import { readAbilityProfile } from "../../ai-shared/ability-profile.repository";
+import { cachedAbility, dashboardScope, dashboardState } from "../../ai-shared/dashboard-state";
 import {
   missingPlacement,
   placementTests,
@@ -37,29 +37,21 @@ export class PersonalizationOverviewController {
   ) {}
 
   @Get("overview") async overview(@CurrentUser() actor: AuthUser, @Query("refresh") refresh?: string) {
-    const abilityRequest = readAbilityProfile(
-      this.db.manager,
-      actor.id,
-      this.clock.now(),
-    );
-    const [
-      { current, schedule },
-      comment,
-      recentReports,
-      ability,
-      tests,
-      commentNeedsSync,
-    ] = await Promise.all([
-      this.cache.getOrLoad(dynamicEnabled() ? "dashboard-plan-progress:dynamic" : "dashboard-plan-progress:v1", actor.id, 30, async () => {
-        const profile = await abilityRequest;
-        const [current, schedule] = await Promise.all([
-          this.snapshots.current(actor, profile),
-          this.plans.current(actor, profile),
-        ]);
-        return { current, schedule };
-      }, refresh === "1"),
+    const state = await dashboardState(this.db, actor.id);
+    const now = this.clock.now();
+    const scope = dashboardScope(actor.id, state, now);
+    const key = JSON.stringify([scope, process.env.PERSONALIZATION_AI_ENABLED, process.env.PERSONALIZATION_RAG_ENABLED]);
+    return this.cache.revalidate("dashboard-overview:v2", key, 30, 300,
+      () => this.loadOverview(actor, scope, refresh === "1"), refresh === "1");
+  }
+
+  private async loadOverview(actor: AuthUser, scope: string, refresh: boolean) {
+    const abilityRequest = cachedAbility(this.db, this.cache, actor.id, scope, this.clock.now(), refresh);
+    const [current, schedule, comment, recentReports, ability, tests, commentNeedsSync] = await Promise.all([
+      abilityRequest.then(profile => this.snapshots.current(actor, profile)),
+      abilityRequest.then(profile => this.plans.current(actor, profile)),
       this.comments.current(actor),
-      this.reports.list(actor.id, undefined),
+      this.reports.list(actor.id, undefined, 1, true),
       abilityRequest,
       placementTests(this.db.manager),
       this.comments.needsSync(actor),
@@ -92,7 +84,7 @@ export class PersonalizationOverviewController {
       plan: schedule.plan,
       today: schedule.today,
       comment,
-      recentReports: recentReports.items.slice(0, 3),
+      recentReports: recentReports.items,
       needsSync:
         !!(
           current.goal &&

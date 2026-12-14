@@ -1,3 +1,4 @@
+import { dashboardWrite } from './dashboardCache.js';
 import axios from 'axios';
 import { normalizeApiError } from './apiError.js';
 import { toast } from './toastStore.js';
@@ -48,7 +49,7 @@ async function refreshSession() {
 }
 
 api.interceptors.response.use(
-  response => response,
+  response => { dashboardWrite(response.config); return response; },
   async error => {
     const request = error.config;
     const canRefresh = request && error.response?.status === 401 && !request._retried

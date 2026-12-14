@@ -1,3 +1,4 @@
+import { dashboardCache } from '../services/dashboardCache';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../features/auth/services/authApi';
 import { profileApi } from '../features/profile/services/profileApi';
@@ -19,6 +20,11 @@ export function AuthProvider({ children }) {
   const [authConnectionError, setAuthConnectionError] = useState(false);
   const [authCheckRevision, setAuthCheckRevision] = useState(0);
   const authMutation = useRef(0);
+  useEffect(() => {
+    dashboardCache.mount();
+    return () => dashboardCache.unmount();
+  }, []);
+  useEffect(() => { if (!user) dashboardCache.clear(); }, [user]);
 
   useEffect(() => {
     setIsAuthReady(false);
@@ -68,6 +74,7 @@ export function AuthProvider({ children }) {
       retryAuth: () => setAuthCheckRevision(revision => revision + 1),
       isAuthenticated: isAuthReady && Boolean(user),
       login: ({ profile }) => {
+        dashboardCache.clear();
         resetReminderDay(profile?.id);
         const revision = ++authMutation.current;
         setUser(normalizeProfile(profile));

@@ -1,12 +1,16 @@
+// DateTimeFormat construction is costly inside per-attempt chart and streak loops.
+const formatters = new Map<string, Intl.DateTimeFormat>();
 export function localDay(date: Date, timezone: string): string {
+  let formatter = formatters.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    if (formatters.size >= 32) formatters.delete(formatters.keys().next().value!);
+    formatters.set(timezone, formatter);
+  }
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    })
-      .formatToParts(date)
+    formatter.formatToParts(date)
       .map((part) => [part.type, part.value]),
   );
   return `${parts.year}-${parts.month}-${parts.day}`;

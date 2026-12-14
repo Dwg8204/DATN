@@ -31,6 +31,9 @@ test('Dashboard changes skill and resets part in one URL update', () => {
   const dummy = () => null;
   runInNewContext(compiled, { module, AbortController, require: name => {
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
+    if (name.includes('AuthContext')) return { useAuth: () => ({ user: { id: 'student' } }) };
+    if (name.includes('useDashboardOverview')) return { useDashboardOverview: () => ({}) };
+    if (name === '@tanstack/react-query') return { useQuery: () => ({ isPending: true }) };
     if (name === '../../../constants/skills') return { SKILLS };
     if (name === 'react') return {
       useState: initial => [initial, dummy],
