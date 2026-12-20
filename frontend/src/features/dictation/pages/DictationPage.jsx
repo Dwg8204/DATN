@@ -152,8 +152,7 @@ export default function DictationPage() {
     try {
       const response = await mutate(() => studyApi.submit({ ...dto, clientEventId: submitRequest.current.id }));
       if (!response) return;
-      setResult({ accuracy: Math.round(Number(response.data.accuracy)),
-        words: response.feedback.wordResults.map(w => ({ word: w.target, correct: w.isCorrect })) });
+      setResult({ accuracy: Number(response.data.accuracy), words: response.feedback.wordResults });
       submitRequest.current = null;
     } catch (cause) { reportError(cause); }
   };
@@ -178,6 +177,7 @@ export default function DictationPage() {
 
   const currentProgress = progress[exercise.id];
   const currentCard = activeFlashcards[cardIndex] || activeFlashcards[0] || {};
+  const isKnown = cardRatings[currentCard.id] === 'know';
   const currentQuizCard = activeFlashcards[quizIndex] || activeFlashcards[0] || {};
   const quizOptions = currentQuizCard.id
     ? [currentQuizCard, ...allFlashcards.filter((card) => card.id !== currentQuizCard.id).slice(0, 3)]
@@ -215,6 +215,7 @@ export default function DictationPage() {
         showSuccess(t('dictation.savedKnown', { word: currentCard.word }));
       } else {
         showInfo(t('dictation.savedLearning', { word: currentCard.word }));
+        if (mode === 'browse') return;
       }
       setIsFlipped(false);
       setCardIndex((current) => (current + 1) % activeFlashcards.length);
@@ -585,7 +586,13 @@ export default function DictationPage() {
           {result && (
             <section className={styles.result}>
               <div><h3>{t('dictation.accuracy')}</h3><strong className={result.accuracy >= 80 ? styles.goodScore : styles.reviewScore}>{result.accuracy}%</strong></div>
-              <p className={styles.transcript}>{result.words.map((item, index) => <span key={`${item.word}-${index}`} className={item.correct ? styles.correctWord : styles.wrongWord}>{item.word}{index < result.words.length - 1 ? ' ' : ''}</span>)}</p>
+              <p className={styles.transcript}>
+                {result.words.map(({ target, typed, isCorrect }, index) => (
+                  <span key={index} className={isCorrect ? styles.correctWord : styles.wrongWord}>
+                    {target || <del>{typed}</del>}{index < result.words.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
+              </p>
               <small>{t('dictation.resultHelp')}</small>
             </section>
           )}
@@ -620,7 +627,16 @@ export default function DictationPage() {
             </article>
             <div className={styles.referenceActions}>
               <button type="button" onClick={() => setCardIndex((cardIndex - 1 + activeFlashcards.length) % activeFlashcards.length)}><ChevronLeft /> {t('dictation.previous')}</button>
-              <button type="button" className={cardRatings[currentCard.id] === 'know' ? styles.knownAction : ''} onClick={() => rateCard('know')}><Check /> {t(cardRatings[currentCard.id] === 'know' ? 'dictation.known' : 'dictation.markKnown')}</button>
+              <button
+                type="button"
+                className={isKnown ? styles.knownAction : ''}
+                aria-pressed={isKnown}
+                title={t(isKnown ? 'dictation.markLearning' : 'dictation.markKnown')}
+                disabled={saving}
+                onClick={() => rateCard(isKnown ? 'learning' : 'know')}
+              >
+                <Check /> {t(isKnown ? 'dictation.known' : 'dictation.markKnown')}
+              </button>
               <button type="button" onClick={() => setCardIndex((cardIndex + 1) % activeFlashcards.length)}>{t('dictation.next')} <ChevronRight /></button>
             </div>
             <div className={styles.wordDots} aria-label={t('dictation.cardProgress')}>

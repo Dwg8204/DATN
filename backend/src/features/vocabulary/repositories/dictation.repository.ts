@@ -110,7 +110,7 @@ export class DictationRepository {
       `INSERT INTO dictation_attempts (
         user_id, exercise_id, exercise_snapshot, typed_text, correct_words, total_words,
         accuracy, hint_used, playback_rate, playback_count, grading_version, submitted_at, client_event_id
-      ) VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10, 'v1.0', clock_timestamp(), $11)
+      ) VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9, $10, 'v1.1', clock_timestamp(), $11)
       ON CONFLICT (user_id,client_event_id) WHERE client_event_id IS NOT NULL DO NOTHING
       RETURNING id, user_id, exercise_id, typed_text, correct_words, total_words,
                 accuracy, hint_used, playback_rate, playback_count, grading_version, submitted_at`,

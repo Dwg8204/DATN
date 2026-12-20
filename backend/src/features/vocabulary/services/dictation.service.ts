@@ -32,12 +32,13 @@ export class DictationService {
     let correctCount = 0;
     const wordResults: Array<{ target: string; typed?: string; isCorrect: boolean }> = [];
 
-    const totalWords = targetWords.length > 0 ? targetWords.length : 1;
+    // Score every position, including missing and extra words.
+    const totalWords = Math.max(targetWords.length, typedWords.length);
 
     for (let i = 0; i < totalWords; i++) {
       const target = targetWords[i] ?? '';
       const typed = typedWords[i] ?? '';
-      const isCorrect = target.toLowerCase() === typed.toLowerCase();
+      const isCorrect = target === typed;
 
       if (isCorrect) correctCount++;
 
