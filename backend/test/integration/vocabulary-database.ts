@@ -27,18 +27,46 @@ async function main() {
     const study = new StudyRepository(db), dictation = new DictationRepository(db);
     const grading = new DictationService(dictation), notebook = new UserNotebookRepository(db);
     const folders = new VocabularyFoldersRepository(db);
-    const userA = randomUUID(), userB = randomUUID();
-    for (const id of [userA, userB]) await runner.query(`INSERT INTO users(id,email,password_hash,first_name,last_name,role_id,status)
+    const userA = randomUUID(), userB = randomUUID(), userC = randomUUID();
+    for (const id of [userA, userB, userC]) await runner.query(`INSERT INTO users(id,email,password_hash,first_name,last_name,role_id,status)
       SELECT $1,$2,'test-only-not-a-password','DB integration','Test',id,'ACTIVE' FROM roles WHERE code='STUDENT'`, [id, `study-${id}@example.invalid`]);
+    const assertEmpty = async (userId: string) => {
+      const state = await study.state(userId);
+      assert.deepEqual(state.words, [], 'a new notebook has no saved words');
+      assert.deepEqual(state.exercises, [], 'a new notebook has no saved sentences');
+      assert.deepEqual(state.progress, {});
+      assert.deepEqual(state.ratings, {});
+      const [row] = await runner.query('SELECT count(*)::int AS count FROM user_notebook_items WHERE user_id=$1', [userId]);
+      assert.equal(row.count, 0, 'reading study data does not insert notebook items');
+    };
+    await assertEmpty(userA); await assertEmpty(userB); await assertEmpty(userA);
+    await study.previewBulk(userB, []);
+    await assertEmpty(userB);
+    // Simulate notebooks populated by the previous version, which must remain intact.
+    for (const userId of [userA, userB]) {
+      await runner.query(`INSERT INTO user_notebook_items(user_id,folder_id,item_type,vocabulary_entry_id,legacy_key,saved_at)
+        SELECT $1,default_folder_id,'WORD',id,'legacy:' || source_key,now() FROM vocabulary_entries
+        WHERE owner_id IS NULL AND source_key IS NOT NULL`, [userId]);
+      await runner.query(`INSERT INTO user_notebook_items(user_id,folder_id,item_type,custom_content,dictation_exercise_id,legacy_key,saved_at)
+        SELECT $1,folder_id,'SENTENCE',jsonb_build_object('word',title,'meaning',transcript,'accent',locale),
+          id,'legacy:' || source_key,now() FROM dictation_exercises
+        WHERE created_by IS NULL AND source_key IS NOT NULL AND status='PUBLISHED'`, [userId]);
+    }
     const a = await study.state(userA), b = await study.state(userB);
     assert.equal(a.words.length, 10); assert.equal(a.exercises.length, 5);
-    assert.equal((await study.state(userA)).words.length, 10, 'bootstrap is idempotent');
+    assert.deepEqual(await study.state(userA), a, 'existing notebook data is preserved across reads');
     assert.notEqual(a.words[0].id, b.words[0].id, 'notebook items belong to individual users');
     const screenshotRow = { rowNumber: 2, word: 'accomplish', pronunciation: '/əˈkʌm.plɪʃ/',
       word_type: 'Verb', vietnamese_meaning: 'Hoàn thành, đạt được',
       example_sentence: 'Hoàn thành, đạt được', topic: 'Education' };
     assert.deepEqual((await study.previewBulk(userA, [screenshotRow])).counts,
       { ready: 1, duplicate: 0, error: 0 }, 'the six columns shown in the user file pass backend preview');
+    await study.previewBulk(userC, [screenshotRow]);
+    await assertEmpty(userC);
+    await study.importBulk(userC, { clientRequestId: randomUUID(), rows: [screenshotRow] });
+    const firstImport = await study.state(userC);
+    assert.deepEqual(firstImport.words.map(w => w.word), ['accomplish'], 'first file import adds only the requested word');
+    assert.deepEqual(firstImport.exercises, [], 'file import does not seed lessons');
 
     const folder = await folders.create(userA, { name: 'Integration private' });
     assert.equal((await folders.create(userA, { name: 'integration private' })).id, folder.id, 'topic creation can be retried');
@@ -104,6 +132,10 @@ async function main() {
     const legacy = { topics: ['Old browser topic'], items: [{ legacyId: 'browser-sentence', kind: StudyKind.SENTENCE,
       word: 'Old browser sentence', meaning: 'I keep my old data.', topic: 'Old browser topic',
       progress: { attempts: 3, lastAccuracy: 60, bestAccuracy: 90 } }] };
+    await study.importBrowser(userC, legacy);
+    const browserImport = await study.state(userC);
+    assert.deepEqual(browserImport.words.map(w => w.word), ['accomplish']);
+    assert.deepEqual(browserImport.exercises.map(e => e.title), ['Old browser sentence'], 'browser import adds only requested content');
     assert.equal((await study.importBrowser(userA, legacy)).imported, 1);
     assert.equal((await study.importBrowser(userA, legacy)).imported, 0, 'legacy import is idempotent');
     const imported = (await study.state(userA)).exercises.find(e => e.legacyId === 'browser-sentence')!;
@@ -114,7 +146,7 @@ async function main() {
     await study.remove(userA, sentence.id);
     assert.equal(await dictation.findExerciseById(exercise.id, userA), null, 'deleted personal sentence is unavailable');
     await study.remove(userA, a.words[0].id);
-    assert.ok(!(await study.state(userA)).words.some(w => w.id === a.words[0].id), 'bootstrap does not resurrect deleted seeds');
+    assert.ok(!(await study.state(userA)).words.some(w => w.id === a.words[0].id), 'reading does not resurrect deleted seeds');
     await study.remove(userA, word.id);
     assert.ok(!(await study.state(userA)).words.some(w => w.id === word.id));
 

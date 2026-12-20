@@ -20,23 +20,8 @@ export class StudyRepository {
     if (!row) throw new NotFoundException('Topic not found or unavailable.');
   }
 
-  async bootstrap(userId: string) {
-    await this.db.transaction(async m => {
-      await this.lock(m, userId);
-      await m.query(`INSERT INTO user_notebook_items(user_id,folder_id,item_type,vocabulary_entry_id,legacy_key,saved_at)
-        SELECT $1,default_folder_id,'WORD',id,'legacy:' || source_key,now() FROM vocabulary_entries e
-        WHERE owner_id IS NULL AND source_key IS NOT NULL
-        ON CONFLICT DO NOTHING`, [userId]);
-      await m.query(`INSERT INTO user_notebook_items(user_id,folder_id,item_type,custom_content,dictation_exercise_id,legacy_key,saved_at)
-        SELECT $1,folder_id,'SENTENCE',jsonb_build_object('word',title,'meaning',transcript,'accent',locale),
-          id,'legacy:' || source_key,now() FROM dictation_exercises e
-        WHERE created_by IS NULL AND source_key IS NOT NULL AND status='PUBLISHED'
-        ON CONFLICT DO NOTHING`, [userId]);
-    });
-  }
-
   async state(userId: string) {
-    await this.bootstrap(userId);
+    // Shared topics remain available, but notebook items are only added by the user.
     const [topics, rows] = await Promise.all([
       this.db.query(`SELECT id,name,description,(owner_id IS NULL) AS is_system
         FROM vocabulary_folders WHERE (owner_id IS NULL OR owner_id=$1) AND archived_at IS NULL
@@ -78,7 +63,7 @@ export class StudyRepository {
         const legacy = row.legacy_progress || {};
         if (row.attempts > 0 || legacy.attempts > 0) progress[id] = {
           attempts: Number(row.attempts || 0) + Number(legacy.attempts || 0),
-          lastAccuracy: row.latest_accuracy != null ? Math.round(Number(row.latest_accuracy)) : legacy.lastAccuracy,
+          lastAccuracy: row.latest_accuracy != null ? Number(row.latest_accuracy) : legacy.lastAccuracy,
           bestAccuracy: Math.max(Number(row.best_accuracy || 0), Number(legacy.bestAccuracy || 0)),
           updatedAt: row.updated_at || legacy.updatedAt, imported: !row.attempts && Boolean(legacy.attempts),
         };
@@ -111,13 +96,11 @@ export class StudyRepository {
   }
 
   async previewBulk(userId: string, rows: unknown[]) {
-    await this.bootstrap(userId);
     const analyzed = await this.bulkAnalysis(this.db, userId, rows);
     return { rows: analyzed.rows, newFolders: analyzed.newFolders, counts: analyzed.counts };
   }
 
   async importBulk(userId: string, dto: BulkStudyImportDto) {
-    await this.bootstrap(userId);
     const hash = createHash('sha256').update(JSON.stringify(dto.rows)).digest('hex');
     return this.db.transaction(async m => {
       await this.lock(m, userId);
@@ -217,7 +200,6 @@ export class StudyRepository {
   }
 
   async importBrowser(userId: string, dto: ImportStudyDto) {
-    await this.bootstrap(userId);
     return this.db.transaction(async m => {
       await this.lock(m, userId);
       const folders = await m.query(`SELECT id,name FROM vocabulary_folders

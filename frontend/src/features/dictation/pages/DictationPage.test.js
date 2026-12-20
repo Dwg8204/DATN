@@ -24,6 +24,7 @@ function harness(tab = 'words', topicMode = null) {
   const word = { id: 'word-entry', notebookId: 'notebook-word', word: 'look after', meaning: 'chăm sóc', topic: 'Daily life', type: 'phrase' };
   const sentence = { id: 'exercise-id', notebookId: 'notebook-sentence', title: 'My morning', transcript: 'I wake up early.', topic: 'Daily life' };
   word.folderId = sentence.folderId = 'topic-1';
+  const words = [word], ratings = {};
   const component = { __esModule: true, default: () => null };
   const mocks = {
     react: hooks,
@@ -37,7 +38,7 @@ function harness(tab = 'words', topicMode = null) {
     '../../../components/common/ConfirmModal': { __esModule: true, default: ConfirmModal },
     '../../../context/AuthContext': { useAuth: () => ({ user: { id: owner }, isAuthReady: true }) },
     '../../../context/ToastContext': { useToast: () => ({ showError: message => errors.push(message), showSuccess() {}, showInfo() {}, dismissToast() {} }) },
-    '../hooks/useStudyData': { useStudyData: () => ({ data: { topics: [{ id: 'topic-1', name: 'Daily life' }], words: [word], exercises: [sentence], progress: {}, ratings: {} }, loading: false, saving, mutate: async operation => { saving = true; try { return await operation(); } finally { saving = false; } } }) },
+    '../hooks/useStudyData': { useStudyData: () => ({ data: { topics: [{ id: 'topic-1', name: 'Daily life' }], words, exercises: [sentence], progress: {}, ratings }, loading: false, saving, mutate: async operation => { saving = true; try { return await operation(); } finally { saving = false; } } }) },
     '../services/studyApi': { studyApi: { remove: id => { calls.push(id); return remove(); }, create: async dto => { writes.push(dto); return { id: 'created' }; } } },
     '../utils/legacyStudyImport': { hasLegacyStudyData: () => false },
     '../../../services/apiError': { normalizeApiError: cause => ({ message: cause.message }) },
@@ -50,7 +51,9 @@ function harness(tab = 'words', topicMode = null) {
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } },
     window: { speechSynthesis: { cancel() {}, speak: utterance => spoken.push(utterance) }, addEventListener() {}, removeEventListener() {}, localStorage: { getItem: () => null }, confirm: () => { throw new Error('Native confirmation must not be used'); } } });
   return {
-    word, sentence, calls, errors, query, spoken, writes,
+    word, words, ratings, sentence, calls, errors, query, spoken, writes,
+    setReview: handler => { mocks['../services/studyApi'].studyApi.review = handler; },
+    setSubmit: handler => { mocks['../services/studyApi'].studyApi.submit = handler; },
     setRemove: handler => { remove = handler; },
     setOwner: value => { owner = value; },
     render() { cursor = 0; effects = []; const tree = module.exports.default(); effects.forEach(effect => effect()); return walk(tree); },
@@ -61,6 +64,46 @@ function harness(tab = 'words', topicMode = null) {
     wordType() { return this.render().find(node => node.props?.ariaLabel === 'dictation.wordType')?.props; },
   };
 }
+
+test('Browse unmarks a known word in place and advances when marked known again', async () => {
+  const h = harness('words', 'browse');
+  h.words.push({ ...h.word, id: 'second', word: 'close' });
+  h.ratings[h.word.id] = 'know';
+  const reviews = [];
+  h.setReview(async ({ notebookItemId, rating }) => {
+    reviews.push([notebookItemId, rating]);
+    h.ratings[notebookItemId] = rating === 'KNOWN' ? 'know' : 'learning';
+    return { saved: true };
+  });
+  const toggle = () => h.render().find(node => node.type === 'button' && node.props.title?.startsWith('dictation.mark')).props;
+  assert.equal(toggle()['aria-pressed'], true);
+  await toggle().onClick();
+  assert.deepEqual(reviews, [[h.word.id, 'LEARNING']]);
+  assert.equal(toggle()['aria-pressed'], false);
+  assert.ok(toggle().children.includes('dictation.markKnown'));
+  await toggle().onClick();
+  assert.deepEqual(reviews[1], [h.word.id, 'KNOWN']);
+  assert.equal(toggle()['aria-pressed'], false, 'the second word is now shown');
+  h.render().find(node => node.props?.className === 'referenceActions').props.children[0].props.onClick();
+  assert.equal(toggle()['aria-pressed'], true);
+});
+
+test('dictation shows trailing words struck through and preserves the server score', async () => {
+  const h = harness('sentences', 'dictation');
+  h.setSubmit(async () => ({
+    data: { accuracy: '66.67' },
+    feedback: { wordResults: [
+      ...['i', 'wake', 'up', 'early'].map(target => ({ target, typed: target, isCorrect: true })),
+      { target: '', typed: 'today', isCorrect: false },
+      { target: '', typed: 'too', isCorrect: false },
+    ] },
+  }));
+  h.render().find(node => node.props?.id === 'dictation-answer').props.onChange({ target: { value: 'I wake up early today too' } });
+  await h.render().find(node => node.props?.className === 'checkButton').props.onClick();
+  const result = h.render();
+  assert.deepEqual(result.filter(node => node.type === 'del').map(node => node.props.children), ['today', 'too']);
+  assert.ok(result.some(node => node.type === 'strong' && node.props.children[0] === 66.67));
+});
 
 test('choosing a suggestion locks the actual Word type and saves it without UI-only metadata', async () => {
   const h = harness(), input = h.openCreate(), snapshot = { ...input.item };
