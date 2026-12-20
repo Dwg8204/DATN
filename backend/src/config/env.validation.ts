@@ -15,6 +15,12 @@ export const environmentSchema = Joi.object({
   REDIS_KEY_PREFIX: Joi.string().pattern(/^[a-zA-Z0-9:_-]+$/).max(80).default('aptimate:cache:v1'),
 
   CHATBOT_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),
+  PERSONALIZATION_PAID_ENABLED: Joi.boolean().default(false),
+  PERSONALIZATION_DAILY_BUDGET_USD: Joi.number().positive().default(5),
+  EMBEDDING_DAILY_BUDGET_USD: Joi.number().positive().default(2),
+  EMBEDDING_PAID_ENABLED: Joi.boolean().default(false),
+  CHATBOT_PAID_ENABLED: Joi.boolean().default(false),
+  CHATBOT_DAILY_BUDGET_USD: Joi.number().positive().default(2),
   CHATBOT_MODEL: Joi.string().pattern(/^[a-zA-Z0-9._-]+$/).default('gemini-3.5-flash-lite'),
   GEMINI_MAX_RPM: Joi.number().integer().min(1).max(1000).default(5),
   WRITING_AI_ENABLED: Joi.boolean().truthy('true').falsy('false').default(false),

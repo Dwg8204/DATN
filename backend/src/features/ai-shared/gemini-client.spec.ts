@@ -165,3 +165,23 @@ describe('Shared Gemini transport and quota', () => {
     ).rejects.toMatchObject({ message: 'AI_PROVIDER_500' });
   });
 });
+
+describe('Paid personalization and embedding', () => {
+  afterEach(() => jest.restoreAllMocks());
+  test('uses the paid key for personalization, embedding batches and token counts only', async () => {
+    const paidKey = 'paid-test-key-for-personalization';
+    const { client } = fixture({
+      PERSONALIZATION_PAID_ENABLED: true,
+      EMBEDDING_PAID_ENABLED: true,
+      GEMINI_PAID_GRADING_API_KEY: paidKey,
+    });
+    const send = jest.spyOn(global, 'fetch').mockImplementation(async () => new Response('{}'));
+    await client.request('gemini-3.5-flash-lite', 'generateContent', {}, signal(), { scope: 'PERSONALIZATION', reserve: jest.fn() });
+    await client.request('gemini-embedding-001', 'countTokens', {}, signal());
+    await client.request('gemini-embedding-001', 'batchEmbedContents', {}, signal(), { scope: 'EMBEDDING', reserve: jest.fn() });
+    await client.request('gemini-3.5-flash-lite', 'generateContent', {}, signal());
+    expect(send.mock.calls.map(([, options]) =>
+      new Headers(options?.headers).get('x-goog-api-key'),
+    )).toEqual([paidKey, paidKey, paidKey, freeConfig.GEMINI_API_KEY]);
+  });
+});

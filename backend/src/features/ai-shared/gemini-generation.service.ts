@@ -12,7 +12,11 @@ export class GeminiGenerationService {
   ) {}
 
   async generate(input: GeminiGenerationInput, signal: AbortSignal) {
-    this.client.assertReady(input.model);
+    const paidChat = input.context.purpose === 'CHAT' && this.client.paidChatEnabled;
+    const purpose = input.context.purpose;
+    const paidPersonalization = this.client.paidPersonalizationEnabled &&
+      (purpose.startsWith('PERSONAL_') || purpose === 'TOPIC_TAGGING');
+    this.client.assertReady(input.model, paidChat, paidPersonalization);
     const request = {
       systemInstruction: { parts: [{ text: input.system }] },
       contents: input.contents,
@@ -26,14 +30,23 @@ export class GeminiGenerationService {
         responseSchema: input.responseSchema,
       },
     };
-    const requestId = await this.recorder.start(input, request);
+    const requestId = paidPersonalization
+      ? await this.recorder.start(input, request, 'gemini', true)
+      : await this.recorder.start(input, request);
     try {
-      const body = await this.client.request(
-        input.model,
-        'generateContent',
-        request,
-        signal,
-      );
+      const args = [input.model, 'generateContent', request, signal] as const;
+      // Reserve conservatively using serialized bytes before sending text.
+      const scope = paidChat ? 'CHATBOT' : paidPersonalization ? 'PERSONALIZATION' : null;
+      const body = scope
+        ? await this.client.request(...args, {
+            scope,
+            reserve: limit => this.recorder.reserve(
+              requestId, scope, limit, Buffer.byteLength(JSON.stringify(request)), request.generationConfig.maxOutputTokens,
+            ),
+          })
+        : await this.client.request(...args);
+      const usage = body.usageMetadata ?? {};
+      const amount = scope ? await this.recorder.settle(requestId, scope, usage) : 0;
       signal.throwIfAborted();
       const candidate = body.candidates?.[0];
       if (
@@ -48,8 +61,7 @@ export class GeminiGenerationService {
       ) {
         throw new AiProviderError('INCOMPLETE');
       }
-      const usage = body.usageMetadata ?? {};
-      await this.recorder.complete(requestId, usage);
+      await this.recorder.complete(requestId, usage, amount);
       // Do not reconstruct parts: Gemini needs opaque thought signatures and call IDs on subsequent turns.
       return { requestId, content: candidate.content, usage };
     } catch (error) {
