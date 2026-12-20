@@ -51,7 +51,7 @@ export class ChatbotProvider {
   assertReady() {
     if (!this.enabled) throw chatError('CHAT_DISABLED', 503);
     try {
-      this.client.assertReady(this.model);
+      this.client.assertReady(this.model, this.client.paidChatEnabled);
     } catch (error) {
       throw toChatError(error);
     }

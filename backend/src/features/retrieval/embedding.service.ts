@@ -68,20 +68,29 @@ export class EmbeddingService {
           },
         },
         requests,
+        "gemini",
+        this.client.paidEmbeddingEnabled,
       );
       try {
-        const result = await this.client.request(
-          EMBEDDING_MODEL,
-          'batchEmbedContents',
-          { requests },
-          signal,
-        );
+        const args = [EMBEDDING_MODEL, 'batchEmbedContents', { requests }, signal] as const;
+        const recorder = this.recorder;
+        const paid = this.client.paidEmbeddingEnabled;
+        if (paid && (!id || !recorder)) throw new AiProviderError('CONFIG_INVALID');
+        const result = paid && id && recorder
+          ? await this.client.request(...args, {
+              scope: 'EMBEDDING',
+              reserve: limit => recorder.reserve(id, 'EMBEDDING', limit,
+                batch.reduce((sum, text) => sum + Buffer.byteLength(text), 0), 0),
+            })
+          : await this.client.request(...args);
+        const usage = result.usageMetadata ?? {};
+        const amount = paid && id && recorder ? await recorder.settle(id, 'EMBEDDING', usage) : 0;
         if (result.embeddings?.length !== batch.length)
           throw new Error('INCOMPLETE_EMBEDDINGS');
         vectors.push(
           ...result.embeddings.map((e) => normalizeEmbedding(e.values)),
         );
-        if (id) await this.recorder!.complete(id, result.usageMetadata ?? {});
+        if (id && recorder) await recorder.complete(id, usage, amount);
       } catch (error) {
         if (id)
           await this.recorder!.fail(

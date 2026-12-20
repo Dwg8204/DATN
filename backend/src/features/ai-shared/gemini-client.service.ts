@@ -1,3 +1,4 @@
+import type { BudgetScope } from './ai-request-recorder.service';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AiProviderError, toAiProviderError } from './ai-provider.error';
@@ -18,7 +19,33 @@ export class GeminiClient {
     private readonly limiter: GeminiRateLimiter,
   ) {}
 
-  assertReady(model: string) {
+  get paidChatEnabled() {
+    return String(this.config.get('CHATBOT_PAID_ENABLED', false)) === 'true';
+  }
+
+  get paidEmbeddingEnabled() {
+    return String(this.config.get('EMBEDDING_PAID_ENABLED', false)) === 'true';
+  }
+
+  get paidPersonalizationEnabled() {
+    return String(this.config.get('PERSONALIZATION_PAID_ENABLED', false)) === 'true';
+  }
+
+  assertReady(model: string, paidChat = false, paidPersonalization = false) {
+    const paidEmbedding = model === 'gemini-embedding-001' && this.paidEmbeddingEnabled;
+    if (paidEmbedding || paidPersonalization) {
+      if (!/^[\w.-]+$/.test(model) ||
+          (paidPersonalization && !this.paidPersonalizationEnabled) ||
+          this.config.get<string>('GEMINI_PAID_GRADING_API_KEY', '').length < 20)
+        throw new AiProviderError('CONFIG_INVALID');
+      return;
+    }
+    if (paidChat) {
+      if (!this.paidChatEnabled || model !== 'gemini-3.5-flash-lite' ||
+          this.config.get<string>('GEMINI_PAID_GRADING_API_KEY', '').length < 20)
+        throw new AiProviderError('CONFIG_INVALID');
+      return;
+    }
     if (
       !/^[\w.-]+$/.test(model) ||
       this.config.get('GEMINI_BILLING_TIER') !== 'FREE' ||
@@ -36,12 +63,29 @@ export class GeminiClient {
     method: GeminiMethod,
     body: unknown,
     signal: AbortSignal,
+    billing?: { scope: BudgetScope; reserve: (limit: number) => Promise<void> },
   ): Promise<GeminiResponse> {
-    this.assertReady(model);
+    const paidEmbedding = this.paidEmbeddingEnabled && model === 'gemini-embedding-001';
+    const paidPersonalization = billing?.scope === 'PERSONALIZATION';
+    this.assertReady(model, billing?.scope === 'CHATBOT', paidPersonalization);
+    const paid = paidEmbedding || !!billing;
+    if (paidEmbedding && method !== 'countTokens' && billing?.scope !== 'EMBEDDING')
+      throw new AiProviderError('CONFIG_INVALID');
+    if (billing?.scope === 'EMBEDDING' && (!paidEmbedding || method !== 'batchEmbedContents'))
+      throw new AiProviderError('CONFIG_INVALID');
+    if (billing && billing.scope !== 'EMBEDDING' &&
+        (method !== 'generateContent' || model !== 'gemini-3.5-flash-lite'))
+      throw new AiProviderError('CONFIG_INVALID');
+    const quotaKey = paid && !paidEmbedding ? 'paid:' + model : model;
     if (!METHODS.has(method)) throw new AiProviderError('CONFIG_INVALID');
     try {
       signal.throwIfAborted();
-      this.limiter.acquire(model);
+      this.limiter.acquire(quotaKey);
+      if (billing) {
+        const fallback = billing.scope === 'PERSONALIZATION' ? 5 : 2;
+        await billing.reserve(Number(this.config.get(billing.scope + '_DAILY_BUDGET_USD', fallback)));
+        signal.throwIfAborted();
+      }
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`,
         {
@@ -50,7 +94,7 @@ export class GeminiClient {
           signal,
           headers: {
             'Content-Type': 'application/json',
-            'x-goog-api-key': this.config.get<string>('GEMINI_API_KEY', ''),
+            'x-goog-api-key': this.config.get<string>(paid ? 'GEMINI_PAID_GRADING_API_KEY' : 'GEMINI_API_KEY', ''),
           },
           body: JSON.stringify(body),
         },
@@ -60,7 +104,7 @@ export class GeminiClient {
           retryDelay(response.headers?.get('retry-after')),
           await providerRetryDelay(response),
         );
-        this.limiter.defer(model, delay);
+        this.limiter.defer(quotaKey, delay);
         throw new AiProviderError('QUOTA', delay);
       }
       if (!response.ok)
